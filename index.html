@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="国际项目备案、里程碑计划、项目跟进和进度告警工作台。">
+  <title>国际项目动态管理</title>
+  <link rel="stylesheet" href="./theme.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="#overview"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>国际项目动态管理<small>项目管理工作台</small></span></a>
+      <nav aria-label="工作台导航" id="nav">
+        <a href="#overview"><span class="nav-icon" aria-hidden="true">▦</span>驾驶舱</a>
+        <a href="#projects"><span class="nav-icon" aria-hidden="true">▤</span>项目台账</a>
+        <a href="#matrix"><span class="nav-icon" aria-hidden="true">▥</span>计划矩阵</a>
+        <a href="#alerts"><span class="nav-icon" aria-hidden="true">◇</span>告警中心<b id="alert-count"></b></a>
+      </nav>
+      <div class="sidebar-foot"><span class="profile" aria-hidden="true">个</span><div>个人试用<small>数据保存在当前浏览器</small></div></div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar"><div class="crumb" id="crumb"></div><div class="actions" hidden><button class="button" data-action="export-projects">导出 Excel</button><button class="button" data-action="history">历史项目录入</button><button class="button primary" data-action="new"><span aria-hidden="true">＋</span>新项目备案</button></div></header>
+      <main id="content"></main>
+    </div>
+  </div>
+  <dialog id="editor" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+  <dialog id="unsaved-changes" aria-labelledby="unsaved-title" aria-describedby="unsaved-message">
+    <header class="dialog-head"><h2 id="unsaved-title">有未保存的修改</h2></header>
+    <div class="dialog-body">
+      <p id="unsaved-message">关闭后，本次未保存的修改将丢失。</p>
+      <div class="dialog-actions">
+        <button type="button" class="button" id="discard-edits">不保存</button>
+        <button type="button" class="button primary" id="keep-editing" autofocus>继续编辑</button>
+      </div>
+    </div>
+  </dialog>
+  <div id="notice" class="toast" role="status" aria-live="polite"></div>
+  <noscript>请启用 JavaScript 后打开项目工作台。</noscript>
+</body>
+</html>
