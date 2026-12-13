@@ -548,7 +548,7 @@ export function trackingStage(p) {
 }
 export const validSignedContract=contract=>Boolean(contract&&currencies.includes(contract.currency)&&
   Number.isFinite(contract.amount)&&contract.amount>=0&&
-  (contract.usd===null||Number.isFinite(contract.usd)&&contract.usd>=0));
+  (contract.currency==='美元'&&contract.usd==null||Number.isFinite(contract.usd)&&contract.usd>=0));
 export function signedAmountUSD(p) {
   if(!nodeRecorded(p,'signed')) return 0;
   const contract=p.contract;
@@ -747,13 +747,14 @@ export function canUpdateApprovalAmount(project) {
 }
 const validApprovalAmount=({expectedAmount,expectedCurrency,expectedAmountUsd})=>
   Number.isFinite(expectedAmount)&&expectedAmount>=0.01&&currencies.includes(expectedCurrency)&&
-  Number.isFinite(expectedAmountUsd)&&expectedAmountUsd>=0.01&&(expectedCurrency!=='美元'||expectedAmountUsd===expectedAmount);
-export function updateApprovalAmount(project,{amount,currency='美元',usd=amount,month,reference},today=nowMonth()) {
+  (expectedCurrency==='美元'?expectedAmountUsd===expectedAmount:
+    expectedAmountUsd==null||Number.isFinite(expectedAmountUsd)&&expectedAmountUsd>=0.01);
+export function updateApprovalAmount(project,{amount,currency='美元',usd,month,reference},today=nowMonth()) {
   if(!canUpdateApprovalAmount(project)) return {issues:['当前项目不能更新立项金额。']};
   const record=project.reviews?.approved??{};
   const issues=[];
   const money={expectedAmount:amount,expectedCurrency:currency,expectedAmountUsd:currency==='美元'?amount:usd};
-  if(!validApprovalAmount(money)) issues.push('请填写有效的预计签约原币金额、币种和折合美元金额。');
+  if(!validApprovalAmount(money)||!Number.isFinite(money.expectedAmountUsd)) issues.push('请填写有效的预计签约原币金额和币种，非美元金额须填写折合美元金额。');
   const earliest=record.amountApprovalMonth||project.nodes.approved||project.nodes.filed;
   if(!isMonth(month)||month>today||(earliest&&month<earliest)) issues.push('OA 批准年月应在原立项或上次批准之后（可同月），且不得晚于当前月。');
   if(!reference?.trim()) issues.push('请填写已批准的 OA 立项单号或材料索引。');
@@ -823,15 +824,23 @@ export function correctedDateIssues(previous,project,today=nowMonth()) {
   return [...new Set(issues)];
 }
 
+function estimateExceedsApproval(approval,estimate) {
+  const comparableUSD=Number.isFinite(approval?.expectedAmountUsd)&&Number.isFinite(estimate?.contractAmountUsd);
+  const sameCurrency=approval?.expectedCurrency&&approval.expectedCurrency===estimate?.contractCurrency;
+  const baseline=comparableUSD?approval.expectedAmountUsd:sameCurrency?approval.expectedAmount:undefined;
+  const amount=comparableUSD?estimate.contractAmountUsd:sameCurrency?estimate.contractAmount:undefined;
+  return baseline>0&&Number.isFinite(amount)&&Math.abs(amount/baseline-1)>0.2+Number.EPSILON;
+}
+
 export function correctedFinancialIssues(previous,project) {
   const issues=[];
   const {approved,estimate,budget}=project.reviews??{};
   const prior=previous?.reviews??{};
-  const baseline=approved?.expectedAmountUsd;
-  const estimateAmount=estimate?.contractAmountUsd;
-  if((baseline!==prior.approved?.expectedAmountUsd||estimateAmount!==prior.estimate?.contractAmountUsd)&&
-     baseline>0&&Number.isFinite(estimateAmount)&&Math.abs(estimateAmount/baseline-1)>0.2+Number.EPSILON)
+  if(['expectedAmount','expectedCurrency','expectedAmountUsd'].some(key=>approved?.[key]!==prior.approved?.[key])||
+     ['contractAmount','contractCurrency','contractAmountUsd'].some(key=>estimate?.[key]!==prior.estimate?.[key])) {
+    if(estimateExceedsApproval(approved,estimate))
     issues.push('概算金额较立项预计签约金额浮动超过 20%。请核对 OA 批准的立项金额和概算记录。');
+  }
   if((budget?.profitRate!==prior.budget?.profitRate||estimate?.profitRate!==prior.estimate?.profitRate||
       (budget?.profitRateReason??'')!==(prior.budget?.profitRateReason??''))&&
      Number.isFinite(budget?.profitRate)&&Number.isFinite(estimate?.profitRate)&&
@@ -894,7 +903,7 @@ function applyNodeCorrection(p,key,draft,today) {
     if(key==='approved') {
       if(review.tender&&!isDate(review.bidDeadline)) issues.push('投标项目须填写有效的截标日期。');
       if(review.tender===false) review.bidDeadline='';
-      if(draft.hasApprovalMoney&&!validApprovalAmount(review)) issues.push('请填写有效的预计签约原币金额、币种和折合美元金额。');
+      if(draft.hasApprovalMoney&&!validApprovalAmount(review)) issues.push('请填写有效的预计签约原币金额和币种，并核对已填写的折合美元金额。');
       if(Object.hasOwn(draft.review,'amountApprovalMonth')&&
          (!isMonth(review.amountApprovalMonth)||review.amountApprovalMonth>today||!review.amountApprovalReference))
         issues.push('请填写有效的 OA 批准年月及立项单号或材料索引。');
@@ -911,7 +920,7 @@ function applyNodeCorrection(p,key,draft,today) {
     project={...project,reviews:{...p.reviews,[key]:review}};
   }
   if(key==='signed'&&Object.hasOwn(draft,'contract')) {
-    if((draft.contract||p.contract)&&!validSignedContract(draft.contract)) issues.push('请填写有效的实际签约金额及币种。');
+    if((draft.contract||p.contract)&&!validSignedContract(draft.contract)) issues.push('请填写有效的实际签约金额及币种，非美元合同须填写约合美元金额。');
     else project={...project,contract:draft.contract};
   }
   if(key==='effective'&&draft.effectiveMoney)
@@ -1000,7 +1009,7 @@ export function applyProgress(project, changes, plan, contract, today=nowMonth()
       let record={...reviews[key],...draft};
       if(key==='estimate'||key==='budget') {
         const financial=readFinancialAmount(key,record,record,{
-          required:true,requireUsd:key==='estimate'&&!inactiveNode(project,'approved')
+          required:true
         });
         record=financial.record;
         issues.push(...financial.issues.map(([label,message])=>nodeNames[key]+label+'：'+message));
@@ -1011,7 +1020,7 @@ export function applyProgress(project, changes, plan, contract, today=nowMonth()
     if(key==='approved') {
       const approval=reviews.approved??{};
       if(project.level==='小额纯贸易'||!['重点项目','一般项目'].includes(approvalLevel)) issues.push('请选择重点项目或一般项目。小额纯贸易项目无须立项。');
-      if(!validApprovalAmount(approval)) issues.push('请填写有效的预计签约原币金额、币种和折合美元金额。');
+      if(!validApprovalAmount(approval)||!Number.isFinite(approval.expectedAmountUsd)) issues.push('请填写有效的预计签约原币金额和币种，非美元金额须填写折合美元金额。');
       if(typeof approval.tender!=='boolean') issues.push('请选择是否为投标项目。');
       if(approval.tender&&!isDate(approval.bidDeadline)) issues.push('投标项目须填写有效的截标日期。');
       if(!approval.tender) approval.bidDeadline='';
@@ -1031,11 +1040,9 @@ export function applyProgress(project, changes, plan, contract, today=nowMonth()
     }
   }
   if(keys.includes('estimate')&&!inactiveNode(project,'approved')) {
-    const baseline=reviews.approved?.expectedAmountUsd;
-    const amount=reviews.estimate?.contractAmountUsd;
-    if(!Number.isFinite(baseline)||baseline<0.01) {
-      issues.push('请先在项目详情补录已获 OA 批准的立项预计签约金额，再推进概算。');
-    } else if(Number.isFinite(amount)&&amount>=0&&Math.abs(amount/baseline-1)>0.2+Number.EPSILON) {
+    if(!Number.isFinite(reviews.approved?.expectedAmountUsd)||reviews.approved.expectedAmountUsd<=0) {
+      issues.push('请先补录立项预计签约金额及美元口径，再推进概算。');
+    } else if(estimateExceedsApproval(reviews.approved,reviews.estimate)) {
       issues.push('概算对外签约金额较立项预计签约金额上下浮动超过 20%。请提醒地区部重新发起 OA 立项审批，批准后在项目详情更新立项金额，再推进概算。');
     }
   }
@@ -1073,7 +1080,7 @@ export function applyProgress(project, changes, plan, contract, today=nowMonth()
     effectiveActualMoney=readEffectivenessMoney(additions.effectiveActualMoney,'实际生效金额',issues);
   }
   if (keys.includes('signed') && !validSignedContract(contract)) {
-    issues.push('签约时请填写有效的实际金额和币种。');
+    issues.push('签约时请填写有效的实际金额和币种，非美元合同须填写约合美元金额。');
   }
   if (issues.length) return {issues};
   const nextPlan={...project.plan};

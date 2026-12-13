@@ -210,7 +210,7 @@ export function validateHistorical(draft,existing,today=nowMonth()) {
   if(manual&&signed&&actual===null) warnings.push('签约金额待补。金额补齐后才进入签约统计。');
   if(usd!==null&&actual===null) mark('约合美元金额','请先填写原币签约金额。');
   if(usd!==null&&!validMoney(usd)) mark('约合美元金额','请填写有效的非负金额。');
-  if(signed&&currencies.includes(currency)&&currency!=='美元'&&usd===null) warnings.push('约合美元金额未填，仅计入原币签约额。');
+  if(signed&&currencies.includes(currency)&&currency!=='美元'&&usd===null) mark('约合美元金额','非美元合同须填写实际签约的约合美元金额。');
 
   for(const key of teamKeys.filter(key=>showTeams&&teams[key]?.status==='skipped')) {
     if(nodes[key]||furthest===key) mark(nodeNames[key],'不成立与已达成记录互斥。');
@@ -228,16 +228,17 @@ export function validateHistorical(draft,existing,today=nowMonth()) {
   let effectiveActualMoney=previous?.effectiveActualMoney;
   const approval=draft.approvalReview?.amount??draft.supplemental?.approval??{};
   const reachedApproval=level!=='小额纯贸易'&&(Boolean(nodes.approved)||reached.includes('approved'));
-  const needsApprovalAmount=manual&&!previous&&kind==='A'&&reachedApproval&&!reached.includes('estimate')&&!terminated;
-  if(needsApprovalAmount||Object.values(approval).some(Boolean)) {
+  const requiresApprovalMoney=reachedApproval&&!nodes.estimate&&!reached.includes('estimate');
+  if(requiresApprovalMoney||Object.values(approval).some(Boolean)) {
     const {record,issues}=readFinancialAmount('estimate',approval,{},{
-      required:needsApprovalAmount||Boolean(approval.contractAmount||approval.contractCurrency)
+      required:true
     });
     if(!reachedApproval) mark('立项预计签约金额','仅适用于已立项项目。');
     for(const [label,message] of issues) mark(label==='币种'?'立项预计签约币种':'立项预计签约金额',message);
     const original=record.contractAmount,currency=record.contractCurrency,usd=record.contractAmountUsd;
+    if(requiresApprovalMoney&&Number.isFinite(original)&&!Number.isFinite(usd))
+      mark('立项预计签约折合美元金额','尚未完成概算的非美元项目须填写折合美元金额。');
     if(original===0||usd===0) mark('立项预计签约金额','请填写大于 0 的金额。');
-    if(Number.isFinite(original)&&!Number.isFinite(usd)) mark('立项预计签约折合美元金额','非美元立项金额需填写折合美元金额。');
     if(!issues.length) reviews.approved={...reviews.approved,
       ...(Number.isFinite(original)?{expectedAmount:original,expectedCurrency:currency}:{}),expectedAmountUsd:usd};
   }

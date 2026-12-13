@@ -1,3 +1,4 @@
+import {installProjectBackup} from './backup.mjs';
 import {lifecycleReview,reviewFields,reviewFieldValue,financialAmountFields,readFinancialAmount} from './lifecycle.mjs';
 import { departments, levels, businessCategories, currencies, nodeNames, chain, projectNodeOrder, milestones, historicalOptionalMilestones, requiresMilestoneMonth, closed, phase, nowMonth, asDate, tenderDeadline,
   isDate, isMonth, offsetMonth, inactiveNode, pending, nextStep, projectErrors, planErrors, applyProgress, canCorrectNode, correctNodes, correctSubcontract, rollbackNode, rollbackProgress, canUpdateApprovalAmount, updateApprovalAmount, listAlerts, reportedIssue, demoProject, teamKeys, hasProjectTeams, defaultTeam, teamSkipped, teamSummary, validateTeam, validateMemberRoster, subcontractList, updateSubcontracts, settlementProgress, syncSubcontractSettlement, nodeRecorded, historyCovered, historicalTransferPending, signedAmountUSD, signedTotals, trackingStage, trackingStages, workFinished, lifecycleEntries, normalizeHistoricalFurthest,
@@ -185,6 +186,7 @@ function annualOperatingData(records) {
   const divisor=largest>=10000?10000:1;
   const unit=(divisor===1?'':'万')+currency;
   const format=value=>dashboardMoney(value,currency);
+  const chartNumber=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   const ideal=Math.max(1,largest/divisor)/4;
   const magnitude=10**Math.floor(Math.log10(ideal));
   const tick=[1,2,2.5,5,10].find(value=>value>=ideal/magnitude)*magnitude;
@@ -197,7 +199,7 @@ function annualOperatingData(records) {
   const scales=Array.from({length:tickCount+1},(_,index)=>{
     const amount=index*tick,height=y(amount);
     return `<line class="signing-grid" x1="${left}" x2="${right}" y1="${height}" y2="${height}"/>
-      <text class="signing-axis" x="${left-12}" y="${height+4}" text-anchor="end">${format(amount)}</text>`;
+      <text class="signing-axis" x="${left-12}" y="${height+4}" text-anchor="end">${chartNumber.format(amount)}</text>`;
   }).join('');
   const countUnit=operatingMetric==='receipts'?' 笔收汇':' 个项目';
   const labels=points.map(entry=>`${entry.year} 年 ${format(entry.amount)}${entry.pending?'，'+entry.pending+countUnit+
@@ -234,7 +236,7 @@ function annualOperatingData(records) {
           <title>${escape(labels[index])}</title>
           <rect x="${entry.x-slot/2}" y="${top-12}" width="${slot}" height="${bottom-top+49}" fill="transparent"/>
           <circle cx="${entry.x}" cy="${entry.y}" r="4.5"/>
-          <text class="signing-value" x="${entry.x}" y="${entry.y-12}" text-anchor="middle">${format(entry.amount/divisor)}</text>
+          <text class="signing-value" x="${entry.x}" y="${entry.y-12}" text-anchor="middle">${chartNumber.format(entry.amount/divisor)} ${unit}</text>
           <text class="signing-axis" x="${entry.x}" y="${bottom+27}" text-anchor="middle">${entry.year}</text>
         </g>`).join('')}
       </svg>
@@ -658,12 +660,12 @@ function lifecycleFields(p,key,correcting=false,historyEntry=false,moneyPrefix='
   const major=p.level==='重点项目';
   const teamChoice=salesTeam?.status;
   const baseline=p.reviews?.approved?.expectedAmountUsd;
-  const estimateHint=key==='estimate'&&!inactiveNode(p,'approved')?`<p>${Number.isFinite(baseline)?'当前立项预计签约金额：'+dashboardMoney(baseline)+'。':'如已立项但缺少预计签约金额，请在项目详情补录。'}概算金额可在立项金额上下 20% 内浮动。原币为非美元时，请填写折合美元金额用于比对。</p>`:'';
+  const estimateHint=key==='estimate'&&!inactiveNode(p,'approved')?`<p>${Number.isFinite(baseline)?'当前立项预计签约金额：'+dashboardMoney(baseline)+'。':'当前暂无可显示的立项折合美元金额。'}概算金额可在立项金额上下 20% 内浮动。有可比金额时系统核查浮动比例。折合美元金额选填。</p>`:'';
   const estimateRate=p.reviews?.estimate?.profitRate;
   const budgetHint=key==='budget'?`<p>${Number.isFinite(estimateRate)?'当前概算毛利率：'+escape(estimateRate)+'%。':
     '当前项目尚无已登记的概算毛利率，待有概算数据后方可比较。'}预算毛利率原则上不得低于概算，低于时须说明差异原因。</p><p>请确认以下两项计划均已提交至战略运营部（《国际项目管理办法》第三十五条第（一）项）。</p>`:'';
   return `<section class="fieldset"><h3>${escape(nodeNames[key])} · 条件核验</h3><p${key==='approved'?' data-approval-route':''}>${escape(review.hint)}</p>${estimateHint}${budgetHint}
-    ${historyEntry?'<p>新补录的项目如已立项、尚未完成概算，须填写立项预计签约金额和币种。非美元金额请填写折合美元金额，供后续概算核查。</p>':''}
+    ${historyEntry?'<p>已立项、尚未完成概算时须填写立项预计签约金额。已完成概算的历史项目可留空。</p>':''}
     <div class="form-grid">
     ${key==='estimate'?reviewMoneyControls(key,moneyPrefix,record,!correcting||Number.isFinite(record.contractAmount)):''}
     ${reviewFields(p,key).map(([name,label,values])=>{
@@ -682,7 +684,7 @@ function lifecycleFields(p,key,correcting=false,historyEntry=false,moneyPrefix='
     <fieldset class="field wide" data-approval-no-team ${major&&teamChoice==='skipped'?'':'hidden disabled'}>${field('不成立原因',input('approvalTeamReason','text',salesTeam?.reason,'required maxlength="500"'))}</fieldset>
     <fieldset class="field wide" data-approval-marketing ${major?'hidden disabled':''}><legend>项目营销主要成员名单</legend>${rosterFields(record.marketingMembers??[])}</fieldset>`}
     ${correcting&&!historyEntry&&major&&teamChoice==='skipped'?field('不成立原因',input('approvalTeamReason','text',salesTeam.reason,'required maxlength="500"')):''}
-    ${approvalMoneyFields(record,!correcting||Number.isFinite(record.expectedAmountUsd))}
+    ${approvalMoneyFields(record,!correcting)}
     ${correcting&&(record.amountApprovalMonth||record.amountApprovalReference)?`
       ${field('OA 批准年月',input('correctedApprovalMonth','month',record.amountApprovalMonth,'max="'+nowMonth()+'"'))}
       ${field('OA 立项单号或材料索引',input('correctedApprovalReference','text',record.amountApprovalReference,'maxlength="200"'))}`:''}
@@ -719,12 +721,12 @@ function approvalMoneyFields(record,required=true) {
   const currency=record.expectedCurrency??(Number.isFinite(record.expectedAmountUsd)?'美元':'');
   return `${field('预计签约金额（原币）',moneyInput('approvalAmount',record.expectedAmount??record.expectedAmountUsd,(required?'required ':'')+'min="0.01" step="any"'))}
     ${field('币种',choose('approvalCurrency',currencies,currency,required))}
-    <fieldset class="field" data-approval-usd ${currency&&currency!=='美元'?'':'hidden disabled'}>${field('折合美元金额',moneyInput('approvalUsd',currency==='美元'?'':record.expectedAmountUsd,(required?'required ':'')+'min="0.01" step="any"'))}</fieldset>`;
+    <fieldset class="field" data-approval-usd ${currency&&currency!=='美元'?'':'hidden disabled'}>${field('折合美元金额（非美元）',moneyInput('approvalUsd',currency==='美元'?'':record.expectedAmountUsd,'min="0.01" step="any"'+(required?' required':'')))}</fieldset>`;
 }
 function readApprovalMoney(data) {
   const amount=moneyValue(data,'approvalAmount'),usd=moneyValue(data,'approvalUsd'),currency=val(data,'approvalCurrency');
-  const original=amount===''?NaN:Number(amount);
-  return {expectedAmount:original,expectedCurrency:currency,expectedAmountUsd:currency==='美元'?original:usd===''?NaN:Number(usd)};
+  const original=amount===''?null:Number(amount);
+  return {expectedAmount:original,expectedCurrency:currency,expectedAmountUsd:currency==='美元'?original:usd===''?null:Number(usd)};
 }
 function getReviews(data,p,keys) {
   return Object.fromEntries(keys.filter(key=>lifecycleReview(p,key)).map(key=>[key,Object.fromEntries(
@@ -1139,7 +1141,7 @@ function historyManual(p=null,preset='') {
         <fieldset class="form-grid history-stage"${signed?'':' disabled'}>
           ${field('实际签约金额（原币）',moneyInput('actual',p?.contract?.amount,'min="0" step="any"'))}
           ${field('签约币种',currency('currency',p?.contract?.currency))}
-          ${field('约合美元金额（可选）',moneyInput('usd',p?.contract?.usd,'min="0" step="any"'))}
+          ${field('约合美元金额（非美元合同必填）',moneyInput('usd',p?.contract?.usd,'min="0" step="any"'+(p?.contract?.currency&&p.contract.currency!=='美元'?' required':'')))}
         </fieldset>
       </details>
       <fieldset class="fieldset" data-history-financial="effective"${reached.includes('effective')?'':' hidden disabled'}>
@@ -1254,6 +1256,11 @@ function syncHistoryReachedForm(form,levelChanged=false) {
   const approval=form.querySelector('[data-history-approval]');
   if(approval) {
     approval.hidden=approval.disabled=!level.value||!reached.includes('approved');
+    const required=!approval.disabled&&!reached.includes('estimate');
+    for(const key of ['approvalAmount','approvalCurrency','approvalUsd']) {
+      const control=form.elements[key];
+      if(control) control.required=required;
+    }
     const route=approval.querySelector('[data-approval-route]');
     if(route) route.textContent=lifecycleReview({level:level.value},'approved').hint;
   }
@@ -1354,7 +1361,7 @@ function historyUpload() {
   stagedHistory=undefined;
   showEditor('Excel 批量导入历史项目','先下载模板，再预检并确认导入。',`
     <div class="actions history-back"><a class="button" href="${historicalTemplateURL}" download="historical-import-template.xlsx">下载 Excel 模板</a></div>
-    <div class="notice-block">在「历史项目导入」工作表中一行填写一个项目。有实际签约金额时必须填签约币种。非美元折算金额可留空。新版模板支持立项、概算、预算的原币金额和币种，生效计划和实绩，以及分批交付和分期收汇。填写概算或预算时按表内说明登记毛利率。毛利率请按百分数填写，如 10.63%。人员名单按项目级别和已达节点填写，每行一人，格式为「姓名 | 角色」。履约工作已完成但尚未关闭的项目请选择「B-已签约或正在执行」。项目主业类别可在模板下拉选择。</div>
+    <div class="notice-block">在「历史项目导入」工作表中一行填写一个项目。有实际签约金额时必须填签约币种。非美元合同的实际签约折算金额必填。已立项但尚未完成概算的历史项目须填写立项预计签约金额和美元口径。已完成概算的历史项目可留空；概算和预算自身的折合美元金额选填。新版模板支持立项、概算、预算的原币金额和币种，生效计划和实绩，以及分批交付和分期收汇。填写概算或预算时按表内说明登记毛利率。毛利率请按百分数填写，如 10.63%。人员名单按项目级别和已达节点填写，每行一人，格式为「姓名 | 角色」。履约工作已完成但尚未关闭的项目请选择「B-已签约或正在执行」。项目主业类别可在模板下拉选择。</div>
     <form id="history-upload">${field('上传已填写的 .xlsx 文件',`<input name="workbook" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>`)}${dialogFooter('预检文件')}</form>
     <div id="history-preview" aria-live="polite"></div>`,historyPicker);
 }
@@ -1377,7 +1384,7 @@ function contractFields(contract=null,required=false) {
   return `<div class="fieldset"><h3>对外合同金额</h3><div class="form-grid">
     ${field('实际签约金额（原币）',moneyInput('contractAmount',contract?.amount,`min="0" step="any" ${required?'required':''}`))}
     ${field('签约币种',`<select name="contractCurrency" ${required?'required':''}>${option('','请选择',contract?.currency)}${options(currencies,contract?.currency)}</select>`)}
-    ${field('约合美元（非美元合同选填）',moneyInput('contractUsd',contract?.currency==='美元'?'':contract?.usd,'min="0" step="any"'))}
+    ${field('约合美元金额（非美元合同必填）',moneyInput('contractUsd',contract?.currency==='美元'?'':contract?.usd,'min="0" step="any"'+(contract?.currency&&contract.currency!=='美元'?' required':'')))}
   </div></div>`;
 }
 function editableProjectRosters(p) {
@@ -2141,6 +2148,10 @@ dialog.addEventListener('change',event=>{
     dialog.querySelector('#history-preview').textContent='';
   }
   const formProject=projects.find(item=>item.id===form.dataset.id)??{};
+  const signedUsdField=inputElement.name==='contractCurrency'?'contractUsd':
+    form.id==='history-manual'&&inputElement.name==='currency'?'usd':'';
+  const signedUsd=signedUsdField&&form.elements[signedUsdField];
+  if(signedUsd) signedUsd.required=Boolean(inputElement.value&&inputElement.value!=='美元');
   if(inputElement.name==='approvalCurrency'||inputElement.name==='approvalTender') {
     const currency=inputElement.name==='approvalCurrency';
     const group=form.querySelector(currency?'[data-approval-usd]':'[data-approval-deadline]');
@@ -2369,7 +2380,7 @@ document.addEventListener('submit',async event=>{
     const issues=projectErrors(p,projects,{checkPlan:!stored});
     if(stored&&nodeRecorded(stored,'signed')&&data.has('contractAmount')&&!records.signed) {
       const contract=readContract(data);
-      if((contract||stored.contract)&&!validSignedContract(contract)) issues.push('请填写有效的实际签约金额及币种，约合美元可留空。');
+      if((contract||stored.contract)&&!validSignedContract(contract)) issues.push('请填写有效的实际签约金额及币种，非美元合同须填写约合美元金额。');
       else p.contract=contract;
     }
     if(stored) for(const key of editableProjectRosters(stored)) {
@@ -2560,3 +2571,4 @@ window.addEventListener('storage',event=>{
   } catch { notify('另一个页面的保存记录暂时无法读取。',true); }
 });
 render();
+installProjectBackup({getProjects:()=>projects,save:commit,refresh:render,notice:notify,confirmDiscard});

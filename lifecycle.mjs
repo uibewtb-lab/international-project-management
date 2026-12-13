@@ -5,7 +5,7 @@ export function financialAmountFields(key) {
   return [
     ['contractAmount',key==='estimate'?'对外签约金额（原币）':'预算金额（原币）',{min:0}],
     ['contractCurrency','币种',reviewCurrencies],
-    ['contractAmountUsd','折合美元金额（非美元填写）',{min:0}]
+    ['contractAmountUsd','折合美元金额（选填）',{min:0}]
   ];
 }
 
