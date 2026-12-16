@@ -1,0 +1,178 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> international-project-management@138.11.6 test
+> node tests/static.cjs && node tests/browser.cjs
+
+Module name checks passed
+Chromium 131.0.6778.0
+web new/edit/progress, JSON and XLSX round trips PASS
+offline new/edit/progress, JSON and XLSX round trips PASS
+web rollback PASS
+offline rollback PASS
+web 一般项目 A filed  OK
+offline 一般项目 A filed  OK
+web 一般项目 A approved  OK
+offline 一般项目 A approved  OK
+web 一般项目 A estimate  OK
+offline 一般项目 A estimate  OK
+web 一般项目 B signed  OK
+offline 一般项目 B signed  OK
+web 一般项目 B effective  OK
+offline 一般项目 B effective  OK
+web 一般项目 B transfer  OK
+offline 一般项目 B transfer  OK
+web 一般项目 C terminate filed OK
+offline 一般项目 C terminate filed OK
+web 一般项目 C terminate approved OK
+offline 一般项目 C terminate approved OK
+web 一般项目 C terminate estimate OK
+offline 一般项目 C terminate estimate OK
+web 一般项目 C terminate signed OK
+offline 一般项目 C terminate signed OK
+web 一般项目 C terminate effective OK
+offline 一般项目 C terminate effective OK
+web 4 persisted, unfinished fifth discarded PASS
+offline 4 persisted, unfinished fifth discarded PASS
+web 一般项目 B budget  OK
+offline 一般项目 B budget  OK
+web 一般项目 B settlement  OK
+offline 一般项目 B settlement  OK
+web 一般项目 B forecast  OK
+offline 一般项目 B forecast  OK
+web 一般项目 B final  OK
+offline 一般项目 B final  OK
+web 一般项目 C close  OK
+web 重点项目 A filed  OK
+offline 一般项目 C close  OK
+web 重点项目 A approved  OK
+offline 重点项目 A filed  OK
+web 重点项目 A salesTeam  OK
+offline 重点项目 A approved  OK
+web 重点项目 A estimate  OK
+offline 重点项目 A salesTeam  OK
+web 重点项目 B signed  OK
+offline 重点项目 A estimate  OK
+web 重点项目 B effective  OK
+offline 重点项目 B signed  OK
+web 重点项目 B transfer  OK
+offline 重点项目 B effective  OK
+web 重点项目 C terminate filed OK
+offline 重点项目 B transfer  OK
+web 重点项目 C terminate approved OK
+offline 重点项目 C terminate filed OK
+web 重点项目 C terminate salesTeam OK
+offline 重点项目 C terminate approved OK
+web 重点项目 C terminate estimate OK
+offline 重点项目 C terminate salesTeam OK
+web 重点项目 C terminate signed OK
+offline 重点项目 C terminate estimate OK
+web 重点项目 C terminate effective OK
+offline 重点项目 C terminate signed OK
+web adjustments PASS
+offline 重点项目 C terminate effective OK
+web 重点项目 B budget  OK
+offline adjustments PASS
+web 重点项目 B settlement  OK
+offline 重点项目 B budget  OK
+web 重点项目 B forecast  OK
+offline 重点项目 B settlement  OK
+web 重点项目 B final  OK
+offline 重点项目 B forecast  OK
+web 重点项目 C close  OK
+offline 重点项目 B final  OK
+web 小额纯贸易 A filed  OK
+offline 重点项目 C close  OK
+web 小额纯贸易 A estimate  OK
+offline 小额纯贸易 A filed  OK
+web 小额纯贸易 B signed  OK
+offline 小额纯贸易 A estimate  OK
+web 小额纯贸易 B effective  OK
+offline 小额纯贸易 B signed  OK
+web 小额纯贸易 B transfer  OK
+offline 小额纯贸易 B effective  OK
+web 小额纯贸易 C terminate filed OK
+offline 小额纯贸易 B transfer  OK
+web 小额纯贸易 C terminate estimate OK
+offline 小额纯贸易 C terminate filed OK
+web 小额纯贸易 C terminate signed OK
+offline 小额纯贸易 C terminate estimate OK
+web 小额纯贸易 C terminate effective OK
+offline 小额纯贸易 C terminate signed OK
+web 小额纯贸易 B budget  OK
+offline 小额纯贸易 C terminate effective OK
+web 小额纯贸易 B settlement  OK
+offline 小额纯贸易 B budget  OK
+web 小额纯贸易 B forecast  OK
+offline 小额纯贸易 B settlement  OK
+web 小额纯贸易 B final  OK
+offline 小额纯贸易 B forecast  OK
+web 小额纯贸易 C close  OK
+web { advanced: 30, failures: 0 }
+offline 小额纯贸易 B final  OK
+web PASS 48
+offline 小额纯贸易 C close  OK
+offline { advanced: 30, failures: 0 }
+offline PASS 48
+1440 [ 1280, 0, 1023 ] 17
+[ 1280, 0, 1023 ]
+1024 [ 990, 0, 931 ] 17
+[ 990, 0, 931 ]
+390 [ 356, 0, 319 ] 17
+[ 356, 0, 319 ]
+Chromium 131.0.6778.0
+offline 4 allocations + 5th PASS
+web 4 allocations + 5th PASS
+web shipments PASS
+offline shipments PASS
+web factory PASS
+offline factory PASS
+web provisional PASS
+offline provisional PASS
+web finalAcceptance PASS
+offline finalAcceptance PASS
+web training PASS
+web [
+  [
+    '培训 · 现场培训 · 批次1 · 计划／截止 2021-02 · 实际 2021-01',
+    '工厂验收 · 批次1 · 计划／截止 2021-03 · 实际 2021-01',
+    '发货 · 批次1 · 计划／截止 2021-04 · 实际 2021-01',
+    '临时验收／功能验收 · 批次1 · 计划／截止 2021-05 · 实际 2021-01',
+    '最终验收 · 批次1 · 计划／截止 2021-06 · 实际 2021-01'
+  ],
+  [
+    '培训 · 现场培训 · 批次1 · 计划／截止 2021-02 · 实际 2021-01',
+    '工厂验收 · 批次1 · 计划／截止 2021-03 · 实际 2021-01',
+    '发货 · 批次1 · 计划／截止 2021-04 · 实际 2021-01',
+    '临时验收／功能验收 · 批次1 · 计划／截止 2021-05 · 实际 2021-01',
+    '最终验收 · 批次1 · 计划／截止 2021-06 · 实际 2021-01'
+  ]
+]
+offline training PASS
+offline [
+  [
+    '培训 · 现场培训 · 批次1 · 计划／截止 2021-02 · 实际 2021-01',
+    '工厂验收 · 批次1 · 计划／截止 2021-03 · 实际 2021-01',
+    '发货 · 批次1 · 计划／截止 2021-04 · 实际 2021-01',
+    '临时验收／功能验收 · 批次1 · 计划／截止 2021-05 · 实际 2021-01',
+    '最终验收 · 批次1 · 计划／截止 2021-06 · 实际 2021-01'
+  ],
+  [
+    '培训 · 现场培训 · 批次1 · 计划／截止 2021-02 · 实际 2021-01',
+    '工厂验收 · 批次1 · 计划／截止 2021-03 · 实际 2021-01',
+    '发货 · 批次1 · 计划／截止 2021-04 · 实际 2021-01',
+    '临时验收／功能验收 · 批次1 · 计划／截止 2021-05 · 实际 2021-01',
+    '最终验收 · 批次1 · 计划／截止 2021-06 · 实际 2021-01'
+  ]
+]
+Chromium 131.0.6778.0
+offline smart PASS
+web smart PASS
+Chromium 131.0.6778.0
+offline 4 allocations + 5th PASS
+web 4 allocations + 5th PASS
+重点项目 start estimate,signed,effective,transfer,terminate,deliveryTeam,budget,training,factory,shipments,receipts,provisional,forecast,finalAcceptance,final,close
+重点项目 later effective,transfer,terminate,deliveryTeam,training,factory,shipments,receipts,provisional,settlement,forecast,finalAcceptance,final,close
+一般项目 start estimate,signed,effective,transfer,terminate,budget,training,factory,shipments,receipts,provisional,forecast,finalAcceptance,final,close
+一般项目 later effective,transfer,terminate,training,factory,shipments,receipts,provisional,settlement,forecast,finalAcceptance,final,close
+小额纯贸易 start estimate,signed,effective,transfer,terminate,budget,training,factory,shipments,receipts,provisional,forecast,finalAcceptance,final,close
+小额纯贸易 later effective,transfer,terminate,training,factory,shipments,receipts,provisional,settlement,forecast,finalAcceptance,final,close

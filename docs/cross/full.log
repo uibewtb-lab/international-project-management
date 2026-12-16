@@ -1,0 +1,410 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> international-project-management@138.11.6 test
+> python3 tools/build.py && node tests/static.cjs && node tests/browser.cjs && npm run test:cross
+
+./build/package/Open-Offline.html
+./build/International-Project-Management-v138.11.6-Windows-Offline.zip
+./build/International-Project-Management-v138.11.6-macOS-Offline.zip
+Module name checks passed
+Chromium 131.0.6778.0
+offline new/edit/progress, JSON and XLSX round trips PASS
+web new/edit/progress, JSON and XLSX round trips PASS
+offline rollback PASS
+web rollback PASS
+web 一般项目 A filed  OK
+offline 一般项目 A filed  OK
+offline 一般项目 A approved  OK
+web 一般项目 A approved  OK
+web 一般项目 A estimate  OK
+offline 一般项目 A estimate  OK
+offline 一般项目 B signed  OK
+web 一般项目 B signed  OK
+offline 一般项目 B effective  OK
+web 一般项目 B effective  OK
+offline 一般项目 B transfer  OK
+web 一般项目 B transfer  OK
+web 一般项目 C terminate filed OK
+offline 一般项目 C terminate filed OK
+web 一般项目 C terminate approved OK
+offline 一般项目 C terminate approved OK
+web 一般项目 C terminate estimate OK
+offline 一般项目 C terminate estimate OK
+web 一般项目 C terminate signed OK
+offline 一般项目 C terminate signed OK
+web 一般项目 C terminate effective OK
+offline 一般项目 C terminate effective OK
+offline 4 persisted, unfinished fifth discarded PASS
+web 4 persisted, unfinished fifth discarded PASS
+offline 一般项目 B budget  OK
+web 一般项目 B budget  OK
+offline 一般项目 B settlement  OK
+web 一般项目 B settlement  OK
+offline 一般项目 B forecast  OK
+web 一般项目 B forecast  OK
+web 一般项目 B final  OK
+offline 一般项目 B final  OK
+web 一般项目 C close  OK
+offline 一般项目 C close  OK
+web 重点项目 A filed  OK
+offline 重点项目 A filed  OK
+web 重点项目 A approved  OK
+offline 重点项目 A approved  OK
+offline 重点项目 A salesTeam  OK
+web 重点项目 A salesTeam  OK
+offline 重点项目 A estimate  OK
+web 重点项目 A estimate  OK
+offline 重点项目 B signed  OK
+web 重点项目 B signed  OK
+offline 重点项目 B effective  OK
+web 重点项目 B effective  OK
+offline 重点项目 B transfer  OK
+web 重点项目 B transfer  OK
+offline 重点项目 C terminate filed OK
+web 重点项目 C terminate filed OK
+offline 重点项目 C terminate approved OK
+web 重点项目 C terminate approved OK
+offline 重点项目 C terminate salesTeam OK
+web 重点项目 C terminate salesTeam OK
+offline 重点项目 C terminate estimate OK
+web 重点项目 C terminate estimate OK
+offline 重点项目 C terminate signed OK
+web 重点项目 C terminate signed OK
+offline 重点项目 C terminate effective OK
+web 重点项目 C terminate effective OK
+web adjustments PASS
+offline adjustments PASS
+web 重点项目 B budget  OK
+offline 重点项目 B budget  OK
+web 重点项目 B settlement  OK
+offline 重点项目 B settlement  OK
+web 重点项目 B forecast  OK
+offline 重点项目 B forecast  OK
+web 重点项目 B final  OK
+offline 重点项目 B final  OK
+web 重点项目 C close  OK
+offline 重点项目 C close  OK
+web 小额纯贸易 A filed  OK
+offline 小额纯贸易 A filed  OK
+web 小额纯贸易 A estimate  OK
+offline 小额纯贸易 A estimate  OK
+web 小额纯贸易 B signed  OK
+offline 小额纯贸易 B signed  OK
+web 小额纯贸易 B effective  OK
+offline 小额纯贸易 B effective  OK
+web 小额纯贸易 B transfer  OK
+offline 小额纯贸易 B transfer  OK
+web 小额纯贸易 C terminate filed OK
+offline 小额纯贸易 C terminate filed OK
+web 小额纯贸易 C terminate estimate OK
+offline 小额纯贸易 C terminate estimate OK
+web 小额纯贸易 C terminate signed OK
+offline 小额纯贸易 C terminate signed OK
+web 小额纯贸易 C terminate effective OK
+offline 小额纯贸易 C terminate effective OK
+web 小额纯贸易 B budget  OK
+offline 小额纯贸易 B budget  OK
+web 小额纯贸易 B settlement  OK
+offline 小额纯贸易 B settlement  OK
+web 小额纯贸易 B forecast  OK
+offline 小额纯贸易 B forecast  OK
+web 小额纯贸易 B final  OK
+web 小额纯贸易 C close  OK
+web { advanced: 30, failures: 0 }
+offline 小额纯贸易 B final  OK
+offline 小额纯贸易 C close  OK
+offline { advanced: 30, failures: 0 }
+web PASS 48
+offline PASS 48
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> international-project-management@138.11.6 test:cross
+> node --test tests/rules.test.mjs && node tests/matrix.mjs && node tests/cross-model.mjs && node tests/cross.cjs && node tests/cross.cjs new excel && node tests/cross.cjs new legacy && node tests/plan-first.cjs && node tests/receipts.cjs && node tests/smart.cjs && node tests/boundaries.mjs && node tests/visual-cross.cjs
+
+✔ F01 立项100，概算79.99 (0.821975ms)
+✔ F01 立项100，概算80 (0.072649ms)
+✔ F01 立项100，概算120 (0.04054ms)
+✔ F01 立项100，概算120.01 (0.036013ms)
+✔ F02 签约额与概算差异不触发立项浮动校验 (0.32897ms)
+✔ F03 毛利率下调需要说明 (0.072659ms)
+✔ P01 分包未结算可登记公司预决算 (1.099739ms)
+✔ N01 新旧跟进事项同时保留，清空后不恢复旧值 (0.165677ms)
+✔ N02 旧记录没有更新月份时仍可排序 (1.223153ms)
+✔ B01 备份校验与旧字段清理 (0.424924ms)
+✔ B02 同一合同合并保留原编号并映射导入编号 (0.329872ms)
+✔ S01 无效记录禁止覆盖，保存后可重读 (0.343482ms)
+✔ F04 预算金额提示不重复节点名 (0.068582ms)
+✔ P02 退回签约暂停计入合同并保留原记录 (2.788406ms)
+✔ 实际日期从 2020 年到当月，历史记录允许只填年份 (0.198856ms)
+✔ 跨年补录、日期更正与年度签约统计 (1.940483ms)
+✔ 历史预决算不倒退到发货，缺失信息可补录且不生成实际日期 (0.317574ms)
+✔ 分币种保留手工分配，金额精确到分，超额不跨币种 (0.401649ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 110.258421
+一般项目/A/filed/ OK approved
+一般项目/A/approved/ OK estimate
+一般项目/A/estimate/ OK signed
+一般项目/B/signed/ OK effective
+一般项目/B/effective/ OK transfer
+一般项目/B/transfer/ OK budget
+一般项目/C/terminate/filed OK 已拦截
+一般项目/C/terminate/approved OK 已拦截
+一般项目/C/terminate/estimate OK 已拦截
+一般项目/C/terminate/signed OK 已拦截
+一般项目/C/terminate/effective OK 已拦截
+一般项目/B/budget/ OK forecast
+一般项目/B/settlement/ OK forecast
+一般项目/B/forecast/ OK final
+一般项目/B/final/ OK close
+一般项目/C/close/ OK 已拦截
+重点项目/A/filed/ OK approved
+重点项目/A/approved/ OK estimate
+重点项目/A/salesTeam/ OK estimate
+重点项目/A/estimate/ OK signed
+重点项目/B/signed/ OK effective
+重点项目/B/effective/ OK transfer
+重点项目/B/transfer/ OK budget
+重点项目/C/terminate/filed OK 已拦截
+重点项目/C/terminate/approved OK 已拦截
+重点项目/C/terminate/salesTeam OK 已拦截
+重点项目/C/terminate/estimate OK 已拦截
+重点项目/C/terminate/signed OK 已拦截
+重点项目/C/terminate/effective OK 已拦截
+重点项目/B/budget/ OK forecast
+重点项目/B/settlement/ OK forecast
+重点项目/B/forecast/ OK final
+重点项目/B/final/ OK close
+重点项目/C/close/ OK 已拦截
+小额纯贸易/A/filed/ OK estimate
+小额纯贸易/A/estimate/ OK signed
+小额纯贸易/B/signed/ OK effective
+小额纯贸易/B/effective/ OK transfer
+小额纯贸易/B/transfer/ OK budget
+小额纯贸易/C/terminate/filed OK 已拦截
+小额纯贸易/C/terminate/estimate OK 已拦截
+小额纯贸易/C/terminate/signed OK 已拦截
+小额纯贸易/C/terminate/effective OK 已拦截
+小额纯贸易/B/budget/ OK forecast
+小额纯贸易/B/settlement/ OK forecast
+小额纯贸易/B/forecast/ OK final
+小额纯贸易/B/final/ OK close
+小额纯贸易/C/close/ OK 已拦截
+{ count: 48, failures: 0 }
+一般项目 新备案推进及编辑 filed
+一般项目 新备案推进及编辑 approved
+一般项目 新备案推进及编辑 estimate
+一般项目 新备案推进及编辑 signed
+一般项目 新备案推进及编辑 effective
+一般项目 新备案推进及编辑 transfer
+一般项目 新备案推进及编辑 budget
+一般项目 新备案推进及编辑 forecast
+一般项目 新备案推进及编辑 final
+一般项目 新备案推进及编辑 close
+重点项目 新备案推进及编辑 filed
+重点项目 新备案推进及编辑 approved
+重点项目 新备案推进及编辑 estimate
+重点项目 新备案推进及编辑 signed
+重点项目 新备案推进及编辑 effective
+重点项目 新备案推进及编辑 transfer
+重点项目 新备案推进及编辑 budget
+重点项目 新备案推进及编辑 forecast
+重点项目 新备案推进及编辑 final
+重点项目 新备案推进及编辑 close
+小额纯贸易 新备案推进及编辑 filed
+小额纯贸易 新备案推进及编辑 estimate
+小额纯贸易 新备案推进及编辑 signed
+小额纯贸易 新备案推进及编辑 effective
+小额纯贸易 新备案推进及编辑 transfer
+小额纯贸易 新备案推进及编辑 budget
+小额纯贸易 新备案推进及编辑 forecast
+小额纯贸易 新备案推进及编辑 final
+小额纯贸易 新备案推进及编辑 close
+Cross-model PASS 72
+{"level":"一般项目","furthest":"transfer","before":"","trace":["create edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"一般项目","furthest":"effective","before":"","trace":["create edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"一般项目","furthest":"terminate","before":"filed","trace":["create edit"],"ok":true}
+{"level":"一般项目","furthest":"signed","before":"","trace":["create edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"一般项目","furthest":"terminate","before":"approved","trace":["create edit"],"ok":true}
+{"level":"一般项目","furthest":"terminate","before":"estimate","trace":["create edit"],"ok":true}
+{"level":"一般项目","furthest":"estimate","before":"","trace":["create edit","signed edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"一般项目","furthest":"approved","before":"","trace":["create edit","estimate edit","signed edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"一般项目","furthest":"terminate","before":"signed","trace":["create edit"],"ok":true}
+{"level":"一般项目","furthest":"terminate","before":"effective","trace":["create edit"],"ok":true}
+{"level":"一般项目","furthest":"new","before":"","trace":["create edit","approved edit","estimate edit","signed edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"一般项目","furthest":"filed","before":"","trace":["create edit","approved edit","estimate edit","signed edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"一般项目","furthest":"close","before":"","trace":["create edit"],"ok":true}
+{"level":"一般项目","furthest":"final","before":"","trace":["create edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","finalAcceptance edit","close edit"],"ok":true}
+{"level":"一般项目","furthest":"forecast","before":"","trace":["create edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"一般项目","furthest":"budget","before":"","trace":["create edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"一般项目","furthest":"settlement","before":"","trace":["create edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"new","before":"","trace":["create edit","approved edit","estimate edit","signed edit","effective edit","transfer edit","deliveryTeam edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"approved","before":"","trace":["create edit","estimate edit","signed edit","effective edit","transfer edit","deliveryTeam edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"filed","before":"","trace":["create edit","approved edit","estimate edit","signed edit","effective edit","transfer edit","deliveryTeam edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"terminate","before":"filed","trace":["create edit"],"ok":true}
+{"level":"重点项目","furthest":"terminate","before":"approved","trace":["create edit"],"ok":true}
+{"level":"重点项目","furthest":"terminate","before":"salesTeam","trace":["create edit"],"ok":true}
+{"level":"重点项目","furthest":"terminate","before":"estimate","trace":["create edit"],"ok":true}
+{"level":"重点项目","furthest":"terminate","before":"signed","trace":["create edit"],"ok":true}
+{"level":"重点项目","furthest":"terminate","before":"effective","trace":["create edit"],"ok":true}
+{"level":"重点项目","furthest":"signed","before":"","trace":["create edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"effective","before":"","trace":["create edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"salesTeam","before":"","trace":["create edit","estimate edit","signed edit","effective edit","transfer edit","deliveryTeam edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"estimate","before":"","trace":["create edit","signed edit","effective edit","transfer edit","deliveryTeam edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"close","before":"","trace":["create edit"],"ok":true}
+{"level":"重点项目","furthest":"budget","before":"","trace":["create edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"final","before":"","trace":["create edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","finalAcceptance edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"settlement","before":"","trace":["create edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"forecast","before":"","trace":["create edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"transfer","before":"","trace":["create edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"terminate","before":"filed","trace":["create edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"terminate","before":"estimate","trace":["create edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"terminate","before":"signed","trace":["create edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"terminate","before":"effective","trace":["create edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"new","before":"","trace":["create edit","estimate edit","signed edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"filed","before":"","trace":["create edit","estimate edit","signed edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"transfer","before":"","trace":["create edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"budget","before":"","trace":["create edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"effective","before":"","trace":["create edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"signed","before":"","trace":["create edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"estimate","before":"","trace":["create edit","signed edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"close","before":"","trace":["create edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"settlement","before":"","trace":["create edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"forecast","before":"","trace":["create edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"final","before":"","trace":["create edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","finalAcceptance edit","close edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"new","before":"","trace":["excel edit","estimate edit","signed edit","rollback edit","resign edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"一般项目","furthest":"new","before":"","trace":["excel edit","approved edit","estimate edit","signed edit","rollback edit","resign edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"new","before":"","trace":["excel edit","approved edit","estimate edit","signed edit","rollback edit","resign edit","effective edit","transfer edit","deliveryTeam edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"小额纯贸易","furthest":"new","before":"","trace":["legacy edit","estimate edit","signed edit","rollback edit","resign edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"一般项目","furthest":"new","before":"","trace":["legacy edit","approved edit","estimate edit","signed edit","rollback edit","resign edit","effective edit","transfer edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+{"level":"重点项目","furthest":"new","before":"","trace":["legacy edit","approved edit","estimate edit","signed edit","rollback edit","resign edit","effective edit","transfer edit","deliveryTeam edit","budget edit","subcontract1 edit","subcontract2 edit","training edit","factory edit","shipments edit","receipts edit","provisional edit","settlement edit","forecast edit","finalAcceptance edit","final edit","close edit"],"ok":true}
+Chromium 131.0.6778.0
+web 4 allocations + 5th PASS
+offline 4 allocations + 5th PASS
+offline shipments PASS
+web shipments PASS
+offline factory PASS
+web factory PASS
+offline provisional PASS
+web provisional PASS
+offline finalAcceptance PASS
+web finalAcceptance PASS
+web training PASS
+offline training PASS
+web [
+  [
+    '培训 · 现场培训 · 批次1 · 计划／截止 2021-02 · 实际 2021-01',
+    '工厂验收 · 批次1 · 计划／截止 2021-03 · 实际 2021-01',
+    '发货 · 批次1 · 计划／截止 2021-04 · 实际 2021-01',
+    '临时验收／功能验收 · 批次1 · 计划／截止 2021-05 · 实际 2021-01',
+    '最终验收 · 批次1 · 计划／截止 2021-06 · 实际 2021-01'
+  ],
+  [
+    '培训 · 现场培训 · 批次1 · 计划／截止 2021-02 · 实际 2021-01',
+    '工厂验收 · 批次1 · 计划／截止 2021-03 · 实际 2021-01',
+    '发货 · 批次1 · 计划／截止 2021-04 · 实际 2021-01',
+    '临时验收／功能验收 · 批次1 · 计划／截止 2021-05 · 实际 2021-01',
+    '最终验收 · 批次1 · 计划／截止 2021-06 · 实际 2021-01'
+  ]
+]
+offline [
+  [
+    '培训 · 现场培训 · 批次1 · 计划／截止 2021-02 · 实际 2021-01',
+    '工厂验收 · 批次1 · 计划／截止 2021-03 · 实际 2021-01',
+    '发货 · 批次1 · 计划／截止 2021-04 · 实际 2021-01',
+    '临时验收／功能验收 · 批次1 · 计划／截止 2021-05 · 实际 2021-01',
+    '最终验收 · 批次1 · 计划／截止 2021-06 · 实际 2021-01'
+  ],
+  [
+    '培训 · 现场培训 · 批次1 · 计划／截止 2021-02 · 实际 2021-01',
+    '工厂验收 · 批次1 · 计划／截止 2021-03 · 实际 2021-01',
+    '发货 · 批次1 · 计划／截止 2021-04 · 实际 2021-01',
+    '临时验收／功能验收 · 批次1 · 计划／截止 2021-05 · 实际 2021-01',
+    '最终验收 · 批次1 · 计划／截止 2021-06 · 实际 2021-01'
+  ]
+]
+Chromium 131.0.6778.0
+offline 4 allocations + 5th PASS
+web 4 allocations + 5th PASS
+Chromium 131.0.6778.0
+web smart PASS
+offline smart PASS
+{ period: 270, estimate: 179997, events: 24696, allocation: 59049 }
+Order permutations PASS 1440
+{"level":"一般项目","currency":"美元","training":"applicable","factory":"notApplicable","order":"actual","width":1440,"id":4,"ok":true}
+{"level":"一般项目","currency":"美元","training":"applicable","factory":"applicable","order":"actual","width":1024,"id":2,"ok":true}
+{"level":"一般项目","currency":"美元","training":"notApplicable","factory":"applicable","order":"actual","width":390,"id":6,"ok":true}
+{"level":"一般项目","currency":"美元","training":"notApplicable","factory":"applicable","order":"plan","width":1024,"id":5,"ok":true}
+{"level":"一般项目","currency":"美元","training":"applicable","factory":"applicable","order":"plan","width":1440,"id":1,"ok":true}
+{"level":"一般项目","currency":"美元","training":"applicable","factory":"notApplicable","order":"plan","width":390,"id":3,"ok":true}
+{"level":"一般项目","currency":"美元","training":"notApplicable","factory":"notApplicable","order":"actual","width":1024,"id":8,"ok":true}
+{"level":"一般项目","currency":"欧元","training":"applicable","factory":"applicable","order":"plan","width":390,"id":9,"ok":true}
+{"level":"一般项目","currency":"美元","training":"notApplicable","factory":"notApplicable","order":"plan","width":1440,"id":7,"ok":true}
+{"level":"一般项目","currency":"欧元","training":"applicable","factory":"applicable","order":"actual","width":1440,"id":10,"ok":true}
+{"level":"一般项目","currency":"欧元","training":"applicable","factory":"notApplicable","order":"actual","width":390,"id":12,"ok":true}
+{"level":"一般项目","currency":"欧元","training":"applicable","factory":"notApplicable","order":"plan","width":1024,"id":11,"ok":true}
+{"level":"一般项目","currency":"欧元","training":"notApplicable","factory":"applicable","order":"plan","width":1440,"id":13,"ok":true}
+{"level":"一般项目","currency":"欧元","training":"notApplicable","factory":"applicable","order":"actual","width":1024,"id":14,"ok":true}
+{"level":"一般项目","currency":"欧元","training":"notApplicable","factory":"notApplicable","order":"actual","width":1440,"id":16,"ok":true}
+{"level":"一般项目","currency":"欧元","training":"notApplicable","factory":"notApplicable","order":"plan","width":390,"id":15,"ok":true}
+{"level":"一般项目","currency":"人民币","training":"applicable","factory":"applicable","order":"actual","width":390,"id":18,"ok":true}
+{"level":"一般项目","currency":"人民币","training":"applicable","factory":"applicable","order":"plan","width":1024,"id":17,"ok":true}
+{"level":"一般项目","currency":"人民币","training":"applicable","factory":"notApplicable","order":"plan","width":1440,"id":19,"ok":true}
+{"level":"一般项目","currency":"人民币","training":"notApplicable","factory":"applicable","order":"plan","width":390,"id":21,"ok":true}
+{"level":"一般项目","currency":"人民币","training":"applicable","factory":"notApplicable","order":"actual","width":1024,"id":20,"ok":true}
+{"level":"一般项目","currency":"人民币","training":"notApplicable","factory":"notApplicable","order":"actual","width":390,"id":24,"ok":true}
+{"level":"一般项目","currency":"人民币","training":"notApplicable","factory":"applicable","order":"actual","width":1440,"id":22,"ok":true}
+{"level":"一般项目","currency":"人民币","training":"notApplicable","factory":"notApplicable","order":"plan","width":1024,"id":23,"ok":true}
+{"level":"重点项目","currency":"美元","training":"applicable","factory":"applicable","order":"actual","width":1024,"id":26,"ok":true}
+{"level":"重点项目","currency":"美元","training":"applicable","factory":"applicable","order":"plan","width":1440,"id":25,"ok":true}
+{"level":"重点项目","currency":"美元","training":"applicable","factory":"notApplicable","order":"plan","width":390,"id":27,"ok":true}
+{"level":"重点项目","currency":"美元","training":"applicable","factory":"notApplicable","order":"actual","width":1440,"id":28,"ok":true}
+{"level":"重点项目","currency":"美元","training":"notApplicable","factory":"applicable","order":"actual","width":390,"id":30,"ok":true}
+{"level":"重点项目","currency":"美元","training":"notApplicable","factory":"applicable","order":"plan","width":1024,"id":29,"ok":true}
+{"level":"重点项目","currency":"美元","training":"notApplicable","factory":"notApplicable","order":"plan","width":1440,"id":31,"ok":true}
+{"level":"重点项目","currency":"美元","training":"notApplicable","factory":"notApplicable","order":"actual","width":1024,"id":32,"ok":true}
+{"level":"重点项目","currency":"欧元","training":"applicable","factory":"notApplicable","order":"plan","width":1024,"id":35,"ok":true}
+{"level":"重点项目","currency":"欧元","training":"applicable","factory":"applicable","order":"plan","width":390,"id":33,"ok":true}
+{"level":"重点项目","currency":"欧元","training":"applicable","factory":"notApplicable","order":"actual","width":390,"id":36,"ok":true}
+{"level":"重点项目","currency":"欧元","training":"applicable","factory":"applicable","order":"actual","width":1440,"id":34,"ok":true}
+{"level":"重点项目","currency":"欧元","training":"notApplicable","factory":"applicable","order":"actual","width":1024,"id":38,"ok":true}
+{"level":"重点项目","currency":"欧元","training":"notApplicable","factory":"applicable","order":"plan","width":1440,"id":37,"ok":true}
+{"level":"重点项目","currency":"欧元","training":"notApplicable","factory":"notApplicable","order":"plan","width":390,"id":39,"ok":true}
+{"level":"重点项目","currency":"人民币","training":"applicable","factory":"applicable","order":"actual","width":390,"id":42,"ok":true}
+{"level":"重点项目","currency":"欧元","training":"notApplicable","factory":"notApplicable","order":"actual","width":1440,"id":40,"ok":true}
+{"level":"重点项目","currency":"人民币","training":"applicable","factory":"applicable","order":"plan","width":1024,"id":41,"ok":true}
+{"level":"重点项目","currency":"人民币","training":"applicable","factory":"notApplicable","order":"actual","width":1024,"id":44,"ok":true}
+{"level":"重点项目","currency":"人民币","training":"applicable","factory":"notApplicable","order":"plan","width":1440,"id":43,"ok":true}
+{"level":"重点项目","currency":"人民币","training":"notApplicable","factory":"applicable","order":"plan","width":390,"id":45,"ok":true}
+{"level":"重点项目","currency":"人民币","training":"notApplicable","factory":"notApplicable","order":"actual","width":390,"id":48,"ok":true}
+{"level":"重点项目","currency":"人民币","training":"notApplicable","factory":"notApplicable","order":"plan","width":1024,"id":47,"ok":true}
+{"level":"重点项目","currency":"人民币","training":"notApplicable","factory":"applicable","order":"actual","width":1440,"id":46,"ok":true}
+{"level":"小额纯贸易","currency":"美元","training":"applicable","factory":"applicable","order":"plan","width":1440,"id":49,"ok":true}
+{"level":"小额纯贸易","currency":"美元","training":"applicable","factory":"applicable","order":"actual","width":1024,"id":50,"ok":true}
+{"level":"小额纯贸易","currency":"美元","training":"applicable","factory":"notApplicable","order":"plan","width":390,"id":51,"ok":true}
+{"level":"小额纯贸易","currency":"美元","training":"notApplicable","factory":"applicable","order":"plan","width":1024,"id":53,"ok":true}
+{"level":"小额纯贸易","currency":"美元","training":"applicable","factory":"notApplicable","order":"actual","width":1440,"id":52,"ok":true}
+{"level":"小额纯贸易","currency":"美元","training":"notApplicable","factory":"applicable","order":"actual","width":390,"id":54,"ok":true}
+{"level":"小额纯贸易","currency":"美元","training":"notApplicable","factory":"notApplicable","order":"actual","width":1024,"id":56,"ok":true}
+{"level":"小额纯贸易","currency":"美元","training":"notApplicable","factory":"notApplicable","order":"plan","width":1440,"id":55,"ok":true}
+{"level":"小额纯贸易","currency":"欧元","training":"applicable","factory":"applicable","order":"plan","width":390,"id":57,"ok":true}
+{"level":"小额纯贸易","currency":"欧元","training":"applicable","factory":"notApplicable","order":"plan","width":1024,"id":59,"ok":true}
+{"level":"小额纯贸易","currency":"欧元","training":"applicable","factory":"notApplicable","order":"actual","width":390,"id":60,"ok":true}
+{"level":"小额纯贸易","currency":"欧元","training":"applicable","factory":"applicable","order":"actual","width":1440,"id":58,"ok":true}
+{"level":"小额纯贸易","currency":"欧元","training":"notApplicable","factory":"applicable","order":"actual","width":1024,"id":62,"ok":true}
+{"level":"小额纯贸易","currency":"欧元","training":"notApplicable","factory":"applicable","order":"plan","width":1440,"id":61,"ok":true}
+{"level":"小额纯贸易","currency":"欧元","training":"notApplicable","factory":"notApplicable","order":"plan","width":390,"id":63,"ok":true}
+{"level":"小额纯贸易","currency":"人民币","training":"applicable","factory":"applicable","order":"actual","width":390,"id":66,"ok":true}
+{"level":"小额纯贸易","currency":"欧元","training":"notApplicable","factory":"notApplicable","order":"actual","width":1440,"id":64,"ok":true}
+{"level":"小额纯贸易","currency":"人民币","training":"applicable","factory":"applicable","order":"plan","width":1024,"id":65,"ok":true}
+{"level":"小额纯贸易","currency":"人民币","training":"applicable","factory":"notApplicable","order":"actual","width":1024,"id":68,"ok":true}
+{"level":"小额纯贸易","currency":"人民币","training":"notApplicable","factory":"applicable","order":"plan","width":390,"id":69,"ok":true}
+{"level":"小额纯贸易","currency":"人民币","training":"applicable","factory":"notApplicable","order":"plan","width":1440,"id":67,"ok":true}
+{"level":"小额纯贸易","currency":"人民币","training":"notApplicable","factory":"notApplicable","order":"actual","width":390,"id":72,"ok":true}
+{"level":"小额纯贸易","currency":"人民币","training":"notApplicable","factory":"applicable","order":"actual","width":1440,"id":70,"ok":true}
+{"level":"小额纯贸易","currency":"人民币","training":"notApplicable","factory":"notApplicable","order":"plan","width":1024,"id":71,"ok":true}

@@ -1,0 +1,177 @@
+./actions-contracts.mjs ./model.mjs ./ui-contracts.mjs
+./actions-delivery.mjs ./model.mjs ./ui-delivery.mjs
+./app.mjs ./view-vendors.mjs ./form-index.mjs ./ui-allocation.mjs ./catalog.mjs ./submit-node.mjs ./submit-filing.mjs ./submit-execution.mjs ./actions-delivery.mjs ./actions-contracts.mjs ./matrix-timeline.mjs ./money-input.mjs ./view-dashboard.mjs ./view-ledger.mjs ./view-matrix.mjs ./view-history.mjs ./view-progress.mjs ./view-details.mjs ./submit-history.mjs ./submit-progress.mjs ./model.mjs ./storage.mjs ./ui-matrix.mjs ./ui-fields.mjs ./historical-xlsx.mjs ./ui-finance.mjs ./ui-delivery.mjs ./history.mjs ./ui-history.mjs ./ui-teams.mjs ./ui-contracts.mjs ./ui-progress.mjs ./follow-up.mjs ./lifecycle.mjs ./backup.mjs
+./backup-data.mjs
+./backup.mjs ./backup-data.mjs ./model.mjs
+./catalog.mjs ./lifecycle.mjs
+./comparison.mjs ./catalog.mjs ./delivery.mjs ./project-state.mjs ./workflow.mjs ./follow-up.mjs
+./contracts.mjs ./catalog.mjs ./project-state.mjs ./workflow.mjs
+./corrections.mjs ./catalog.mjs ./project-state.mjs ./workflow.mjs ./contracts.mjs ./finance.mjs ./operations.mjs ./lifecycle.mjs
+./delivery-rows.mjs ./catalog.mjs
+./delivery.mjs ./catalog.mjs ./delivery-rows.mjs ./project-state.mjs ./workflow.mjs
+./finance.mjs
+./follow-up.mjs
+./form-index.mjs
+./historical-xlsx.mjs ./follow-up.mjs ./model.mjs ./history.mjs
+./history.mjs ./catalog.mjs ./finance.mjs ./lifecycle.mjs ./model.mjs
+./lifecycle.mjs
+./matrix-timeline.mjs
+./model.mjs ./catalog.mjs ./delivery-rows.mjs ./delivery.mjs ./project-state.mjs ./contracts.mjs ./teams.mjs ./workflow.mjs ./operations.mjs ./corrections.mjs ./progress.mjs ./comparison.mjs
+./money-input.mjs ./ui-fields.mjs
+./operations.mjs ./catalog.mjs ./project-state.mjs
+./progress.mjs ./catalog.mjs ./finance.mjs ./lifecycle.mjs ./delivery.mjs ./project-state.mjs ./contracts.mjs ./teams.mjs ./workflow.mjs ./operations.mjs ./corrections.mjs
+./project-state.mjs ./delivery-rows.mjs
+./receipt-allocation.mjs
+./storage.mjs ./model.mjs
+./submit-execution.mjs ./model.mjs ./ui-fields.mjs ./ui-delivery.mjs ./ui-teams.mjs ./ui-contracts.mjs ./ui-progress.mjs
+./submit-filing.mjs ./model.mjs ./ui-fields.mjs ./history.mjs ./ui-teams.mjs
+./submit-history.mjs ./model.mjs ./ui-finance.mjs ./history.mjs ./ui-history.mjs ./ui-contracts.mjs
+./submit-node.mjs ./model.mjs ./ui-fields.mjs ./ui-finance.mjs ./ui-delivery.mjs
+./submit-progress.mjs ./model.mjs ./ui-fields.mjs ./ui-finance.mjs ./ui-delivery.mjs ./history.mjs ./ui-teams.mjs ./ui-contracts.mjs ./ui-progress.mjs ./follow-up.mjs
+./teams.mjs ./project-state.mjs
+./ui-allocation.mjs ./receipt-allocation.mjs ./ui-delivery.mjs ./ui-fields.mjs
+./ui-contracts.mjs ./model.mjs ./ui-fields.mjs ./ui-progress.mjs
+./ui-delivery.mjs ./workflow.mjs ./model.mjs ./ui-fields.mjs ./ui-progress.mjs ./ui-matrix.mjs
+./ui-fields.mjs ./model.mjs
+./ui-finance.mjs ./model.mjs ./ui-fields.mjs ./history.mjs ./lifecycle.mjs ./ui-teams.mjs
+./ui-history.mjs ./lifecycle.mjs ./model.mjs ./history.mjs ./ui-fields.mjs ./ui-finance.mjs ./ui-delivery.mjs ./ui-teams.mjs
+./ui-matrix.mjs ./ui-fields.mjs ./model.mjs
+./ui-progress.mjs ./model.mjs ./ui-fields.mjs
+./ui-teams.mjs ./ui-fields.mjs ./model.mjs ./ui-contracts.mjs
+./vendor-totals.mjs ./catalog.mjs ./project-state.mjs
+./view-dashboard.mjs ./view-vendors.mjs ./model.mjs ./ui-fields.mjs
+./view-details.mjs ./model.mjs ./ui-fields.mjs ./ui-finance.mjs ./ui-delivery.mjs ./history.mjs ./ui-teams.mjs ./follow-up.mjs
+./view-history.mjs ./model.mjs ./ui-fields.mjs ./ui-finance.mjs ./ui-delivery.mjs ./history.mjs ./ui-history.mjs ./ui-teams.mjs ./ui-contracts.mjs
+./view-ledger.mjs ./model.mjs ./ui-fields.mjs
+./view-matrix.mjs ./catalog.mjs ./model.mjs ./ui-matrix.mjs ./ui-fields.mjs
+./view-progress.mjs ./model.mjs ./ui-fields.mjs ./ui-finance.mjs ./ui-delivery.mjs ./history.mjs ./ui-contracts.mjs ./ui-progress.mjs ./lifecycle.mjs
+./view-vendors.mjs ./vendor-totals.mjs ./catalog.mjs ./ui-fields.mjs
+./workflow.mjs ./catalog.mjs ./delivery-rows.mjs ./project-state.mjs
+(node:12) ExperimentalWarning: VM Modules is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ F01 立项100，概算79.99 (0.931269ms)
+✔ F01 立项100，概算80 (0.10716ms)
+✔ F01 立项100，概算120 (0.064106ms)
+✔ F01 立项100，概算120.01 (0.061341ms)
+✔ F02 签约额与概算差异不触发立项浮动校验 (0.540456ms)
+✔ F03 毛利率下调需要说明 (0.081121ms)
+✔ P01 分包未结算可登记公司预决算 (1.534769ms)
+✔ N01 新旧跟进事项同时保留，清空后不恢复旧值 (0.202302ms)
+✔ N02 旧记录没有更新月份时仍可排序 (1.929208ms)
+✔ B01 备份校验与旧字段清理 (0.620977ms)
+✔ B02 同一合同合并保留原编号并映射导入编号 (0.487096ms)
+✔ S01 无效记录禁止覆盖，保存后可重读 (0.568158ms)
+✔ F04 预算金额提示不重复节点名 (0.082343ms)
+✔ P02 退回签约暂停计入合同并保留原记录 (5.986681ms)
+✔ 实际日期从 2020 年到当月，历史记录允许只填年份 (0.175963ms)
+✔ 跨年补录、日期更正与年度签约统计 (2.5073ms)
+✔ 历史预决算不倒退到发货，缺失信息可补录且不生成实际日期 (0.409842ms)
+✔ 分币种保留手工分配，金额精确到分，超额不跨币种 (0.686153ms)
+✔ 决算与预决算允许同月，支持双向更正和历史年份精度 (0.991249ms)
+✔ 无论质保状态，允许直接决算，跳过预决算后不回退待办 (0.951229ms)
+✔ Excel 预检允许跳过预决算并拒绝实际倒序 (2.307272ms)
+✔ 分包按原币精确到分，已履约不扣减，缺失币种不计入 (0.565914ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 148.520468
+一般项目/A/filed/ OK approved
+一般项目/A/approved/ OK estimate
+一般项目/A/estimate/ OK signed
+一般项目/B/signed/ OK effective
+一般项目/B/effective/ OK transfer
+一般项目/B/transfer/ OK budget
+一般项目/C/terminate/filed OK 已拦截
+一般项目/C/terminate/approved OK 已拦截
+一般项目/C/terminate/estimate OK 已拦截
+一般项目/C/terminate/signed OK 已拦截
+一般项目/C/terminate/effective OK 已拦截
+一般项目/B/budget/ OK forecast
+一般项目/B/settlement/ OK forecast
+一般项目/B/forecast/ OK final
+一般项目/B/final/ OK close
+一般项目/C/close/ OK 已拦截
+重点项目/A/filed/ OK approved
+重点项目/A/approved/ OK estimate
+重点项目/A/salesTeam/ OK estimate
+重点项目/A/estimate/ OK signed
+重点项目/B/signed/ OK effective
+重点项目/B/effective/ OK transfer
+重点项目/B/transfer/ OK budget
+重点项目/C/terminate/filed OK 已拦截
+重点项目/C/terminate/approved OK 已拦截
+重点项目/C/terminate/salesTeam OK 已拦截
+重点项目/C/terminate/estimate OK 已拦截
+重点项目/C/terminate/signed OK 已拦截
+重点项目/C/terminate/effective OK 已拦截
+重点项目/B/budget/ OK forecast
+重点项目/B/settlement/ OK forecast
+重点项目/B/forecast/ OK final
+重点项目/B/final/ OK close
+重点项目/C/close/ OK 已拦截
+小额纯贸易/A/filed/ OK estimate
+小额纯贸易/A/estimate/ OK signed
+小额纯贸易/B/signed/ OK effective
+小额纯贸易/B/effective/ OK transfer
+小额纯贸易/B/transfer/ OK budget
+小额纯贸易/C/terminate/filed OK 已拦截
+小额纯贸易/C/terminate/estimate OK 已拦截
+小额纯贸易/C/terminate/signed OK 已拦截
+小额纯贸易/C/terminate/effective OK 已拦截
+小额纯贸易/B/budget/ OK forecast
+小额纯贸易/B/settlement/ OK forecast
+小额纯贸易/B/forecast/ OK final
+小额纯贸易/B/final/ OK close
+小额纯贸易/C/close/ OK 已拦截
+{ count: 48, failures: 0 }
+一般项目 新备案推进及编辑 filed
+一般项目 新备案推进及编辑 approved
+一般项目 新备案推进及编辑 estimate
+一般项目 新备案推进及编辑 signed
+一般项目 新备案推进及编辑 effective
+一般项目 新备案推进及编辑 transfer
+一般项目 新备案推进及编辑 budget
+一般项目 新备案推进及编辑 forecast
+一般项目 新备案推进及编辑 final
+一般项目 新备案推进及编辑 close
+重点项目 新备案推进及编辑 filed
+重点项目 新备案推进及编辑 approved
+重点项目 新备案推进及编辑 estimate
+重点项目 新备案推进及编辑 signed
+重点项目 新备案推进及编辑 effective
+重点项目 新备案推进及编辑 transfer
+重点项目 新备案推进及编辑 budget
+重点项目 新备案推进及编辑 forecast
+重点项目 新备案推进及编辑 final
+重点项目 新备案推进及编辑 close
+小额纯贸易 新备案推进及编辑 filed
+小额纯贸易 新备案推进及编辑 estimate
+小额纯贸易 新备案推进及编辑 signed
+小额纯贸易 新备案推进及编辑 effective
+小额纯贸易 新备案推进及编辑 transfer
+小额纯贸易 新备案推进及编辑 budget
+小额纯贸易 新备案推进及编辑 forecast
+小额纯贸易 新备案推进及编辑 final
+小额纯贸易 新备案推进及编辑 close
+./build/package/Open-Offline.html
+./build/International-Project-Management-v138.12-Windows-Offline.zip
+./build/International-Project-Management-v138.12-macOS-Offline.zip
+Passed read-only detail cards and edit placement by source, level and stage.
+Passed contract subeditor cancel back to edit page and saving follow-up notes.
+Passed sticky header action binding for both edit forms.
+Passed team roster badges, read-only detail summary, and formation controls.
+Verified 15 form variants with a single header submit and cancel.
+Instructions and shortcut expand and collapse as a single unit.
+Unified editor, legacy date and contract retention, source marker, and node deletion guard passed.
+Both regressions passed across history intake, edit, progress, and Excel validation.
+Three intake routes, unified markup, progress defaults, adjustment validation, and workbook export/re-import passed.
+Unified final follow-up card, old note preservation, clearing, and adjustment title markup passed.
+Legacy and current blockers both survive Excel export.
+./build/package/Open-Offline.html
+./build/International-Project-Management-v138.12-Windows-Offline.zip
+./build/International-Project-Management-v138.12-macOS-Offline.zip
+PASS {'International-Project-Management-v138.12-Windows-Offline': '735a9bf2dd5b51f807021f2391858ae1eb932c38826cc2290826cb40604b2989', 'International-Project-Management-v138.12-macOS-Offline': 'd1a0c1d7f48dffbce34fe841c895fa30a4e5579ca78ec8c1d5335a2415268e87'}

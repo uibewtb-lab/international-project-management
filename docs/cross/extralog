@@ -1,0 +1,155 @@
+✔ F01 立项100，概算79.99 (0.756437ms)
+✔ F01 立项100，概算80 (0.10735ms)
+✔ F01 立项100，概算120 (0.047992ms)
+✔ F01 立项100，概算120.01 (0.05318ms)
+✔ F02 签约额与概算差异不触发立项浮动校验 (0.398143ms)
+✔ F03 毛利率下调需要说明 (0.092858ms)
+✔ P01 分包未结算可登记公司预决算 (1.224484ms)
+✔ N01 新旧跟进事项同时保留，清空后不恢复旧值 (0.179447ms)
+✔ N02 旧记录没有更新月份时仍可排序 (1.317303ms)
+✔ B01 备份校验与旧字段清理 (1.737309ms)
+✔ B02 同一合同合并保留原编号并映射导入编号 (0.676819ms)
+✔ S01 无效记录禁止覆盖，保存后可重读 (0.418834ms)
+✔ F04 预算金额提示不重复节点名 (0.055202ms)
+✔ P02 退回签约暂停计入合同并保留原记录 (4.639242ms)
+✔ 实际日期从 2020 年到当月，历史记录允许只填年份 (0.215641ms)
+✔ 跨年补录、日期更正与年度签约统计 (3.982654ms)
+✔ 历史预决算不倒退到发货，缺失信息可补录且不生成实际日期 (0.316061ms)
+✔ 分币种保留手工分配，金额精确到分，超额不跨币种 (0.387488ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 172.432147
+一般项目/A/filed/ OK approved
+一般项目/A/approved/ OK estimate
+一般项目/A/estimate/ OK signed
+一般项目/B/signed/ OK effective
+一般项目/B/effective/ OK transfer
+一般项目/B/transfer/ OK budget
+一般项目/C/terminate/filed OK 已拦截
+一般项目/C/terminate/approved OK 已拦截
+一般项目/C/terminate/estimate OK 已拦截
+一般项目/C/terminate/signed OK 已拦截
+一般项目/C/terminate/effective OK 已拦截
+一般项目/B/budget/ OK forecast
+一般项目/B/settlement/ OK forecast
+一般项目/B/forecast/ OK final
+一般项目/B/final/ OK close
+一般项目/C/close/ OK 已拦截
+重点项目/A/filed/ OK approved
+重点项目/A/approved/ OK estimate
+重点项目/A/salesTeam/ OK estimate
+重点项目/A/estimate/ OK signed
+重点项目/B/signed/ OK effective
+重点项目/B/effective/ OK transfer
+重点项目/B/transfer/ OK budget
+重点项目/C/terminate/filed OK 已拦截
+重点项目/C/terminate/approved OK 已拦截
+重点项目/C/terminate/salesTeam OK 已拦截
+重点项目/C/terminate/estimate OK 已拦截
+重点项目/C/terminate/signed OK 已拦截
+重点项目/C/terminate/effective OK 已拦截
+重点项目/B/budget/ OK forecast
+重点项目/B/settlement/ OK forecast
+重点项目/B/forecast/ OK final
+重点项目/B/final/ OK close
+重点项目/C/close/ OK 已拦截
+小额纯贸易/A/filed/ OK estimate
+小额纯贸易/A/estimate/ OK signed
+小额纯贸易/B/signed/ OK effective
+小额纯贸易/B/effective/ OK transfer
+小额纯贸易/B/transfer/ OK budget
+小额纯贸易/C/terminate/filed OK 已拦截
+小额纯贸易/C/terminate/estimate OK 已拦截
+小额纯贸易/C/terminate/signed OK 已拦截
+小额纯贸易/C/terminate/effective OK 已拦截
+小额纯贸易/B/budget/ OK forecast
+小额纯贸易/B/settlement/ OK forecast
+小额纯贸易/B/forecast/ OK final
+小额纯贸易/B/final/ OK close
+小额纯贸易/C/close/ OK 已拦截
+{ count: 48, failures: 0 }
+一般项目 新备案推进及编辑 filed
+一般项目 新备案推进及编辑 approved
+一般项目 新备案推进及编辑 estimate
+一般项目 新备案推进及编辑 signed
+一般项目 新备案推进及编辑 effective
+一般项目 新备案推进及编辑 transfer
+一般项目 新备案推进及编辑 budget
+一般项目 新备案推进及编辑 forecast
+一般项目 新备案推进及编辑 final
+一般项目 新备案推进及编辑 close
+重点项目 新备案推进及编辑 filed
+重点项目 新备案推进及编辑 approved
+重点项目 新备案推进及编辑 estimate
+重点项目 新备案推进及编辑 signed
+重点项目 新备案推进及编辑 effective
+重点项目 新备案推进及编辑 transfer
+重点项目 新备案推进及编辑 budget
+重点项目 新备案推进及编辑 forecast
+重点项目 新备案推进及编辑 final
+重点项目 新备案推进及编辑 close
+小额纯贸易 新备案推进及编辑 filed
+小额纯贸易 新备案推进及编辑 estimate
+小额纯贸易 新备案推进及编辑 signed
+小额纯贸易 新备案推进及编辑 effective
+小额纯贸易 新备案推进及编辑 transfer
+小额纯贸易 新备案推进及编辑 budget
+小额纯贸易 新备案推进及编辑 forecast
+小额纯贸易 新备案推进及编辑 final
+小额纯贸易 新备案推进及编辑 close
+Chromium 131.0.6778.0
+offline 4 allocations + 5th PASS
+web 4 allocations + 5th PASS
+offline shipments PASS
+web shipments PASS
+offline factory PASS
+web factory PASS
+offline provisional PASS
+web provisional PASS
+offline finalAcceptance PASS
+web finalAcceptance PASS
+offline training PASS
+web training PASS
+offline [
+  [
+    '培训 · 现场培训 · 批次1 · 计划／截止 2021-02 · 实际 2021-01',
+    '工厂验收 · 批次1 · 计划／截止 2021-03 · 实际 2021-01',
+    '发货 · 批次1 · 计划／截止 2021-04 · 实际 2021-01',
+    '临时验收／功能验收 · 批次1 · 计划／截止 2021-05 · 实际 2021-01',
+    '最终验收 · 批次1 · 计划／截止 2021-06 · 实际 2021-01'
+  ],
+  [
+    '培训 · 现场培训 · 批次1 · 计划／截止 2021-02 · 实际 2021-01',
+    '工厂验收 · 批次1 · 计划／截止 2021-03 · 实际 2021-01',
+    '发货 · 批次1 · 计划／截止 2021-04 · 实际 2021-01',
+    '临时验收／功能验收 · 批次1 · 计划／截止 2021-05 · 实际 2021-01',
+    '最终验收 · 批次1 · 计划／截止 2021-06 · 实际 2021-01'
+  ]
+]
+web [
+  [
+    '培训 · 现场培训 · 批次1 · 计划／截止 2021-02 · 实际 2021-01',
+    '工厂验收 · 批次1 · 计划／截止 2021-03 · 实际 2021-01',
+    '发货 · 批次1 · 计划／截止 2021-04 · 实际 2021-01',
+    '临时验收／功能验收 · 批次1 · 计划／截止 2021-05 · 实际 2021-01',
+    '最终验收 · 批次1 · 计划／截止 2021-06 · 实际 2021-01'
+  ],
+  [
+    '培训 · 现场培训 · 批次1 · 计划／截止 2021-02 · 实际 2021-01',
+    '工厂验收 · 批次1 · 计划／截止 2021-03 · 实际 2021-01',
+    '发货 · 批次1 · 计划／截止 2021-04 · 实际 2021-01',
+    '临时验收／功能验收 · 批次1 · 计划／截止 2021-05 · 实际 2021-01',
+    '最终验收 · 批次1 · 计划／截止 2021-06 · 实际 2021-01'
+  ]
+]
+Chromium 131.0.6778.0
+web 4 allocations + 5th PASS
+offline 4 allocations + 5th PASS
+Chromium 131.0.6778.0
+offline smart PASS
+web smart PASS

@@ -1,0 +1,432 @@
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const { pathToFileURL } = require('node:url');
+const fs = require('node:fs');
+const path = require('node:path');
+const key = 'intl-project-desk-v1';
+async function verify(b, url, mode) {
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' });
+  p.setDefaultTimeout(9000);
+  const errors = [];
+  p.on('pageerror', (e) => {
+    errors.push(e.stack);
+    console.error(e.stack);
+  });
+  p.on('response', (r) => {
+    if (r.status() >= 400) errors.push(r.url());
+  });
+  const act = (a) =>
+    p
+      .locator('[data-action="' + a + '"]:visible')
+      .first()
+      .click();
+  const save = () => p.locator('#editor .dialog-head button[type=submit]').click();
+  const state = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k) || '[]').at(-1), key);
+  const f = p.locator('#editor form');
+  const select = (n, value) => f.locator('[name=' + n + ']').selectOption(value);
+  const fill = (n, value) => f.locator('[name=' + n + ']:visible').fill(value);
+
+  p.setDefaultTimeout(15000);
+  const { level, furthest, before } = mode;
+  let count = 0,
+    step = 'create',
+    trace = [];
+  try {
+    const route = process.argv[3];
+    await p.goto(
+      (route === 'legacy' ? pathToFileURL(process.env.LEGACY_HTML || 'build/legacy.html').href : url) +
+        '#projects',
+    );
+    const H = await import('../dist/history.mjs'),
+      applicable = H.historyApplicableNodes(level);
+    async function rejectDate(field, month, expected) {
+      const input = f.locator('[name="'+field+'"]:visible');
+      const initial = await input.inputValue();
+      const beforeSave = await state();
+      await input.fill(month);
+      await save();
+      assert.deepEqual(await state(),beforeSave,field+' '+month+' persisted');
+      assert.ok((await p.locator('#editor').innerText()).includes(expected),field+' missing '+expected);
+      await input.fill(initial);
+    }
+    if (furthest === 'new') {
+      await act('new');
+      await select('level', level);
+      for (const [n, v] of Object.entries({
+        filed: '2021-01',
+        name: '项目',
+        country: '示例国',
+        owner: '客户',
+        manager: '甲',
+      }))
+        await fill(n, v);
+      if (level === '小额纯贸易')
+        for (const k of ['estimate', 'signed', 'effective']) await fill('plan-' + k, '2021-01');
+    } else {
+      const kind = ['terminate', 'close'].includes(furthest)
+        ? 'C'
+        : H.historyReachedNodes(level, furthest, before).includes('signed')
+          ? 'B'
+          : 'A';
+      const name = '样例' + ++count;
+      await act('history');
+      await p.locator('[data-action="history-manual"][data-id="' + kind + '"]').click();
+      await select('level', level);
+      assert.deepEqual(
+        await f
+          .locator('[name=furthest] option')
+          .evaluateAll((opts) => opts.map((o) => o.value).filter(Boolean)),
+        applicable,
+      );
+      await select('furthest', furthest);
+      if (before) await select('beforeTermination', before);
+      await f.evaluate((form, name) => {
+        for (const e of form.elements) {
+          if (!e.name || e.disabled || !e.offsetWidth) continue;
+          const n = e.name;
+          let v = {
+            name,
+            manager: '甲',
+            owner: '业主',
+            country: '示例国',
+            department: '非洲一部',
+            approvalAmount: '100',
+            approvalCurrency: '美元',
+            actual: '100',
+            currency: '欧元',
+            usd: '120',
+            effectiveActualAmount: '100',
+            effectiveActualCurrency: '欧元',
+          }[n];
+          if (
+            !/^actual-(shipment|factoryAcceptance|training|acceptance|finalAcceptance|batch-)/.test(n) &&
+            n.startsWith('actual-') &&
+            e.type === 'text'
+          )
+            v = '2021-01';
+          if (/^history-(estimate|budget)-/.test(n))
+            v = n.endsWith('Currency') ? '美元' : n.endsWith('profitRate') ? '10' : '100';
+          if (v) {
+            e.value = v;
+            for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true }));
+          }
+        }
+      }, name);
+    }
+    if (furthest === 'final') await fill('actual-forecast','');
+    if (furthest === 'close') {
+      await rejectDate('actual-budget','2021-02','履约关闭不能早于预算');
+      await rejectDate('actual-forecast','2021-03','履约关闭不能早于预决算');
+    }
+    await save();
+    if (route) {
+      step = route;
+      await p.reload();
+      const download = async (locator) => {
+        const [file] = await Promise.all([p.waitForEvent('download'), locator.click()]);
+        return file.path();
+      };
+      if (route === 'legacy') {
+        await p.click('#open-offline-backup');
+        const json = await download(p.locator('#export-backup'));
+        await p.goto(url + '#projects');
+        await p.click('#open-offline-backup');
+        await p.setInputFiles('#backup-file', {
+          name: 'old.json',
+          mimeType: 'application/json',
+          buffer: fs.readFileSync(json),
+        });
+        p.once('dialog', (d) => d.accept());
+        await p.click('#import-backup');
+        await p.waitForFunction((k) => !!localStorage.getItem(k), key);
+      } else {
+        const xlsx = await download(p.locator('[data-action=export-projects]'));
+        await p.evaluate((k) => localStorage.removeItem(k), key);
+        await p.reload();
+        await act('history');
+        await act('history-xlsx');
+        await p.setInputFiles('[name=workbook]', {
+          name: 'demo.xlsx',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          buffer: fs.readFileSync(xlsx),
+        });
+        await save();
+        await act('history-confirm');
+      }
+      assert.equal((await state()).level, level);
+    }
+    const edit = async () => {
+      const a = await state();
+      assert.ok(a);
+      step += ' edit';
+      await p.reload();
+      await act('detail');
+      await act('edit');
+      if (step === 'forecast edit' && a.nodes.budget === '2021-08')
+        await rejectDate('actual-forecast','2021-07','预决算不能早于预算');
+      if (step === 'close edit')
+        await rejectDate('actual-budget','2022-06','履约关闭不能早于预算');
+      if (step === 'final edit' && a.nodes.forecast === '2022-02')
+        await rejectDate('actual-final','2022-01','决算不能早于预决算');
+      if (a.nodes.final && !a.nodes.forecast) {
+        await rejectDate('actual-forecast','2023-01','决算不能早于预决算');
+      }
+      const updated = trace.length % 2 ? '2020-12' : '2020-11';
+      await fill('actual-filed', updated);
+      a.nodes.filed = updated;
+      let marker = '乙' + trace.length;
+      await fill('manager', marker);
+      await save();
+      await p.reload();
+      let d = await state();
+      assert.deepEqual(d.deliveryActuals ?? {}, a.deliveryActuals ?? {});
+      assert.deepEqual(d.deliveryPlan ?? {}, a.deliveryPlan ?? {});
+      assert.equal(d.manager, marker);
+      assert.deepEqual(d.nodes, a.nodes);
+      if (d.nodes.signed && d.contract?.amount) {
+        assert.equal(d.contract.usd, 120);
+        assert.equal(d.contract.currency, '欧元');
+      }
+      for (const k of ['contract', 'effectiveEvents', 'financialAdjustments', 'subcontracts'])
+        assert.deepEqual(
+          d[k] ?? (k === 'financialAdjustments' ? {} : []),
+          a[k] ?? (k === 'financialAdjustments' ? {} : []),
+          k,
+        );
+      await act('detail');
+      trace.push(step);
+    };
+    await edit();
+    if (!['terminate', 'close'].includes(furthest)) {
+      for (const next of [
+        'approved',
+        'estimate',
+        'signed',
+        'effective',
+        'transfer',
+        'deliveryTeam',
+        'budget',
+        'training',
+        'factory',
+        'shipments',
+        'receipts',
+        'provisional',
+        'settlement',
+        'forecast',
+        'finalAcceptance',
+        'final',
+        'close',
+      ]) {
+        let a = await state();
+        if (
+          a.nodes[next] ||
+          (next === 'approved' && level === '小额纯贸易') ||
+          (next === 'deliveryTeam' && level !== '重点项目')
+        )
+          continue;
+        if (next === 'forecast' && (route || a.nodes.final)) continue;
+        if (next === 'settlement' && !a.subcontracts?.length) continue;
+        step = next;
+        await act('progress');
+        let batch = [
+          'training',
+          'factory',
+          'shipments',
+          'receipts',
+          'provisional',
+          'finalAcceptance',
+        ].includes(next);
+        let check = f.locator('[name=' + (batch ? 'batchNode' : 'node') + '][value="' + next + '"]');
+        if (!(await check.count())) {
+          throw Error('missing ' + next);
+        }
+        await check.check();
+        if (next === 'settlement') {
+          for (let i = 0; i < 2; i++) {
+            await act('pick-settlement');
+            let row = f.locator('.settlement-draft').last();
+            for (let [n, v] of Object.entries({
+              accepted: '2022-01-01',
+              settlementMonth: '2022-01',
+              settlementAmount: '10',
+            }))
+              await row.locator('[name=' + n + ']').fill(v);
+            await row.locator('[name=conditionsConfirmed]').selectOption('已确认');
+          }
+        }
+        if (batch || next === 'budget') {
+          for (let c of next === 'budget'
+            ? await f.locator('[data-execution-plan] [data-delivery-plan]:visible').all()
+            : [f.locator('#progress-batch-' + next)]) {
+            for (let i = 1; i <= 2; i++) {
+              await c.locator('[data-action=add-delivery-plan]').click();
+              await c
+                .locator('.delivery-plan-row')
+                .last()
+                .evaluate((el, i) => {
+                  for (let e of el.querySelectorAll('input,select'))
+                    if (e.offsetWidth && e.type !== 'checkbox') {
+                      let v = e.name.endsWith('-month')
+                        ? '2021-12'
+                        : e.name.endsWith('-name')
+                          ? '批次' + i
+                          : e.name.endsWith('-venue')
+                            ? '现场培训'
+                            : e.name.endsWith('-amount')
+                              ? '50'
+                              : e.name.endsWith('-currency')
+                                ? '欧元'
+                                : '';
+                      if (v) {
+                        e.value = v;
+                        e.dispatchEvent(new Event('change', { bubbles: true }));
+                      }
+                    }
+                }, i);
+            }
+            let whole = c.locator('[name=node]');
+            if (await whole.count()) await whole.check();
+          }
+        }
+        if (next === 'approved' && level === '重点项目')
+          await f.locator('[name=approvalTeam][value=established]').check();
+        await f.evaluate((form, next) => {
+          for (const e of form.elements) {
+            if (!e.name || e.disabled || !e.offsetWidth || ['checkbox', 'radio'].includes(e.type)) continue;
+            const n = e.name;
+            let v = {
+              memberName: '甲',
+              memberRole: '经理',
+              approvalAmount: '100',
+              approvalCurrency: '美元',
+              approvalTender: '否',
+              contractAmount: '100',
+              contractCurrency: '欧元',
+              contractUsd: '120',
+              effectiveActualAmount: '100',
+              effectiveActualCurrency: '欧元',
+            }[n];
+            if (n.startsWith('completed-'))
+              v =
+                {
+                  approved: '2021-02',
+                  estimate: '2021-03',
+                  signed: '2021-04',
+                  effective: '2021-05',
+                  transfer: '2021-06',
+                  deliveryTeam: '2021-07',
+                  budget: '2021-08',
+                  forecast: '2022-02',
+                  finalAcceptance: '2022-03',
+                  final: '2022-04',
+                  close: '2022-05',
+                }[next] || '2021-12';
+            if (n.startsWith('review-' + next + '-')) {
+              if (e.options) v = Array.from(e.options).find((o) => o.value)?.value;
+              if (n.endsWith('contractAmount')) v = '100';
+              if (n.endsWith('profitRate')) v = '10';
+            }
+            if (n.startsWith('plan-') && e.type === 'month') v = '2021-04';
+            if (v) {
+              e.value = v;
+              for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true }));
+            }
+          }
+        }, next);
+        if (next === 'forecast' && a.nodes.budget === '2021-08')
+          await rejectDate('completed-forecast','2021-07','预决算不能早于预算');
+        await save();
+        let d = await state();
+        assert.ok(JSON.stringify(d) !== JSON.stringify(a), 'not saved');
+        if (next === 'settlement') assert.ok(d.subcontracts.every((x) => x.settlement?.amount === 10));
+        if (!batch) assert.ok(d.nodes[next], next);
+        if (batch) assert.ok(d.deliveryActuals[next]?.length === 2, next);
+        await edit();
+        if (route && next === 'signed') {
+          step = 'rollback';
+          await act('rollback-progress');
+          await fill('reason', '更正签约');
+          await save();
+          assert.ok(!(await state()).nodes.signed);
+          await edit();
+          step = 'resign';
+          await act('progress');
+          await f.locator('[name=node][value=signed]').check();
+          await fill('completed-signed', '2021-04');
+          await fill('contractAmount', '100');
+          await select('contractCurrency', '欧元');
+          await fill('contractUsd', '120');
+          await save();
+          assert.equal((await state()).nodes.signed, '2021-04');
+          await edit();
+        }
+        if (next === 'budget') {
+          for (let i = 1; i <= 2; i++) {
+            step = 'subcontract' + i;
+            await act('edit');
+            await act('add-contract');
+            let card = f.locator('.contract-draft').last();
+            for (let [k, v] of Object.entries({
+              vendor: '分包单位',
+              title: '合同' + i,
+              contractMonth: '2021-10',
+              amount: '10',
+              content: '服务',
+            }))
+              await card.locator('[name=' + k + ']').fill(v);
+            await card.locator('[name=currency]').selectOption('人民币');
+            await card.locator('[data-action=save-single-contract]').click();
+            assert.equal((await state()).subcontracts.length, i);
+            await edit();
+          }
+        }
+      }
+    }
+    assert.equal(await p.locator('[data-action=progress]:visible').getByText('推进节点').count(), 0);
+    assert.deepEqual(errors, []);
+    console.log(JSON.stringify({ ...mode, trace, ok: true }));
+  } catch (e) {
+    process.exitCode = 1;
+    console.log(
+      JSON.stringify({
+        ...mode,
+        trace,
+        step,
+        error: e.message.slice(0, 230),
+        msg: (
+          await p
+            .locator('#editor')
+            .innerText()
+            .catch(() => '')
+        ).slice(0, 155),
+        invalid: await p.evaluate(() => Array.from(document.querySelectorAll(':invalid')).map((e) => e.name)),
+      }),
+    );
+  } finally {
+    await p.close();
+  }
+}
+(async () => {
+  const H = await import('../dist/history.mjs'),
+    M = await import('../dist/model.mjs'),
+    cases = [];
+  for (const level of M.levels) {
+    let a = H.historyApplicableNodes(level);
+    for (let furthest of ['new', ...a])
+      for (let before of furthest === 'terminate'
+        ? H.historyMarketingNodes.filter((x) => a.includes(x))
+        : [''])
+        cases.push({ level, furthest, before });
+  }
+  let b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--disable-gpu'] });
+  await Promise.all(
+    Array.from({ length: Number(process.env.WORKERS) || 5 }, async () => {
+      while (cases.length) {
+        let c = cases.shift();
+        if (c && new RegExp(process.argv[2] || '.').test(c.furthest))
+          await verify(b, pathToFileURL('build/package/Open-Offline.html').href, c);
+      }
+    }),
+  );
+  await b.close();
+})();

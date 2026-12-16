@@ -1,0 +1,234 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { correctedFinancialIssues } from '../dist/finance.mjs';
+import { projectFollowUp } from '../dist/follow-up.mjs';
+import { decodeProjects, saveProjects } from '../dist/storage.mjs';
+import { mergeFields, isProject, omitRetiredTracking } from '../dist/backup-data.mjs';
+import { applyProgress, listAlerts } from '../dist/model.mjs';
+
+const project = {
+  id: 'x',
+  name: '示例',
+  department: '非洲一部',
+  country: '示例国',
+  level: '一般项目',
+  nodes: {
+    filed: '2025-01',
+    approved: '2025-01',
+    estimate: '2025-02',
+    signed: '2025-03',
+    effective: '2025-04',
+    transfer: '2025-04',
+    budget: '2025-05'
+  },
+  reviews: {},
+  plan: {}
+};
+
+for (const [amount, count] of [
+  [79.99, 1],
+  [80, 0],
+  [120, 0],
+  [120.01, 1]
+]) {
+  test('F01 立项100，概算' + amount, () => {
+    const reviews = {
+      approved: { expectedAmount: 100, expectedCurrency: '美元' },
+      estimate: { contractAmount: amount, contractCurrency: '美元' }
+    };
+    assert.equal(correctedFinancialIssues(null, { reviews }).length, count);
+  });
+}
+
+test('F02 签约额与概算差异不触发立项浮动校验', () => {
+  const reviews = { estimate: { contractAmount: 100, contractCurrency: '美元' } };
+  assert.deepEqual(
+    correctedFinancialIssues({ reviews }, { reviews, contract: { amount: 500, currency: '美元' } }),
+    []
+  );
+});
+test('F03 毛利率下调需要说明', () => {
+  const reviews = { estimate: { profitRate: 20 }, budget: { profitRate: 15 } };
+  assert.equal(correctedFinancialIssues(null, { reviews }).length, 1);
+  reviews.budget.profitRateReason = '成本调整';
+  assert.deepEqual(correctedFinancialIssues(null, { reviews }), []);
+});
+test('P01 分包未结算可登记公司预决算', () => {
+  const subcontracts = [{ id: 's', vendor: '甲', title: '服务', month: '2025-06', amount: 100, currency: '人民币' }];
+  const result = applyProgress({ ...project, subcontracts }, { forecast: '2025-08' }, {}, null, '2026-12', {
+    reviews: { forecast: { overallAcceptance: '已确认' } }
+  });
+  assert.deepEqual(result.issues, []);
+  assert.equal(result.project.nodes.forecast, '2025-08');
+});
+test('N01 新旧跟进事项同时保留，清空后不恢复旧值', () => {
+  const history = { blocker: '旧', note: '说明' };
+  const notes = projectFollowUp({ history, progressNotes: { blocker: '新' } });
+  assert.equal(notes.blocker, '新\n旧');
+  assert.equal(notes.issue, '说明');
+  assert.equal(projectFollowUp({ history, progressNotes: { mergedLegacyNotes: true } }).blocker, '');
+});
+test('N02 旧记录没有更新月份时仍可排序', () => {
+  const p = { ...project, progressNotes: { risk: '高' } };
+  assert.ok(listAlerts([p, { ...p, id: 'y' }], '2026-12-01').length >= 2);
+});
+test('B01 备份校验与旧字段清理', () => {
+  assert.ok(isProject(project));
+  assert.ok(!isProject({ ...project, nodes: { filed: '2026-13' } }));
+  assert.deepEqual(omitRetiredTracking({ ...project, acceptanceTracking: true }), project);
+});
+test('B02 同一合同合并保留原编号并映射导入编号', () => {
+  const c = { vendor: '甲', title: '服务' };
+  const ids = new Map();
+  const merged = mergeFields([{ ...c, id: 'a' }], [{ ...c, id: 'b' }], 'subcontracts', ids);
+  assert.deepEqual(merged, [{ ...c, id: 'a' }]);
+  assert.equal(ids.get('b'), 'a');
+});
+test('S01 无效记录禁止覆盖，保存后可重读', () => {
+  let raw = null;
+  const store = {
+    setItem: (_, data) => {
+      raw = data;
+    }
+  };
+  assert.throws(() => saveProjects(store, 'k', [{}]));
+  assert.equal(raw, null);
+  assert.throws(() => decodeProjects('{'));
+  assert.deepEqual(saveProjects(store, 'k', [project]), decodeProjects(raw));
+});
+
+import { financialLabel } from '../dist/finance.mjs';
+import { rollbackProgress } from '../dist/model.mjs';
+
+test('F04 预算金额提示不重复节点名', () => {
+  assert.equal(financialLabel('预算', '预算金额（原币）'), '预算金额（原币）');
+  assert.equal(financialLabel('概算', '币种'), '概算币种');
+});
+test('P02 退回签约暂停计入合同并保留原记录', () => {
+  const contract = { amount: 100, currency: '美元' };
+  const original = {
+    ...project,
+    nodes: { filed: '2025-01', approved: '2025-02', estimate: '2025-03', signed: '2025-04' },
+    contract
+  };
+  const result = rollbackProgress(original, 'signed', '更正');
+  assert.equal(result.project.contract, null);
+  assert.equal(result.project.nodes.signed, undefined);
+  assert.deepEqual(result.project.nodeRollbacks.at(-1).contract, contract);
+  assert.equal(original.nodes.signed, '2025-04');
+});
+
+import { isActualPeriod } from '../dist/catalog.mjs';
+import { annualSignedTotals, signedTotals } from '../dist/operations.mjs';
+import { validateHistorical } from '../dist/history.mjs';
+import { correctedDateIssues } from '../dist/corrections.mjs';
+
+test('实际日期从 2020 年到当月，历史记录允许只填年份', () => {
+  const valid = value => isActualPeriod(value, '2026-12', true);
+  for (const value of ['2019', '2019-12', '2021-13', '2027-01']) assert.equal(valid(value), false);
+  for (const value of ['2020', '2020-01', '2021', '2026-12']) assert.equal(valid(value), true);
+  assert.equal(isActualPeriod('2021', '2026-12'), false);
+  assert.equal(isActualPeriod('2026-12', '2026-11'), false);
+});
+
+test('跨年补录、日期更正与年度签约统计', () => {
+  const draft = {
+    id:'abc', name:'示例', department:'非洲一部', country:'示例国', owner:'甲', manager:'乙',
+    level:'一般项目', nodes:{filed:'2021-01',approved:'2021-02',estimate:'2022-01',signed:'2023-01'},
+    manual:true, kind:'B', furthest:'signed', actual:'100', currency:'美元', usd:'',
+    financials:{estimate:{contractAmount:100,contractCurrency:'美元',profitRate:10}}
+  };
+  const result = validateHistorical(draft, [], '2026-12');
+  assert.deepEqual(result.errors, []);
+  const current = result.project;
+  const edit = filed => ({...current, nodes:{...current.nodes, filed}});
+  assert.deepEqual(correctedDateIssues(current, edit('2020-01'), '2026-12'), []);
+  for (const month of ['2019-12','2021-03']) assert.ok(correctedDateIssues(current, edit(month), '2026-12').length);
+  const old = {...current,id:'old',nodes:{...current.nodes,estimate:'2021-03',signed:'2021-04'}};
+  assert.equal(signedTotals([old,current]).signedUSD, 200);
+  const {years} = annualSignedTotals([old,current],2026);
+  assert.equal(years[0].year,2022);
+  assert.equal(years[1].amount,100);
+  assert.equal(years.reduce((sum,row)=>sum+row.amount,0),100);
+});
+
+import { nextStep, pending } from '../dist/workflow.mjs';
+
+test('历史预决算不倒退到发货，缺失信息可补录且不生成实际日期', () => {
+  const p = {
+    history: { furthest: 'forecast' }, level: '一般项目', plan: {},
+    nodes: { filed: '2021-01', approved: '2021-02', estimate: '2021-12',
+      signed: '2023-04', effective: '2023-05', transfer: '2025-12', budget: '2023-08',
+      factoryAcceptance: '2024-03', settlement: '2026-11', forecast: '2026-12' }
+  };
+  assert.equal(nextStep(p), '最终验收');
+  assert.equal(nextStep({...p, history: {furthest: 'budget'}}), '最终验收');
+  assert.equal(nextStep({...p, nodes: {...p.nodes, finalAcceptance: '2026-12'}}), '决算');
+  assert.equal(nextStep({...p, entrySource: 'filing'}), '发货');
+  assert.equal(nextStep({...p, history: undefined}), '发货');
+  assert.ok(pending(p).includes('shipment'));
+  assert.ok(!p.nodes.shipment && !p.nodes.acceptance);
+});
+
+import { suggestAllocations, receiptBalances } from '../dist/receipt-allocation.mjs';
+test('分币种保留手工分配，金额精确到分，超额不跨币种', () => {
+  const plans = ['美元','欧元','美元'].map((currency,i)=>({ id:'p'+i, currency, name:'阶段'+i, amount:10.01 }));
+  const rows = [
+    {id:'a',managed:true,currency:'美元',amount:25.01,allocations:[]},
+    {id:'b',managed:true,currency:'美元',amount:9.99,allocations:[{planId:'p0',amount:9.99}]},
+    {id:'c',managed:true,currency:'欧元',amount:0.01,allocations:[]}
+  ];
+  const changes=suggestAllocations(plans,rows);
+  assert.deepEqual(changes.map(x=>[x.rowId,x.planId,x.amount]),[['a','p0',0.02],['a','p2',10.01],['c','p1',0.01]]);
+  assert.equal(suggestAllocations(plans,rows,'a').length,2);
+  for(const {rowId,...split} of changes) rows.find(r=>r.id===rowId).allocations.push(split);
+  assert.deepEqual(suggestAllocations(plans,rows),[]);
+  assert.equal(receiptBalances(plans,rows).free.get('a'),1498);
+  rows[1].allocations[0].amount=11;
+  assert.equal(suggestAllocations(plans,rows),null);
+});
+
+import { preflightHistory } from '../dist/historical-xlsx.mjs';
+import { reviewFields } from '../dist/lifecycle.mjs';
+import { nodeDateConflicts } from '../dist/corrections.mjs';
+test('决算与预决算允许同月，支持双向更正和历史年份精度',()=>{
+ const base={nodes:{forecast:'2024-03',final:'2024-04'}};
+ for(const [forecast,final,blocked] of [['2024-05','2024-04',true],['2024-03','2024-02',true],['2024-04','2024-04',false],['2024-03','2024',false],['2024','2023',true]]){
+   assert.equal(nodeDateConflicts(base,{nodes:{forecast,final}}).length,Number(blocked));
+ }
+ assert.deepEqual(nodeDateConflicts(null,{nodes:{signed:'2024-04',budget:'2024-05',effective:'2024-07',final:'2025-04',finalAcceptance:'2025-06'}}),[]);
+});
+test('无论质保状态，允许直接决算，跳过预决算后不回退待办',()=>{
+ for(const warranty of ['已结束','不涉及运维质保']){
+ const final=Object.fromEntries(reviewFields(project,'final').map(([key,,values])=>[key,values[0]]));
+ const run=forecast=>applyProgress({...project,nodes:{...project.nodes,forecast}},{final:'2025-08'},{},null,'2026-12',{reviews:{final:{...final,warranty}}});
+ for(const date of [undefined,'2025-07','2025-08']){
+ const r=run(date);assert.deepEqual(r.issues,[]);assert.ok(!pending(r.project).includes('forecast'));
+ }
+ assert.ok(run('2025-09').issues.includes('决算不能早于预决算。'));
+ }
+});
+test('Excel 预检允许跳过预决算并拒绝实际倒序',()=>{
+ for(const level of ['一般项目','重点项目','小额纯贸易']){
+ for(const forecast of ['', '2025-08','2025-09']){
+ const nodes={...project.nodes, final:'2025-08'};
+ if(level==='小额纯贸易')delete nodes.approved;
+ if(forecast)nodes.forecast=forecast;
+ const draft={...project,level,nodes,furthest:'final',kind:'B',owner:'客户',manager:'甲',actual:'100',currency:'美元'};
+ const r=preflightHistory([{draft,row:2,formulas:[]}],[]);
+ assert.equal(r.accepted.length,Number(forecast!=='2025-09'),JSON.stringify(r.results));
+ if(forecast==='2025-09')assert.ok(r.results[0].errors.some(x=>x.message.includes('决算不能早于预决算')));
+ }
+ }
+});
+
+import { vendorTotals } from '../dist/vendor-totals.mjs';
+test('分包按原币精确到分，已履约不扣减，缺失币种不计入', () => {
+  const row = {vendor:'甲 公司',month:'2021-03',amount:0.1,currency:'人民币',status:'已履约',settlement:{amount:80}};
+  const p = {id:'a',department:'非洲一部',subcontracts:[row,{...row,vendor:'甲公司',amount:0.2},{...row,currency:''}]};
+  const r = vendorTotals([p,{...p,sample:true},{...p,department:'销售支持部'}]);
+  assert.equal(r.vendors.length,1);
+  assert.equal(r.amounts.get('人民币'),30);
+  assert.equal(r.excluded,1);
+  assert.equal(r.contracts,2);
+});

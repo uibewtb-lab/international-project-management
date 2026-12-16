@@ -1,2 +1,43 @@
-# international-project-management
-国际业务项目管理工具
+# 国际项目动态管理 · V138.12.1 主版
+
+合并 V138.11.7 填报优化与 V138.10 分包统计。原主版为 V138.9，见 docs/v138.9.sha256，前两版清单见 docs/v138.1.sha256 和 docs/v138.sha256。交付版清单见 docs/candidate.sha256。代码直接放在 dist，目录名沿用原网站约定。请修改模块源码，避免手改生成的单文件 HTML。业务数据不随源码交付。
+
+## 干净目录验证
+
+实测 Node.js 24.24、Python 3.12.16 配合 lxml 6.1.1。进入源码目录，在虚拟环境中执行以下命令。内网请使用 IT 批准的软件源或预先准备的安装包。Windows 可用 python 替换 python3。
+
+```sh
+python3 -m pip install -r requirements.txt
+python3 tools/check.py
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
+```
+
+打开 http://127.0.0.1:8080/。测试失败时看首个断言，按 tests/link.mjs、rules.test.mjs、matrix.mjs、regression.mjs 分组排查。最后一组依赖先运行 python3 tools/build.py。build/ 内生成两套离线包。打包器从 app.mjs 自动解析依赖顺序并检查循环和孤立模块。使用同目录具名导入、具名导出（函数、常量、导出列表），不要使用别名、默认导出或动态导入。测试会检查两次打包哈希和两套模板内容。
+
+## 真实浏览器回归
+
+先完成上面的 tools/check.py。浏览器验收的测试依赖独立于运行环境，部署 dist 时不用安装 Node、Python 或浏览器驱动。在有 Node.js 24 和 Python 的测试机上执行下列命令。Chromium 选择 IT 批准的本地程序，设置 CHROME 为其绝对路径。若系统只有 python 命令，请把 PYTHON 指向实际解释器。预留本机端口 18882。测试使用新浏览器上下文和合成记录。
+
+```sh
+npm ci --ignore-scripts
+CHROME=/path/to/chromium npm test
+```
+
+Windows PowerShell 示例
+
+```powershell
+npm ci --ignore-scripts
+$env:CHROME = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+$env:PYTHON = "python"
+npm test
+```
+
+查看 build/screens 下的截图。两套路径均须显示 PASS 48 和 advanced 30、failures 0。若发生失败，先看测试输出中最后一个成功节点和 failure.png，再查 docs/audit.md。版本校验值以 docs/candidate.sha256 为准，在支持 sha256sum 的环境使用 sha256sum -c docs/candidate.sha256。
+
+## 部署与回退
+
+内网试用将 dist 内容按同一版本整体部署到 HTTPS 站点，配置 .mjs 为 JavaScript MIME，保留相对路径和模板文件。禁止用本地调试服务器做生产服务。浏览器开发者工具先看模块响应、控制台、模板下载，再追入口和校验函数。报障保留版本、入口、级别、最远节点、操作和脱敏错误，不提交真实台账。
+
+本版沿用主版存储 intl-project-desk-v1。两个试用分支各自独立，若多份台账均有新增记录，请分别备份并核对差异，恢复备份会替换当前台账。更换域名、协议、端口、浏览器或离线路径可能读不到原记录。上线前停止录入，导出 JSON，保留原站点、原包和原始备份。在隔离浏览器中试恢复，对账项目数、各币种金额、分包、收汇分配和完成年月。失败时切回旧目录并恢复原备份，先另存升级后的新增数据，避免直接覆盖。不要把 Excel 当成全量备份。
+
+多人共享前由 IT 配置统一身份、部门及项目权限、服务端校验、事务、版本冲突检测、审计日志及备份恢复。当前无共享后端，多个标签页同时编辑可能覆盖。正式上线需另行做权限、并发、恢复和浏览器验收。
