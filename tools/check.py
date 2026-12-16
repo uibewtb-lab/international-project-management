@@ -1,12 +1,14 @@
 """Run from any directory. No production data is loaded."""
 from pathlib import Path
 import hashlib
+import json
 import os
 import subprocess
 import sys
 import zipfile
 
 os.chdir(Path(__file__).resolve().parents[1])
+version = json.loads(Path('package.json').read_text())['version']
 os.environ['PYTHON'] = sys.executable
 if not __debug__:
     raise SystemExit('Run without -O')
@@ -18,7 +20,7 @@ def packages():
     run(sys.executable,'tools/build.py')
     result = {}
     for platform in ('Windows','macOS'):
-        name = f'International-Project-Management-v138.12.1-{platform}-Offline'
+        name = f'International-Project-Management-v{version}-{platform}-Offline'
         path = Path('build',name+'.zip')
         with zipfile.ZipFile(path) as package:
             assert package.testzip() is None

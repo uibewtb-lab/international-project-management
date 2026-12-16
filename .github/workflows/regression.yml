@@ -35,3 +35,46 @@ jobs:
           python3 -m pip install -r requirements.txt
       - run: python3 tools/check.py
       - run: npm test
+
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Publish a new documented version once
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v$(node -p "require('./package.json').version")"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          notes="docs/releases/$tag.md"
+          if git rev-parse --verify --quiet "refs/tags/$tag"; then
+            gh release view "$tag" --json isDraft,url --jq 'select(.isDraft == false) | .url' | grep '^https://'
+            exit 0
+          fi
+          test -s "$notes"
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+          python3 tools/build.py
+          prefix="International-Project-Management-$tag"
+          git archive --format=zip --prefix="$prefix/" -o "build/$prefix-Source.zip" HEAD
+          cp "$notes" build/Release-Notes.md
+          files=("build/$prefix-Windows-Offline.zip" "build/$prefix-macOS-Offline.zip" dist/historical-import-template.xlsx "build/$prefix-Source.zip" build/Release-Notes.md)
+          sha256sum "${files[@]}"
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "国际项目动态管理 $tag" --notes-file "$notes" "${files[@]}"
+          test "$(gh release view "$tag" --json assets --jq '.assets | length')" = 5
+          gh release edit "$tag" --draft=false --latest

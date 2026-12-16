@@ -2,7 +2,7 @@
 
 ## 仅凭仓库接手
 
-先读 [AGENTS.md](AGENTS.md) 和 [当前状态](docs/STATUS.md)，再执行 `node tools/check-agent.mjs`。面向能访问此私有仓库的开发者和 AI。无需另外下载文档、真实数据或旧版 HTML。运行测试需要安装下面列出的依赖。
+先读 [AGENTS.md](AGENTS.md) 和 [当前状态](docs/STATUS.md)，再执行 `node tools/check-agent.mjs`。面向能访问此仓库的开发者和 AI。无需另外下载文档、真实数据或旧版 HTML。运行测试需要安装下面列出的依赖。
 
 [业务需求](docs/REQUIREMENTS.md) · [规则矩阵](docs/BUSINESS_RULES.md) · [架构索引](docs/ARCHITECTURE.md) · [数据字典](docs/DATA_DICTIONARY.md) · [视觉规范](docs/UI_GUIDELINES.md) · [业务决策](docs/DECISIONS.md) · [验收](docs/TESTING.md) · [已知问题](docs/KNOWN_ISSUES.md) · [版本记录](CHANGELOG.md)
 
@@ -48,3 +48,11 @@ npm test
 本版沿用主版存储 intl-project-desk-v1。两个试用分支各自独立，若多份台账均有新增记录，请分别备份并核对差异，恢复时先核对新增与更新预览；匹配项目按字段合并，不能用旧备份直接回滚整库。更换域名、协议、端口、浏览器或离线路径可能读不到原记录。上线前停止录入，导出 JSON，保留原站点、原包和原始备份。在隔离浏览器中试恢复，对账项目数、各币种金额、分包、收汇分配和完成年月。失败时切回旧目录并恢复原备份，先另存升级后的新增数据，避免直接覆盖。不要把 Excel 当成全量备份。
 
 多人共享前由 IT 配置统一身份、部门及项目权限、服务端校验、事务、版本冲突检测、审计日志及备份恢复。当前无共享后端，多个标签页同时编辑可能覆盖。正式上线需另行做权限、并发、恢复和浏览器验收。
+
+## 正式发布
+
+[下载最新正式版](https://github.com/uibewtb-lab/international-project-management/releases/latest)。请在 Assets 中选择对应系统的 Offline.zip。完整解压后打开 Open-Offline.html。
+
+维护者在分支上更新 package.json 和 package-lock.json 的版本、dist/index.html 显示版本、状态文档和变更记录，并新增 docs/releases/v版本号.md。合入 main 后 Project regression 通过才会发布新版本。使用三段数字版本号，按递增顺序提交。每版包含两个离线包、Excel 模板、源码 ZIP 和 Release-Notes.md。GitHub 还会自动附带两个源码归档。
+
+已发布标签不会覆盖。可在 Actions 中选择 Project regression，在 main 上手动重跑。若上传中断留下草稿，请先检查草稿、附件和目标提交，确认无误再发布。不得上传真实台账。
