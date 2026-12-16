@@ -34,7 +34,7 @@ async function verify(b, url, mode) {
   try {
     const route = process.argv[3];
     await p.goto(
-      (route === 'legacy' ? pathToFileURL(process.env.LEGACY_HTML || 'build/legacy.html').href : url) +
+      (route === 'legacy' ? pathToFileURL(process.env.LEGACY_HTML || 'tests/fixtures/v138.9.html').href : url) +
         '#projects',
     );
     const H = await import('../dist/history.mjs'),

@@ -1,0 +1,25 @@
+# 系统架构与问题定位
+
+当前为浏览器端模块应用。index.html 加载 app.mjs，theme.css 提供统一样式。dist 是可维护源目录。生成的 Open-Offline.html 由打包器整合，禁止只在生成物中修复问题。
+
+|定位问题|优先阅读的模块（均在 dist，扩展名 .mjs）|
+|---|---|
+|页面导航、事件、保存|app、storage、form-index|
+|项目类型、节点、待办|catalog、workflow、project-state、lifecycle|
+|新建、历史录入、推进|submit-filing、submit-history、submit-progress、history、progress|
+|日期、退回、审批金额|corrections、finance、operations|
+|计划、实际、收汇分配|delivery、delivery-rows、receipt-allocation、ui-allocation|
+|分包及驾驶舱|contracts、vendor-totals、view-vendors、view-dashboard|
+|计划矩阵|comparison、matrix-timeline、ui-matrix、view-matrix|
+|文件交换|historical-xlsx、backup、backup-data|
+
+## 从点击到刷新
+
+1. app.mjs 负责事件和路由。先找 data-action 或字段名，再查 view-* 和 ui-* 的渲染与动态字段。
+2. submit-* 读取草稿，history、progress、corrections 等处理校验与更新。model.mjs 是模块导出入口。定位问题先分别复现首次提交和编辑重存。
+3. storage.mjs 规范化集合并保存，失败时不要把草稿当作已保存。刷新后对照原始记录和 workflow 派生的待办。
+4. 统计异常先核实合同币种、日期、样例标记和业务部门，再查 operations、vendor-totals 及各视图。计划错位先核对批次标识和实际月份。
+
+## 边界
+
+仓库根目录 index.html 仅用于 GitHub 快照入口，开发服务直接指向 dist。离线 HTML 来自 tools/build.py，模块依赖受打包器限制，见 README。tests/fixtures/v138.9.html 仅作迁移输入，不可当作当前源码。没有服务端账户、权限或数据库。本工程不依赖任何聊天记录或专用 AI 服务运行。

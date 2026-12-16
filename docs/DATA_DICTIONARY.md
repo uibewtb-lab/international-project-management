@@ -1,0 +1,55 @@
+# 数据字典
+
+## 节点编码表
+
+项目的 nodes 保存实际节点时间。键名与交付批次集合名称不完全一致。
+
+|节点键|业务名称|交付明细集合|
+|---|---|---|
+|filed|备案|—|
+|approved|立项|—|
+|salesTeam|成立推销项目组|—|
+|estimate|概算|—|
+|signed|对外合同（签约）|—|
+|effective|生效|—|
+|transfer|营销关闭（转执行）|—|
+|terminate|营销关闭（终止）|—|
+|deliveryTeam|成立执行项目组|—|
+|budget|预算|—|
+|training|培训|training|
+|factoryAcceptance|工厂验收|factory|
+|shipment|发货|shipments|
+|acceptance|临时验收／功能验收|provisional|
+|settlement|竣工结算|—|
+|forecast|预决算|—|
+|finalAcceptance|最终验收|finalAcceptance|
+|final|决算|—|
+|close|履约关闭|—|
+
+## 项目对象核心字段
+
+浏览器存储键 intl-project-desk-v1，内容为项目数组序列化后的 JSON。完整备份外层包含 format、exportedAt、projects。下表是维护所需核心字段，旧记录可缺少可选对象。不能据此直接生成强制非空的数据库表。
+
+|字段或路径|结构和用途|
+|---|---|
+|id / name|项目标识与名称。名称可变，关联记录优先保留稳定标识。|
+|department / oaReference|地区部与 OA 备案编号，参与备份匹配。|
+|level / businessCategory|项目级别与主业类别。级别决定适用节点，主业用于分类。|
+|country / owner / manager|国别、业主、负责人。|
+|nodes / plan|实际节点及计划映射。节点键见上表。两者分别维护。|
+|history|历史补录元数据。不能仅凭日期为空推断项目尚未推进。|
+|teams / reviews|人员与审批记录，按节点索引。|
+|financialAdjustments|按 estimate、budget 索引，含 month、amount、currency、profitRate。|
+|contract|实际对外签约 amount、currency、usd。金额为原币单位。美元取 amount，其他币种取 usd 参与折美元汇总。|
+|effectiveActualMoney / effectiveEvents|生效汇总与分笔事件。有明细时防止重复叠加旧汇总。|
+|subcontracts[]|合同 id、vendor、title、month、currency、amount、status 等。settlement 记录结算，settlementExemption 表示例外。|
+|deliveryPlan / deliveryActuals|按明细集合分类保存计划、实际。另有 receipts 表示收汇。|
+|deliveryActuals.receipts[].allocations[]|planId 指向应收计划，amount 表示分配金额。保留原始到账，分配不增加现金流。|
+|progressNotes|risk、blocker、issue。旧 coordinate 和历史备注由 follow-up 兼容处理。|
+|nodeRollbacks[]|退回记录含 key、completed、month、reason 及相关快照。不能替代用户操作审计。|
+
+## 数据完整性检查
+
+storage.mjs 读取时检查集合及每项的 id、nodes、plan。规范化会同步交付计划、分包结算。新增字段应同步核对表单回填、保存、刷新、备份合并、Excel 映射、详情与统计。涉及金额的比较与分配应遵循现有按分计算逻辑。
+
+备份匹配按同一 id，或同地区部下 OA 编号或项目名匹配。重名项目必须核对预览。backup-data 的 mergeFields 对生效事件、收汇计划确认和分配数组有专门处理，不能对所有字段统一做浅合并。导入前后比对各币种签约额、净生效额、收汇余额、分包合同数和完成年月。

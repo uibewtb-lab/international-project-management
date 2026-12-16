@@ -1,0 +1,36 @@
+# 回归与交付
+
+## 在干净克隆中运行
+
+从根目录执行。使用 Node 24、Python 3.12、已安装的 Chromium 或 Chrome。首次安装依赖需可用软件源。测试数据为合成样例，勿使用个人浏览器配置。端口和平台说明见 README。
+
+```sh
+node tools/check-agent.mjs
+npm ci --ignore-scripts
+python3 -m pip install -r requirements.txt
+python3 tools/check.py
+export CHROME="$(command -v google-chrome || command -v chromium)"
+WORKERS=2 npm test
+```
+
+若浏览器未在 PATH 中，直接将 CHROME 设为可执行文件绝对路径。旧版基准默认在 tests/fixtures/v138.9.html，来自原 V138.9 离线包。仅专项复现时用 LEGACY_HTML 覆盖。不可指向本次生成的 HTML 冒充旧版。CI 由 .github/workflows/regression.yml 在推送、PR 或手工触发时执行，不发布站点。
+
+## 结果判读
+
+|范围|入口和证据|V138.12.1 参考范围|
+|---|---|---|
+|源码及构建|tools/check.py、tests/static.cjs|模块闭合、打包可复现、模板一致|
+|基础浏览器|tests/browser.cjs|web 和 offline 各 48 项|
+|规则及模型|rules.test.mjs、matrix.mjs、cross-model.mjs|22 项规则、72 个模型场景，不能替代点击验证|
+|业务流程|tests/cross.cjs|三类共 51 条起点及终止分支，另测 Excel 和旧备份各 3 条|
+|执行与财务|plan-first、receipts、smart、vendors 脚本|计划与实际顺序、追加到账、分配及分包统计|
+|边界|tests/boundaries.mjs|日期、浮动金额、生效、收汇及 1440 种操作顺序组合|
+|视觉交叉|tests/visual-cross.cjs|72 个组合、432 张截图，自动几何检查不等于逐张人工验收|
+
+先看退出码及第一条错误，再查 build/screens、build/visual72 和控制台。可在构建后用 node tests/cross.cjs new legacy、node tests/vendors.cjs 单独复现。修复后重跑整套。数量随功能变化更新，禁止只按总数判定成功。发布记录须写明浏览器、分支、未验平台、已知差异及测试素材来源。
+
+## 业务验收
+
+按 [规则矩阵](BUSINESS_RULES.md) 逐项核对。每个级别都要验证新备案推进和编辑、历史各起点首次保存、编辑和后续逐项推进。终止和关闭起点检查重开。补测反向日期改动、取消、退回重办、刷新、导入导出、矩阵、告警和跨币种统计。新增规则同时增加正反例。截图只使用模拟数据。
+
+docs/candidate.sha256 是发布快照。通过验收后仅针对有意改动更新清单，先审查差异，不要用重生成清单掩盖失败。
