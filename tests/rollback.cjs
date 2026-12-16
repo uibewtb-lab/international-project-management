@@ -1,3 +1,4 @@
+const waitState = require('./wait-state.cjs');
 const {chromium}=require('playwright-core');
 const {pathToFileURL}=require('node:url');
 const fs=require('node:fs');
@@ -23,7 +24,7 @@ const assert=require('node:assert/strict');
     await page.setInputFiles('#backup-file',{name:'test.json',mimeType:'application/json',buffer:data});
     page.once('dialog',d=>d.accept());
     await page.click('#import-backup');
-    await page.waitForFunction(()=>!!localStorage.getItem('intl-project-desk-v1'));
+    await waitState(page, ()=>!!localStorage.getItem('intl-project-desk-v1'));
     const [old]=await page.evaluate(()=>JSON.parse(localStorage.getItem('intl-project-desk-v1')));
     const [original]=JSON.parse(sample);
     assert.deepEqual(old.deliveryActuals,original.deliveryActuals);

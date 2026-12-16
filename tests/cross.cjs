@@ -1,3 +1,4 @@
+const waitState = require('./wait-state.cjs');
 const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
@@ -147,7 +148,7 @@ async function verify(b, url, mode) {
         });
         p.once('dialog', (d) => d.accept());
         await p.click('#import-backup');
-        await p.waitForFunction((k) => !!localStorage.getItem(k), key);
+        await waitState(p, (k) => !!localStorage.getItem(k), key);
       } else {
         const xlsx = await download(p.locator('[data-action=export-projects]'));
         await p.evaluate((k) => localStorage.removeItem(k), key);

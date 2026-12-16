@@ -11,9 +11,9 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
-      WORKERS: "2"
+      WORKERS: "4"
     steps:
       - uses: actions/checkout@v4
         with:

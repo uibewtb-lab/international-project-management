@@ -1,3 +1,4 @@
+const waitState = require('./wait-state.cjs');
 const {chromium}=require('playwright-core');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
@@ -30,7 +31,7 @@ const rows=[
    await p.setInputFiles('#backup-file',{name:'trial.json',mimeType:'application/json',buffer});
    p.once('dialog',d=>d.accept());
    await p.click('#import-backup');
-   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('intl-project-desk-v1')||'[]').length===2);
+   await waitState(p, ()=>JSON.parse(localStorage.getItem('intl-project-desk-v1')||'[]').length===2);
    await p.goto(target); await p.reload();
  }
  const panel=p.locator('.vendor-panel');
