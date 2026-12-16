@@ -22,7 +22,7 @@ WORKERS=2 npm test
 |源码及构建|tools/check.py、tests/static.cjs|模块闭合、打包可复现、模板一致|
 |基础浏览器|tests/browser.cjs|web 和 offline 各 48 项|
 |规则及模型|rules.test.mjs、matrix.mjs、cross-model.mjs|22 项规则、72 个模型场景，不能替代点击验证|
-|业务流程|tests/cross.cjs|三类共 51 条起点及终止分支，另测 Excel 和旧备份各 3 条|
+|业务流程|tests/cross.cjs|[生命周期交叉回归](LIFECYCLE_TESTS.md)，三条路线各 51 条及旧版迁移 3 条，另测状态图、日期、跨模块排列及取消|
 |执行与财务|plan-first、receipts、smart、vendors 脚本|计划与实际顺序、追加到账、分配及分包统计|
 |边界|tests/boundaries.mjs|日期、浮动金额、生效、收汇及 1440 种操作顺序组合|
 |视觉交叉|tests/visual-cross.cjs|72 个组合、432 张截图，自动几何检查不等于逐张人工验收|

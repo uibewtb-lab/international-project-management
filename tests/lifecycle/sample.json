@@ -1,0 +1,173 @@
+{
+  "nodes": {
+    "training": "2021-12",
+    "factoryAcceptance": "2021-12",
+    "shipment": "2021-12",
+    "acceptance": "2021-12",
+    "finalAcceptance": "2022-03",
+    "filed": "2020-12",
+    "approved": "2021-02",
+    "salesTeam": "2021-02",
+    "estimate": "2021-03",
+    "signed": "2021-04",
+    "effective": "2021-05",
+    "transfer": "2021-06",
+    "deliveryTeam": "2021-07",
+    "budget": "2021-08",
+    "settlement": "2022-01",
+    "forecast": "2022-02",
+    "final": "2022-04",
+    "close": "2022-05"
+  },
+  "plan": {
+    "estimate": "2021-04",
+    "signed": "2021-04",
+    "effective": "2021-04",
+    "training": "2021-12",
+    "factoryAcceptance": "2021-12",
+    "shipment": "2021-12",
+    "acceptance": "2021-12",
+    "finalAcceptance": "2021-12"
+  },
+  "reviews": {
+    "approved": {
+      "initialTech": "评审通过",
+      "reference": "",
+      "expectedAmount": 100,
+      "expectedCurrency": "美元",
+      "expectedAmountUsd": 100,
+      "tender": false,
+      "bidDeadline": ""
+    },
+    "estimate": {
+      "profitRate": 10,
+      "partnerCostReport": "已提交",
+      "reference": "",
+      "contractAmount": 100,
+      "contractCurrency": "美元",
+      "contractAmountUsd": 100
+    },
+    "transfer": {
+      "handover": "已确认",
+      "salesConclusion": "已确认",
+      "summary": "已确认",
+      "bidGuarantee": "已确认",
+      "reference": ""
+    },
+    "budget": {
+      "detailedTech": "评审通过",
+      "procurementPlan": "已提交",
+      "combinedPlan": "已提交",
+      "profitRate": 10,
+      "reference": "",
+      "contractAmount": 100,
+      "contractCurrency": "美元",
+      "contractAmountUsd": 100,
+      "profitRateReason": ""
+    },
+    "forecast": {
+      "overallAcceptance": "已确认",
+      "reference": ""
+    },
+    "final": {
+      "warranty": "已结束",
+      "finalCertificate": "已确认",
+      "assets": "已确认",
+      "guarantees": "已确认",
+      "workDone": "已确认",
+      "reference": ""
+    },
+    "close": {
+      "completion": "合同工作完成、运维或质保已结束且已取得最终验收证书",
+      "finalDone": "是",
+      "cashDone": "已确认",
+      "archive": "已确认",
+      "reference": "",
+      "closureNote": ""
+    },
+    "terminate": {
+      "salesConclusion": "已确认",
+      "summary": "已确认",
+      "bidGuarantee": "已确认",
+      "reference": "",
+      "endReason": "业主取消"
+    }
+  },
+  "contract": {
+    "amount": 100,
+    "currency": "欧元",
+    "usd": 120
+  },
+  "teams": {
+    "salesTeam": {
+      "status": "established",
+      "members": [
+        {
+          "name": "甲",
+          "role": "经理"
+        }
+      ]
+    },
+    "deliveryTeam": {
+      "status": "established",
+      "members": [
+        {
+          "name": "甲",
+          "role": "经理"
+        }
+      ],
+      "baseline": [
+        {
+          "name": "甲",
+          "role": "经理"
+        }
+      ]
+    }
+  },
+  "subcontracts": [
+    {
+      "id": "demo-0",
+      "vendor": "分包单位",
+      "title": "合同1",
+      "month": "2021-10",
+      "amount": 10,
+      "currency": "人民币",
+      "content": "服务",
+      "status": "待履约",
+      "settlementMode": "required",
+      "settlementExemption": "",
+      "settlement": {
+        "accepted": "2022-01-01",
+        "month": "2022-01",
+        "amount": 10,
+        "balance": 0,
+        "paid": false,
+        "conditionsConfirmed": true
+      }
+    },
+    {
+      "id": "demo-1",
+      "vendor": "分包单位",
+      "title": "合同2",
+      "month": "2021-10",
+      "amount": 10,
+      "currency": "人民币",
+      "content": "服务",
+      "status": "待履约",
+      "settlementMode": "required",
+      "settlementExemption": "",
+      "settlement": {
+        "accepted": "2022-01-01",
+        "month": "2022-01",
+        "amount": 10,
+        "balance": 0,
+        "paid": false,
+        "conditionsConfirmed": true
+      }
+    }
+  ],
+  "effectiveActualMoney": {
+    "amount": 100,
+    "currency": "欧元"
+  }
+}

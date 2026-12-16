@@ -1,0 +1,157 @@
+route,level,furthest,before,edits,trace
+manual,一般项目,terminate,filed,1,create edit
+manual,一般项目,terminate,approved,1,create edit
+manual,一般项目,terminate,estimate,1,create edit
+manual,一般项目,terminate,signed,1,create edit
+manual,一般项目,terminate,effective,1,create edit
+manual,一般项目,transfer,,14,create edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,一般项目,budget,,10,create edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,一般项目,effective,,15,create edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,一般项目,estimate,,17,create edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,一般项目,signed,,16,create edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,一般项目,approved,,18,create edit > estimate edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,一般项目,close,,1,create edit
+manual,一般项目,filed,,19,create edit > approved edit > estimate edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,一般项目,new,,19,create edit > approved edit > estimate edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,一般项目,forecast,,9,create edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > final edit > close edit
+manual,一般项目,settlement,,10,create edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,一般项目,final,,8,create edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > close edit
+manual,重点项目,new,,20,create edit > approved edit > estimate edit > signed edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,重点项目,estimate,,18,create edit > signed edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,重点项目,approved,,19,create edit > estimate edit > signed edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,重点项目,terminate,filed,1,create edit
+manual,重点项目,filed,,20,create edit > approved edit > estimate edit > signed edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,重点项目,salesTeam,,19,create edit > estimate edit > signed edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,重点项目,terminate,approved,1,create edit
+manual,重点项目,terminate,salesTeam,1,create edit
+manual,重点项目,terminate,estimate,1,create edit
+manual,重点项目,terminate,signed,1,create edit
+manual,重点项目,terminate,effective,1,create edit
+manual,重点项目,transfer,,14,create edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,重点项目,effective,,15,create edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,重点项目,close,,1,create edit
+manual,重点项目,signed,,16,create edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,重点项目,final,,8,create edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > close edit
+manual,重点项目,forecast,,9,create edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > final edit > close edit
+manual,重点项目,budget,,10,create edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,重点项目,settlement,,10,create edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,小额纯贸易,terminate,filed,1,create edit
+manual,小额纯贸易,terminate,estimate,1,create edit
+manual,小额纯贸易,terminate,signed,1,create edit
+manual,小额纯贸易,terminate,effective,1,create edit
+manual,小额纯贸易,signed,,16,create edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,小额纯贸易,new,,18,create edit > estimate edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,小额纯贸易,filed,,18,create edit > estimate edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,小额纯贸易,estimate,,17,create edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,小额纯贸易,close,,1,create edit
+manual,小额纯贸易,budget,,10,create edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,小额纯贸易,settlement,,10,create edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,小额纯贸易,transfer,,14,create edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,小额纯贸易,effective,,15,create edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+manual,小额纯贸易,forecast,,9,create edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > final edit > close edit
+manual,小额纯贸易,final,,8,create edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > close edit
+excel,一般项目,terminate,filed,1,excel edit
+excel,一般项目,terminate,approved,1,excel edit
+excel,一般项目,terminate,estimate,1,excel edit
+excel,一般项目,terminate,signed,1,excel edit
+excel,一般项目,terminate,effective,1,excel edit
+excel,一般项目,transfer,,14,excel edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,一般项目,effective,,15,excel edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,一般项目,signed,,16,excel edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,一般项目,estimate,,17,excel edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,一般项目,budget,,10,excel edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,一般项目,approved,,18,excel edit > estimate edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,一般项目,filed,,19,excel edit > approved edit > estimate edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,一般项目,new,,20,excel edit > approved edit > estimate edit > signed edit > rollback edit > resign edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > finalAcceptance edit > final edit > close edit
+excel,一般项目,close,,1,excel edit
+excel,一般项目,forecast,,9,excel edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > final edit > close edit
+excel,一般项目,settlement,,10,excel edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,一般项目,final,,8,excel edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > close edit
+excel,重点项目,filed,,20,excel edit > approved edit > estimate edit > signed edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,重点项目,approved,,19,excel edit > estimate edit > signed edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,重点项目,estimate,,18,excel edit > signed edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,重点项目,salesTeam,,19,excel edit > estimate edit > signed edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,重点项目,new,,21,excel edit > approved edit > estimate edit > signed edit > rollback edit > resign edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > finalAcceptance edit > final edit > close edit
+excel,重点项目,terminate,filed,1,excel edit
+excel,重点项目,terminate,approved,1,excel edit
+excel,重点项目,terminate,salesTeam,1,excel edit
+excel,重点项目,terminate,estimate,1,excel edit
+excel,重点项目,terminate,signed,1,excel edit
+excel,重点项目,terminate,effective,1,excel edit
+excel,重点项目,effective,,15,excel edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,重点项目,transfer,,14,excel edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,重点项目,signed,,16,excel edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,重点项目,close,,1,excel edit
+excel,重点项目,forecast,,9,excel edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > final edit > close edit
+excel,重点项目,final,,8,excel edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > close edit
+excel,重点项目,budget,,10,excel edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,重点项目,settlement,,10,excel edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,小额纯贸易,terminate,filed,1,excel edit
+excel,小额纯贸易,terminate,estimate,1,excel edit
+excel,小额纯贸易,terminate,signed,1,excel edit
+excel,小额纯贸易,terminate,effective,1,excel edit
+excel,小额纯贸易,filed,,18,excel edit > estimate edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,小额纯贸易,new,,19,excel edit > estimate edit > signed edit > rollback edit > resign edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > finalAcceptance edit > final edit > close edit
+excel,小额纯贸易,signed,,16,excel edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,小额纯贸易,estimate,,17,excel edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,小额纯贸易,close,,1,excel edit
+excel,小额纯贸易,budget,,10,excel edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,小额纯贸易,settlement,,10,excel edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,小额纯贸易,transfer,,14,excel edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,小额纯贸易,effective,,15,excel edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+excel,小额纯贸易,forecast,,9,excel edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > final edit > close edit
+excel,小额纯贸易,final,,8,excel edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > close edit
+json,一般项目,terminate,filed,1,json edit
+json,一般项目,terminate,approved,1,json edit
+json,一般项目,terminate,estimate,1,json edit
+json,一般项目,terminate,signed,1,json edit
+json,一般项目,terminate,effective,1,json edit
+json,一般项目,transfer,,14,json edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,一般项目,effective,,15,json edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,一般项目,signed,,16,json edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,一般项目,budget,,10,json edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,一般项目,estimate,,17,json edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,一般项目,approved,,18,json edit > estimate edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,一般项目,filed,,19,json edit > approved edit > estimate edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,一般项目,close,,1,json edit
+json,一般项目,new,,20,json edit > approved edit > estimate edit > signed edit > rollback edit > resign edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > finalAcceptance edit > final edit > close edit
+json,一般项目,forecast,,9,json edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > final edit > close edit
+json,一般项目,settlement,,10,json edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,一般项目,final,,8,json edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > close edit
+json,重点项目,new,,21,json edit > approved edit > estimate edit > signed edit > rollback edit > resign edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > finalAcceptance edit > final edit > close edit
+json,重点项目,approved,,19,json edit > estimate edit > signed edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,重点项目,filed,,20,json edit > approved edit > estimate edit > signed edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,重点项目,estimate,,18,json edit > signed edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,重点项目,salesTeam,,19,json edit > estimate edit > signed edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,重点项目,terminate,filed,1,json edit
+json,重点项目,terminate,approved,1,json edit
+json,重点项目,terminate,salesTeam,1,json edit
+json,重点项目,terminate,estimate,1,json edit
+json,重点项目,terminate,signed,1,json edit
+json,重点项目,terminate,effective,1,json edit
+json,重点项目,transfer,,14,json edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,重点项目,effective,,15,json edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,重点项目,signed,,16,json edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,重点项目,close,,1,json edit
+json,重点项目,forecast,,9,json edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > final edit > close edit
+json,重点项目,settlement,,10,json edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,重点项目,budget,,10,json edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,重点项目,final,,8,json edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > close edit
+json,小额纯贸易,terminate,filed,1,json edit
+json,小额纯贸易,terminate,estimate,1,json edit
+json,小额纯贸易,terminate,signed,1,json edit
+json,小额纯贸易,terminate,effective,1,json edit
+json,小额纯贸易,estimate,,17,json edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,小额纯贸易,filed,,18,json edit > estimate edit > signed edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,小额纯贸易,new,,19,json edit > estimate edit > signed edit > rollback edit > resign edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > finalAcceptance edit > final edit > close edit
+json,小额纯贸易,signed,,16,json edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,小额纯贸易,close,,1,json edit
+json,小额纯贸易,budget,,10,json edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,小额纯贸易,settlement,,10,json edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,小额纯贸易,transfer,,14,json edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,小额纯贸易,effective,,15,json edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > forecast edit > finalAcceptance edit > final edit > close edit
+json,小额纯贸易,forecast,,9,json edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > final edit > close edit
+json,小额纯贸易,final,,8,json edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > finalAcceptance edit > close edit
+legacy,小额纯贸易,new,,19,legacy edit > estimate edit > signed edit > rollback edit > resign edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > finalAcceptance edit > final edit > close edit
+legacy,一般项目,new,,20,legacy edit > approved edit > estimate edit > signed edit > rollback edit > resign edit > effective edit > transfer edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > finalAcceptance edit > final edit > close edit
+legacy,重点项目,new,,21,legacy edit > approved edit > estimate edit > signed edit > rollback edit > resign edit > effective edit > transfer edit > deliveryTeam edit > budget edit > subcontract1 edit > subcontract2 edit > training edit > factory edit > shipments edit > receipts edit > provisional edit > settlement edit > finalAcceptance edit > final edit > close edit

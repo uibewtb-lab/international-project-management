@@ -33,6 +33,7 @@ async function verify(b, url, mode) {
     trace = [];
   try {
     const route = process.argv[3];
+    mode.route = route || 'manual';
     await p.goto(
       (route === 'legacy' ? pathToFileURL(process.env.LEGACY_HTML || 'tests/fixtures/v138.9.html').href : url) +
         '#projects',
@@ -115,20 +116,28 @@ async function verify(b, url, mode) {
     }
     if (furthest === 'final') await fill('actual-forecast','');
     if (furthest === 'close') {
+      await rejectDate('actual-signed','2021-02','生效不能早于对外合同');
+      await rejectDate('actual-estimate','2021-02','对外合同（签约）不能早于概算');
+      if(level!=='小额纯贸易') await rejectDate('actual-approved','2021-02','概算不能早于立项');
       await rejectDate('actual-budget','2021-02','履约关闭不能早于预算');
       await rejectDate('actual-forecast','2021-03','履约关闭不能早于预决算');
     }
     await save();
     if (route) {
+      const source = await state();
       step = route;
       await p.reload();
       const download = async (locator) => {
         const [file] = await Promise.all([p.waitForEvent('download'), locator.click()]);
         return file.path();
       };
-      if (route === 'legacy') {
+      if (route === 'legacy' || route === 'json') {
         await p.click('#open-offline-backup');
         const json = await download(p.locator('#export-backup'));
+        if (route === 'json') {
+          await p.evaluate(k => localStorage.removeItem(k), key);
+          await p.reload();
+        }
         await p.goto(url + '#projects');
         await p.click('#open-offline-backup');
         await p.setInputFiles('#backup-file', {
@@ -153,7 +162,11 @@ async function verify(b, url, mode) {
         await save();
         await act('history-confirm');
       }
-      assert.equal((await state()).level, level);
+      const imported = await state();
+      assert.equal(imported.level, level);
+      for (const [k,v] of Object.entries(source.nodes))
+        if(v) assert.equal(imported.nodes[k], v, route+' lost '+k);
+      if(source.contract?.amount) assert.equal(imported.contract?.amount,source.contract.amount);
     }
     const edit = async () => {
       const a = await state();
@@ -162,6 +175,12 @@ async function verify(b, url, mode) {
       await p.reload();
       await act('detail');
       await act('edit');
+      if (step === 'close edit' || furthest === 'close') {
+        await rejectDate('actual-signed','2023-01','预算不能早于对外合同');
+        await rejectDate('actual-estimate','2023-01','对外合同（签约）不能早于概算');
+        if(level!=='小额纯贸易') await rejectDate('actual-approved','2023-01','概算不能早于立项');
+        if (step==='close edit' && a.nodes.final==='2022-04') await rejectDate('actual-close','2022-03','履约关闭不能早于决算');
+      }
       if (step === 'forecast edit' && a.nodes.budget === '2021-08')
         await rejectDate('actual-forecast','2021-07','预决算不能早于预算');
       if (step === 'close edit')
@@ -224,7 +243,7 @@ async function verify(b, url, mode) {
           (next === 'deliveryTeam' && level !== '重点项目')
         )
           continue;
-        if (next === 'forecast' && (route || a.nodes.final)) continue;
+        if (next === 'forecast' && ((route && furthest === 'new') || a.nodes.final)) continue;
         if (next === 'settlement' && !a.subcontracts?.length) continue;
         step = next;
         await act('progress');
@@ -333,6 +352,10 @@ async function verify(b, url, mode) {
             }
           }
         }, next);
+        if (['signed','budget','effective'].includes(next) && furthest==='new') {
+          const label={signed:'对外合同（签约）',budget:'预算',effective:'生效'}[next];
+          await rejectDate('completed-'+next,'2021-01',label+'须在');
+        }
         if (next === 'forecast' && a.nodes.budget === '2021-08')
           await rejectDate('completed-forecast','2021-07','预决算不能早于预算');
         await save();
@@ -342,7 +365,7 @@ async function verify(b, url, mode) {
         if (!batch) assert.ok(d.nodes[next], next);
         if (batch) assert.ok(d.deliveryActuals[next]?.length === 2, next);
         await edit();
-        if (route && next === 'signed') {
+        if (route && furthest === 'new' && next === 'signed') {
           step = 'rollback';
           await act('rollback-progress');
           await fill('reason', '更正签约');
@@ -382,6 +405,8 @@ async function verify(b, url, mode) {
         }
       }
     }
+    const terminal = await state();
+    assert.ok(terminal.nodes[furthest==='terminate'?'terminate':'close']);
     assert.equal(await p.locator('[data-action=progress]:visible').getByText('推进节点').count(), 0);
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ ...mode, trace, ok: true }));
@@ -418,15 +443,24 @@ async function verify(b, url, mode) {
         : [''])
         cases.push({ level, furthest, before });
   }
+  const filter = new RegExp(process.argv[2] || '.');
+  const expected = cases.filter(c => filter.test(c.furthest)).length;
+  assert.ok(expected, 'empty lifecycle selection');
+  if (process.env.REQUIRE_CASES) assert.equal(expected, Number(process.env.REQUIRE_CASES));
+  let completed = 0;
   let b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--disable-gpu'] });
   await Promise.all(
     Array.from({ length: Number(process.env.WORKERS) || 5 }, async () => {
       while (cases.length) {
         let c = cases.shift();
-        if (c && new RegExp(process.argv[2] || '.').test(c.furthest))
+        if (c && filter.test(c.furthest)) {
           await verify(b, pathToFileURL('build/package/Open-Offline.html').href, c);
+          completed++;
+        }
       }
     }),
   );
   await b.close();
+  assert.equal(completed, expected);
+  assert.ok(!process.exitCode, 'failed lifecycle cases');
 })();
