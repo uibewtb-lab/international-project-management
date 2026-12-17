@@ -14,4 +14,5 @@
 - **已合入本分支的改动**：
   1. 隐藏「实际收汇」无到账记录时的空白明细容器（`dist/theme.css`、`docs/UI_GUIDELINES.md`）。
   2. 为一般项目在「营销关闭（转执行）」与「预算」之间新增「项目执行主要成员名单」（`reviews.transfer.executionMembers`），不建立 `deliveryTeam` 项目组，支持与「项目营销主要成员名单」双向带入、带入后自由增删、详情展示、备份合并与表单目录定位（`dist/history.mjs`、`dist/ui-teams.mjs`、`dist/app.mjs`、`dist/view-history.mjs`、`dist/submit-filing.mjs`、`dist/ui-finance.mjs`、`dist/backup-data.mjs`、`dist/historical-xlsx.mjs`、`tests/rules.test.mjs`、`docs/DATA_DICTIONARY.md`）。
+  3. 优化「收汇计划」卡片化视觉分隔与编号（`第 N 笔收汇计划`），并将「按计价基数和比例计算（可选）」内嵌为卡片内浅蓝子区（`dist/theme.css`、`docs/UI_GUIDELINES.md`）。
 - **已验证范围**：`python3 tools/check.py`、`node tests/static.cjs`、`node tests/cross-model.mjs`、`node tests/boundaries.mjs`、`tests/lifecycle/{orders,dates,relations,cancel}.mjs`、`tests/lifecycle/browser.mjs`（156/156 路径全通过）、`tests/visual-cross.cjs`（72/72 组合全通过）、`tests/vendors.cjs`、新功能专项 Chromium 端到端及 1440/1024/390 多宽度截图核对均通过；`tests/browser.cjs`、`tests/receipts.cjs`、`tests/plan-first.cjs`、`tests/smart.cjs` 离线包模式全通过（网页模式受本地沙箱 Python HTTP 服务超时限制，需在合并前由 GitHub Actions Ubuntu 24.04 + Node 24 完整跑通 `npm test` 门禁）。
