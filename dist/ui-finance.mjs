@@ -264,6 +264,7 @@ export function reviewSummary(p, editable = false) {
     ${key === 'approved' && Number.isFinite(record.expectedAmountUsd) ? `<small>预计签约金额：${dashboardMoney(record.expectedAmount ?? record.expectedAmountUsd, record.expectedCurrency ?? '美元')}${record.expectedCurrency && record.expectedCurrency !== '美元' ? ' · 折合 ' + dashboardMoney(record.expectedAmountUsd) : ''}</small>` : ''}
     ${key === 'approved' && typeof record.tender === 'boolean' ? `<small>投标项目：${record.tender ? '是 · 截标 ' + escape(record.bidDeadline) : '否'}</small>` : ''}
     ${key === 'approved' && record.marketingMembers?.length ? `<small>项目营销主要成员：${record.marketingMembers.map((member) => escape(member.name) + '（' + escape(member.role) + '）').join('、')}</small>` : ''}
+    ${key === 'transfer' && record.executionMembers?.length ? `<small>项目执行主要成员：${record.executionMembers.map((member) => escape(member.name) + '（' + escape(member.role) + '）').join('、')}</small>` : ''}
     ${key === 'approved' && record.amountApprovalReference ? `<small>金额依据：${escape(record.amountApprovalMonth)} · ${escape(record.amountApprovalReference)}</small>` : ''}</div></li>`
     )
     .join('')}</ul></section>`;

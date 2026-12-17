@@ -232,3 +232,59 @@ test('分包按原币精确到分，已履约不扣减，缺失币种不计入',
   assert.equal(r.excluded,1);
   assert.equal(r.contracts,2);
 });
+
+import { historyRosterKeys } from '../dist/history.mjs';
+test('一般项目转执行后支持项目执行主要成员名单，不影响项目组规则与备份合并', () => {
+  assert.deepEqual(historyRosterKeys('一般项目', 'approved', ''), ['marketing']);
+  assert.deepEqual(historyRosterKeys('一般项目', 'signed', ''), ['marketing']);
+  assert.deepEqual(historyRosterKeys('一般项目', 'terminate', 'signed'), ['marketing']);
+  assert.deepEqual(historyRosterKeys('一般项目', 'transfer', ''), ['marketing', 'execution']);
+  assert.deepEqual(historyRosterKeys('一般项目', 'budget', ''), ['marketing', 'execution']);
+  assert.deepEqual(historyRosterKeys('一般项目', 'close', ''), ['marketing', 'execution']);
+  assert.deepEqual(historyRosterKeys('重点项目', 'budget', ''), ['salesTeam', 'deliveryTeam']);
+  assert.deepEqual(historyRosterKeys('小额纯贸易', 'budget', ''), []);
+
+  const base = {
+    ...project,
+    kind: 'B',
+    furthest: 'budget',
+    owner: '客户',
+    manager: '甲',
+    actual: '100',
+    currency: '美元',
+    manual: true,
+    financials: {
+      estimate: { contractAmount: '100', contractCurrency: '美元', profitRate: '15' },
+      budget: { contractAmount: '100', contractCurrency: '美元', profitRate: '15' }
+    },
+    rosters: {
+      marketing: [{ name: '张三', role: '项目经理' }, { name: '李四', role: '商务' }],
+      execution: [{ name: '张三', role: '执行经理' }, { name: '王五', role: '技术负责' }]
+    }
+  };
+  const saved = validateHistorical(base, [], '2026-12');
+  assert.deepEqual(saved.errors, []);
+  assert.deepEqual(saved.project.reviews.approved.marketingMembers, base.rosters.marketing);
+  assert.deepEqual(saved.project.reviews.transfer.executionMembers, base.rosters.execution);
+  assert.equal(saved.project.teams.deliveryTeam, undefined);
+  assert.equal(saved.project.nodes.deliveryTeam, undefined);
+
+  const partial = validateHistorical({ ...base, rosters: { execution: [{ name: '王五', role: '' }] } }, [], '2026-12');
+  assert.ok(partial.errors.some((e) => e.field === '项目执行主要成员名单'));
+
+  const dup = validateHistorical({ ...base, rosters: { execution: [{ name: '王五', role: '技术' }, { name: '王 五', role: '交付' }] } }, [], '2026-12');
+  assert.ok(dup.errors.some((e) => e.field === '项目执行主要成员名单' && e.message.includes('不可重复')));
+
+  const cleared = validateHistorical({ ...base, previous: saved.project, rosters: { execution: [] } }, [], '2026-12');
+  assert.deepEqual(cleared.errors, []);
+  assert.deepEqual(cleared.project.reviews.transfer.executionMembers, []);
+
+  const merged = mergeFields(
+    { reviews: { transfer: { executionMembers: [{ name: '王五', role: '技术' }] } } },
+    { reviews: { transfer: { executionMembers: [{ name: '王 五', role: '技术负责' }, { name: '赵六', role: '现场' }] } } }
+  );
+  assert.deepEqual(merged.reviews.transfer.executionMembers, [
+    { name: '王 五', role: '技术负责' },
+    { name: '赵六', role: '现场' }
+  ]);
+});

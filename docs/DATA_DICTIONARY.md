@@ -38,7 +38,7 @@
 |country / owner / manager|国别、业主、负责人。|
 |nodes / plan|实际节点及计划映射。节点键见上表。两者分别维护。|
 |history|历史补录元数据。不能仅凭日期为空推断项目尚未推进。|
-|teams / reviews|人员与审批记录，按节点索引。|
+|teams / reviews|人员与审批记录，按节点索引。一般项目不建立项目组，营销主要成员存于 `reviews.approved.marketingMembers`，转执行后的项目执行主要成员存于 `reviews.transfer.executionMembers`（支持与营销主要成员双向带入与自由增删）。|
 |financialAdjustments|按 estimate、budget 索引，含 month、amount、currency、profitRate。|
 |contract|实际对外签约 amount、currency、usd。金额为原币单位。美元取 amount，其他币种取 usd 参与折美元汇总。|
 |effectiveActualMoney / effectiveEvents|生效汇总与分笔事件。有明细时防止重复叠加旧汇总。|

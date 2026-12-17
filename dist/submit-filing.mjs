@@ -69,8 +69,14 @@ export function submitFiling({
       for (const key of editableProjectRosters(stored)) {
         const roster = readNamedRoster(data, key);
         if (!roster) continue;
-        const record = key === 'marketing' ? p.reviews?.approved : defaultTeam(p, key);
-        const previous = key === 'marketing' ? record?.marketingMembers : record.members;
+        const record =
+          key === 'marketing' ? p.reviews?.approved : key === 'execution' ? p.reviews?.transfer : defaultTeam(p, key);
+        const previous =
+          key === 'marketing'
+            ? record?.marketingMembers
+            : key === 'execution'
+              ? record?.executionMembers
+              : record.members;
         const members = roster.filter((member) => member.name || member.role);
         issues.push(
           ...validateMemberRoster(members, Boolean(previous?.length)).map(
@@ -79,6 +85,7 @@ export function submitFiling({
         );
         if (!members.length && !previous) continue;
         if (key === 'marketing') p.reviews = { ...p.reviews, approved: { ...record, marketingMembers: members } };
+        else if (key === 'execution') p.reviews = { ...p.reviews, transfer: { ...record, executionMembers: members } };
         else p.teams = { ...p.teams, [key]: { ...record, members } };
       }
     if (issues.length) {

@@ -11,13 +11,20 @@ export function memberRow(member = { name: '', role: '' }, historyRoster = '') {
     ${action('移除', 'remove-member')}
   </div>`;
 }
+export const pullableRosterKeys = [...teamKeys, 'marketing', 'execution'];
+const pullRosterLabels = {
+  salesTeam: '从推销项目组带入成员',
+  deliveryTeam: '从执行项目组带入成员',
+  marketing: '从项目营销主要成员名单带入成员',
+  execution: '从项目执行主要成员名单带入成员'
+};
 export function rosterFields(members, historyRoster = '', teamKey = historyRoster) {
   const rows = (members.length ? members : [{}]).map((member) => memberRow(member, historyRoster)).join('');
-  const team = teamKeys.includes(teamKey) ? teamKey : '';
+  const team = pullableRosterKeys.includes(teamKey) ? teamKey : '';
   const source = otherProjectTeam(team);
   return `<div class="member-editor"${historyRoster ? ' data-roster-key="' + historyRoster + '"' : ''}${team ? ' data-roster-team="' + team + '"' : ''}>
     <div data-member-list>${rows}</div>
-    <div class="actions">${action('添加成员', 'add-member')}${team ? action(source === 'salesTeam' ? '从推销项目组带入成员' : '从执行项目组带入成员', 'pull-team-members') : ''}</div>
+    <div class="actions">${action('添加成员', 'add-member')}${team ? action(pullRosterLabels[source], 'pull-team-members') : ''}</div>
   </div>`;
 }
 export function readNamedRoster(data, key) {
@@ -35,7 +42,8 @@ export function getRoster(scope, rosterKey = '') {
     role: rowValue(row, prefix + 'memberRole')
   }));
 }
-export const otherProjectTeam = (team) => (team === 'salesTeam' ? 'deliveryTeam' : 'salesTeam');
+export const otherProjectTeam = (team) =>
+  ({ salesTeam: 'deliveryTeam', deliveryTeam: 'salesTeam', marketing: 'execution', execution: 'marketing' })[team] ?? '';
 function teamStatusBadge(team) {
   return badge(
     team.status === 'established' ? '已成立' : team.status === 'skipped' ? '不成立' : '待决定',

@@ -74,7 +74,12 @@ export function renderHistoryManual({
   );
   const rosterSection = (key) => {
     const label = historyRosterLabels[key];
-    const members = (key === 'marketing' ? p?.reviews?.approved?.marketingMembers : p?.teams?.[key]?.members) ?? [];
+    const members =
+      (key === 'marketing'
+        ? p?.reviews?.approved?.marketingMembers
+        : key === 'execution'
+          ? p?.reviews?.transfer?.executionMembers
+          : p?.teams?.[key]?.members) ?? [];
     const title = label + '（选填）';
     return `<fieldset class="fieldset" data-history-roster="${key}" aria-label="${escape(title)}"${rosterKeys.includes(key) ? '' : ' hidden disabled'}>
       ${rosterHeading(title, key, p)}${rosterFields(members, key)}
@@ -150,13 +155,16 @@ export function renderHistoryManual({
     if (key === 'signed') return signingSection(date);
     if (key === 'effective') return effectiveSection(date);
     if (key === 'estimate' || key === 'budget') return financialSection(key, date);
-    return `<section class="${key === 'approved' || (p && ['transfer', 'terminate', 'forecast', 'final', 'close'].includes(key)) ? 'history-stage' : 'fieldset'}" data-history-node-card="${key}" hidden>
+    return `<section class="${key === 'approved' || key === 'transfer' || (p && ['terminate', 'forecast', 'final', 'close'].includes(key)) ? 'history-stage' : 'fieldset'}" data-history-node-card="${key}" hidden>
       ${
         key === 'approved'
           ? approvalSection(date) + rosterSection('marketing')
-          : p && ['transfer', 'terminate', 'forecast', 'final', 'close'].includes(key)
-            ? reviewSection(key, date)
-            : `<h3>${nodeNames[key]}</h3><div class="form-grid">${date}</div>${teamKeys.includes(key) ? rosterSection(key) : ''}`
+          : key === 'transfer'
+            ? (p ? reviewSection(key, date) : `<div class="fieldset"><h3>${nodeNames[key]}</h3><div class="form-grid">${date}</div></div>`) +
+              rosterSection('execution')
+            : p && ['terminate', 'forecast', 'final', 'close'].includes(key)
+              ? reviewSection(key, date)
+              : `<h3>${nodeNames[key]}</h3><div class="form-grid">${date}</div>${teamKeys.includes(key) ? rosterSection(key) : ''}`
       }
 
     </section>`;

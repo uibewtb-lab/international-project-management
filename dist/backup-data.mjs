@@ -12,7 +12,7 @@ function itemKey(item, path) {
     hasText(item.month)
   )
     return JSON.stringify([normalizeBackupName(item.name), item.month, item.venue ?? '']);
-  if (/\.(members|marketingMembers|baseline)$/.test(path) && hasText(item.name))
+  if (/\.(members|marketingMembers|executionMembers|baseline)$/.test(path) && hasText(item.name))
     return normalizeBackupName(item.name);
   return undefined;
 }

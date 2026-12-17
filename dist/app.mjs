@@ -119,7 +119,7 @@ import {
   editableHistoryPlanNodes
 } from './history.mjs';
 import { syncHistoryReachedForm, projectIdentityFields } from './ui-history.mjs';
-import { rosterFields, memberRow, getRoster, otherProjectTeam } from './ui-teams.mjs';
+import { rosterFields, memberRow, getRoster, otherProjectTeam, pullableRosterKeys } from './ui-teams.mjs';
 import {
   contractSections,
   readContractDraft,
@@ -764,7 +764,11 @@ function contractFields(contract = null, required = false) {
   </div></div>`;
 }
 function editableProjectRosters(p) {
-  if (p.level === '一般项目') return nodeRecorded(p, 'approved') ? ['marketing'] : [];
+  if (p.level === '一般项目')
+    return [
+      nodeRecorded(p, 'approved') ? 'marketing' : '',
+      nodeRecorded(p, 'transfer') || historyCovered(p, 'transfer') ? 'execution' : ''
+    ].filter(Boolean);
   return hasProjectTeams(p.level) ? teamKeys.filter((key) => defaultTeam(p, key).status === 'established') : [];
 }
 function newForm() {
@@ -798,17 +802,22 @@ function newForm() {
 }
 function pullTeamMembers(button) {
   const editor = button.closest('.member-editor');
-  if (!editor || !teamKeys.includes(editor.dataset.rosterTeam)) return;
+  if (!editor || !pullableRosterKeys.includes(editor.dataset.rosterTeam)) return;
   const form = button.form;
   const sourceKey = otherProjectTeam(editor.dataset.rosterTeam);
   const sourceEditor = form.querySelector(`[data-roster-team="${sourceKey}"]`);
   const project = projects.find((item) => item.id === form.dataset.id);
+  const savedSource = !project
+    ? []
+    : sourceKey === 'marketing'
+      ? (project.reviews?.approved?.marketingMembers ?? [])
+      : sourceKey === 'execution'
+        ? (project.reviews?.transfer?.executionMembers ?? [])
+        : (defaultTeam(project, sourceKey).members ?? []);
   const source =
     sourceEditor && !sourceEditor.closest('fieldset[disabled], [hidden]')
       ? getRoster(sourceEditor, sourceEditor.dataset.rosterKey)
-      : project
-        ? (defaultTeam(project, sourceKey).members ?? [])
-        : [];
+      : savedSource;
   const normalize = (name) => name.normalize('NFKC').replace(/\s+/g, '').toLowerCase();
   const current = getRoster(editor, editor.dataset.rosterKey);
   const names = new Set(current.map((member) => normalize(member.name)));
@@ -821,7 +830,7 @@ function pullTeamMembers(button) {
     }
   }
   if (!additions.length) {
-    notify('对方项目组暂无可带入的新成员。');
+    notify(teamKeys.includes(sourceKey) ? '对方项目组暂无可带入的新成员。' : '对方成员名单暂无可带入的新成员。');
     return;
   }
   const rows = editor.querySelectorAll('.member-row');

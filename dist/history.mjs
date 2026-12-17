@@ -86,12 +86,15 @@ export function historyReachedNodes(level, furthest, beforeTermination) {
 export const historyRosterLabels = {
   salesTeam: '推销项目组成员名单',
   deliveryTeam: '执行项目组成员名单',
-  marketing: '项目营销主要成员名单'
+  marketing: '项目营销主要成员名单',
+  execution: '项目执行主要成员名单'
 };
 
 export function historyRosterKeys(level, furthest, beforeTermination, skipped = []) {
-  const approved = historyReachedNodes(level, furthest, beforeTermination).includes('approved');
-  if (level === '一般项目') return approved ? ['marketing'] : [];
+  const reached = historyReachedNodes(level, furthest, beforeTermination);
+  const approved = reached.includes('approved');
+  if (level === '一般项目')
+    return [approved ? 'marketing' : '', reached.includes('transfer') ? 'execution' : ''].filter(Boolean);
   if (!hasProjectTeams(level)) return [];
   return [approved ? 'salesTeam' : '', historyCanRecordDeliveryTeam(furthest, level) ? 'deliveryTeam' : ''].filter(
     (key) => key && !skipped.includes(key)
@@ -225,6 +228,9 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
       if (key === 'marketing') {
         if (members.length || reviews.approved?.marketingMembers)
           reviews.approved = { ...reviews.approved, marketingMembers: members };
+      } else if (key === 'execution') {
+        if (members.length || reviews.transfer?.executionMembers)
+          reviews.transfer = { ...reviews.transfer, executionMembers: members };
       } else if (members.length || teams[key]) {
         const { reason, ...previousTeam } = teams[key] ?? {};
         teams[key] = { ...previousTeam, status: nodes[key] ? 'established' : 'pending', members };

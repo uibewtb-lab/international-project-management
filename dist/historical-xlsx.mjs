@@ -723,7 +723,13 @@ function exportProjectCells(p, fixed, nodeCols) {
     ...Object.fromEntries(
       eligibleRosters.map((key) => [
         'roster-' + key,
-        writeRoster(key === 'marketing' ? p.reviews?.approved?.marketingMembers : p.teams?.[key]?.members)
+        writeRoster(
+          key === 'marketing'
+            ? p.reviews?.approved?.marketingMembers
+            : key === 'execution'
+              ? p.reviews?.transfer?.executionMembers
+              : p.teams?.[key]?.members
+        )
       ])
     ),
     approvalAmount: p.reviews?.approved?.expectedAmount,
