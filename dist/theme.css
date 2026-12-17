@@ -255,6 +255,9 @@ dialog .field > input:is([type=text],[type=number],[type=month],[type=date]){hei
 .receipt-work nav span,.receipt-work small {color:var(--muted);font-size:12px}
 .receipt-work nav small {color:#255493}
 .receipt-work [data-delivery-rows] {background:white;border:1px solid var(--line);border-radius:12px;min-width:0;padding:16px}
+.receipt-work:not(:has(> [data-delivery-rows] > *)) {grid-template-columns:minmax(0,1fr)}
+.receipt-work [data-delivery-rows]:not(:has(> *)) {display:none}
+.receipt-work nav p {margin:0;color:var(--muted);font-size:13px}
 .receipt-work .delivery-plan-row {margin:0;padding:0;border:0;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .receipt-work .delivery-plan-row>.field:first-of-type,.delivery-plan-row.receipts>.wide {grid-column:1/-1}
 .match-totals {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#edf4ff;color:#34527e;border-radius:9px;padding:14px 0}
