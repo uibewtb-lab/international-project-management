@@ -73,7 +73,15 @@ export function submitHistory({
       delete draft.effectiveActual;
     }
   }
-  const result = validateHistorical({ ...draft, editChanges: changed }, projects);
+  const { contracts, settlements } = formSubcontracts(form);
+  const stage = historyContractStage(form);
+  const subcontractManagedSettlement = Boolean(
+    stored?.subcontracts?.length || (stage.subcontracts && contracts.length)
+  );
+  const result = validateHistorical(
+    { ...draft, editChanges: changed, subcontractManagedSettlement },
+    projects
+  );
   if (result.errors.length) {
     errors(
       form,
@@ -81,8 +89,6 @@ export function submitHistory({
     );
     return;
   }
-  const { contracts, settlements } = formSubcontracts(form);
-  const stage = historyContractStage(form);
   const subcontractResult = updateSubcontracts(
     result.project,
     stage.subcontracts ? contracts : [],

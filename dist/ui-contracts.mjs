@@ -44,8 +44,9 @@ export function settlementCard(contract, month, p, historical, record) {
     <div class="form-grid">
     ${dateField('验收日期', 'accepted', record?.accepted)}
     ${field('结算年月', input('settlementMonth', 'month', month, `required max="${nowMonth()}"`))}
-    ${field('结算金额（合同币种）', moneyInput('settlementAmount', record?.amount, 'required min="0" step="0.01"'))}
-    ${field('尾款金额（合同币种）', moneyInput('balance', record?.balance ?? '0', 'required min="0" step="0.01"'))}
+    ${field('结算币种', `<select name="settlementCurrency" required>${option('', '请选择币种')}${options(currencies, record?.currency ?? contract.currency)}</select>`)}
+    ${field('结算金额（原币）', moneyInput('settlementAmount', record?.amount, 'required min="0" step="0.01"'))}
+    ${field('尾款金额（原币）', moneyInput('balance', record?.balance ?? '0', 'required min="0" step="0.01"'))}
     ${field('尾款是否已付', select('paid', ['否', '是'], record?.paid ? '是' : '否'))}
     ${
       historical
@@ -75,7 +76,7 @@ export function contractSections(p, settlementDate = '') {
     <p>${total ? '已有 ' + total + ' 份分包合同。' : '每份合同单独填写分包商、合同名称或编号及签约年月。'}</p>
     <div data-contract-list></div>${action('添加一份分包合同', 'add-contract', p.id)}</section>
     <fieldset class="fieldset" id="settlement-section"><h3>按分包合同办理竣工结算</h3>${settlementDate}
-    <p>已结算 ${settled} / ${total} 份。${exempt ? '另有 ' + exempt + ' 份按制度免办。' : ''}选择对应合同，可分次结算。</p>
+    <p data-settlement-status>已结算 ${settled} / ${total} 份。${exempt ? '另有 ' + exempt + ' 份按制度免办。' : ''}选择对应合同，可分次结算。</p>
     <div data-settlement-choices></div><div data-settlement-list></div></fieldset>`;
 }
 export const rowValue = (row, name) => row.querySelector('[name="' + name + '"]').value.trim();
@@ -103,6 +104,7 @@ export function formSubcontracts(form) {
     settlement: {
       accepted: rowValue(row, 'accepted'),
       month: rowValue(row, 'settlementMonth'),
+      currency: rowValue(row, 'settlementCurrency'),
       amount: Number(ungroupMoney(rowValue(row, 'settlementAmount'))),
       balance: Number(ungroupMoney(rowValue(row, 'balance'))),
       paid: rowValue(row, 'paid') === '是',
@@ -143,13 +145,61 @@ export function refreshSettlementChoices(p, form) {
       : '对应合同已移除，请移除此结算';
   }
   const unselected = contracts.filter((c) => !selected.has(c.id));
-  target.innerHTML = unselected.length
-    ? vendorGroups(
-        unselected,
-        (c) =>
-          `<li><div><strong>${escape(c.title)}</strong><small>${escape(c.month)} · ${escape(c.currency)}</small></div>${contractChoice('填报此合同结算', 'pick-settlement', c, p)}</li>`
-      )
-    : `<p>${contracts.length ? '待结算合同均已加入本次填报。' : '暂无可选合同。请先录入分包合同的分包商、名称或编号、签约年月和币种。'}</p>`;
+  const choicesKey = JSON.stringify([
+    contracts.length,
+    unselected.map((c) => [c.id, c.vendor, c.title, c.month, c.currency])
+  ]);
+  const prevKey = target.dataset ? target.dataset.choicesKey : target._choicesKey;
+  if (prevKey !== choicesKey) {
+    if (target.dataset) target.dataset.choicesKey = choicesKey;
+    else target._choicesKey = choicesKey;
+    target.innerHTML = unselected.length
+      ? vendorGroups(
+          unselected,
+          (c) =>
+            `<li><div><strong>${escape(c.title)}</strong><small>${escape(c.month)} · ${escape(c.currency)}</small></div>${contractChoice('填报此合同结算', 'pick-settlement', c, p)}</li>`
+        )
+      : `<p>${contracts.length ? '待结算合同均已加入本次填报。' : '暂无可选合同。请先录入分包合同的分包商、名称或编号、签约年月和币种。'}</p>`;
+  }
+
+  const allContracts = [...subcontractList(p), ...completeContractDrafts(form)];
+  const draftSettlements = new Map(formSubcontracts(form).settlements.map((s) => [s.id, s.settlement]));
+  const required = allContracts.filter((c) => !c.settlementExemption);
+  const exemptCount = allContracts.length - required.length;
+  const settledList = required.filter((c) => Boolean(c.settlement ?? draftSettlements.get(c.id)));
+  const months = settledList
+    .map((c) => (c.settlement ?? draftSettlements.get(c.id))?.month ?? '')
+    .filter((m) => isMonth(m));
+  const allSettled = required.length > 0 && settledList.length === required.length && months.length === required.length;
+  const latestMonth = allSettled ? [...months].sort().at(-1) : '';
+  const statusEl = form.querySelector('[data-settlement-status]');
+  if (statusEl) {
+    if (required.length) {
+      statusEl.textContent = allSettled
+        ? `已结算 ${settledList.length} / ${required.length} 份${exemptCount ? '（另有 ' + exemptCount + ' 份按制度免办）' : ''}，系统已自动取最晚分包结算年月 ${latestMonth}。`
+        : `待完成：已结算 ${settledList.length} / ${required.length} 份${exemptCount ? '（另有 ' + exemptCount + ' 份按制度免办）' : ''}。全部应结分包完成结算后自动填入最晚结算年月。`;
+    } else if (exemptCount) {
+      statusEl.textContent = `全部 ${exemptCount} 份分包合同按制度免办竣工结算，无需填写完成年月。`;
+    } else {
+      statusEl.textContent = '已结算 0 / 0 份。若暂未登记分包明细，可直接填写历史竣工结算年月；登记分包后将自动按最晚分包结算年月同步。';
+    }
+  }
+  const dateInput = form.elements?.['actual-settlement'];
+  if (dateInput) {
+    const preserveClosed = Boolean(p?.nodes?.close && p?.nodes?.settlement && !allSettled);
+    if (allContracts.length > 0 && !preserveClosed) {
+      dateInput.readOnly = true;
+      dateInput.value = allSettled ? latestMonth : '';
+      dateInput.placeholder = allSettled
+        ? '自动取最晚分包结算年月'
+        : required.length
+          ? '待完成（已结算 ' + settledList.length + ' / ' + required.length + ' 份）'
+          : '全部按制度免办（无需手填）';
+    } else {
+      dateInput.readOnly = false;
+      dateInput.placeholder = 'YYYY-MM 或 YYYY';
+    }
+  }
 }
 export function appendContract(form, p, month, vendor = '') {
   const target = form.querySelector('[data-contract-list]');

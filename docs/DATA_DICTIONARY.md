@@ -42,7 +42,7 @@
 |financialAdjustments|按 estimate、budget 索引，含 month、amount、currency、profitRate。|
 |contract|实际对外签约 amount、currency、usd。金额为原币单位。美元取 amount，其他币种取 usd 参与折美元汇总。|
 |effectiveActualMoney / effectiveEvents|生效汇总与分笔事件。有明细时防止重复叠加旧汇总。|
-|subcontracts[]|合同 id、vendor、title、month、currency、amount、status 等。settlement 记录结算，settlementExemption 表示例外。|
+|subcontracts[]|合同 id、vendor、title、month、currency、amount、status 等。settlement 记录结算（含独立结算币种 `currency`，历史旧记录未保存时回退合同币种）、settlementExemption 表示例外。存在分包合同时，项目级 `nodes.settlement` 自动取全部应结分包的最晚结算年月，未全部结清时保持待完成。|
 |deliveryPlan / deliveryActuals|按明细集合分类保存计划、实际。另有 receipts 表示收汇。|
 |deliveryActuals.receipts[].allocations[]|planId 指向应收计划，amount 表示分配金额。保留原始到账，分配不增加现金流。|
 |progressNotes|risk、blocker、issue。旧 coordinate 和历史备注由 follow-up 兼容处理。|

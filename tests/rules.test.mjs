@@ -4,7 +4,7 @@ import { correctedFinancialIssues } from '../dist/finance.mjs';
 import { projectFollowUp } from '../dist/follow-up.mjs';
 import { decodeProjects, saveProjects } from '../dist/storage.mjs';
 import { mergeFields, isProject, omitRetiredTracking } from '../dist/backup-data.mjs';
-import { applyProgress, listAlerts } from '../dist/model.mjs';
+import { applyProgress, listAlerts, updateSubcontracts, syncSubcontractSettlement, settlementProgress, correctSubcontract } from '../dist/model.mjs';
 
 const project = {
   id: 'x',
@@ -287,4 +287,75 @@ test('一般项目转执行后支持项目执行主要成员名单，不影响�
     { name: '王 五', role: '技术负责' },
     { name: '赵六', role: '现场' }
   ]);
+});
+
+test('分包竣工结算支持独立币种，未全结时结算节点保持待完成，全结后自动取最晚结算年月', () => {
+  const base = {
+    id: 'sub-curr-1',
+    name: '分包独立币种测试',
+    level: '一般项目',
+    department: '非洲一部',
+    country: '示例国',
+    owner: '业主',
+    manager: '甲',
+    nodes: { filed: '2024-01', approved: '2024-02', estimate: '2024-03', signed: '2024-04', effective: '2024-05', transfer: '2024-06', budget: '2024-07' },
+    plan: {},
+    subcontracts: []
+  };
+  const added1 = updateSubcontracts(
+    base,
+    [
+      { id: 'c1', vendor: '供应商A', title: 'HT-001', month: '2024-07', amount: 100, currency: '美元', content: '设备', status: '履约中', settlementMode: 'required', settlementExemption: '' }
+    ],
+    [
+      { id: 'c1', settlement: { accepted: '2024-08-10', month: '2024-08', currency: '人民币', amount: 700, balance: 50, paid: false, conditionsConfirmed: true } }
+    ],
+    '2026-12',
+    false
+  );
+  assert.deepEqual(added1.issues, []);
+  assert.equal(added1.contracts[0].currency, '美元');
+  assert.equal(added1.contracts[0].settlement.currency, '人民币');
+  let p = syncSubcontractSettlement({ ...base, subcontracts: added1.contracts });
+  assert.equal(p.nodes.settlement, '2024-08');
+
+  // 新增第二份未结算分包后，竣工结算节点回退为待完成
+  const added2 = updateSubcontracts(
+    p,
+    [
+      { id: 'c2', vendor: '供应商B', title: 'HT-002', month: '2024-09', amount: 50, currency: '欧元', content: '运输', status: '履约中', settlementMode: 'required', settlementExemption: '' }
+    ],
+    [],
+    '2026-12',
+    false
+  );
+  assert.deepEqual(added2.issues, []);
+  p = syncSubcontractSettlement({ ...p, subcontracts: added2.contracts });
+  assert.equal(p.nodes.settlement, undefined);
+  assert.deepEqual(settlementProgress(p), { total: 2, exempt: 0, settled: 1, month: '' });
+
+  // 结算第二份分包（选用不同币种美元）后，自动取最晚结算年月 2024-10
+  const settled2 = updateSubcontracts(
+    p,
+    [],
+    [
+      { id: 'c2', settlement: { accepted: '2024-10-05', month: '2024-10', currency: '美元', amount: 55, balance: 0, paid: true, conditionsConfirmed: true } }
+    ],
+    '2026-12',
+    false
+  );
+  assert.deepEqual(settled2.issues, []);
+  p = syncSubcontractSettlement({ ...p, subcontracts: settled2.contracts });
+  assert.equal(p.nodes.settlement, '2024-10');
+  assert.equal(p.subcontracts[1].settlement.currency, '美元');
+
+  // 更正合同币种不再被锁死，且保留已有独立结算币种
+  const corr = correctSubcontract(p, 'c1', { ...p.subcontracts[0], currency: '欧元' }, false, '2026-12');
+  assert.deepEqual(corr.issues, []);
+  assert.equal(corr.project.subcontracts[0].currency, '欧元');
+  assert.equal(corr.project.subcontracts[0].settlement.currency, '人民币');
+
+  // 非法结算币种被拦截
+  const bad = correctSubcontract(p, 'c1', { ...p.subcontracts[0].settlement, currency: '日元' }, true, '2026-12');
+  assert.ok(bad.issues.length > 0);
 });

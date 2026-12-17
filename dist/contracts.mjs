@@ -60,21 +60,23 @@ export function updateSubcontracts(p, added = [], settlements = [], today = nowM
       issues.push('请核验合同结算条件并确认审批已完成：' + contract.title);
       continue;
     }
+    const settlementCurrency = settlement.currency ?? contract.currency;
     if (
       !isDate(settlement.accepted) ||
       !isActualPeriod(settlement.month, today) ||
       settlement.accepted.slice(0, 7) < contract.month ||
       settlement.accepted.slice(0, 7) > settlement.month ||
+      !currencies.includes(settlementCurrency) ||
       !Number.isFinite(settlement.amount) ||
       settlement.amount < 0 ||
       !Number.isFinite(settlement.balance) ||
       settlement.balance < 0 ||
       settlement.balance > settlement.amount
     ) {
-      issues.push('请填写有效的验收日期、结算年月、结算金额和尾款金额。');
+      issues.push('请填写有效的验收日期、结算年月、结算币种、结算金额和尾款金额。');
       continue;
     }
-    contracts[index] = { ...contract, settlement };
+    contracts[index] = { ...contract, settlement: { ...settlement, currency: settlementCurrency } };
   }
   return { issues, contracts };
 }
@@ -84,8 +86,6 @@ export function correctSubcontract(p, id, draft, isSettlement, today = nowMonth(
   if (!original || !draft || (isSettlement && !original.settlement)) return { issues: ['找不到需更正的分包记录。'] };
   if (!isSettlement && original.settlement && draft.settlementExemption)
     return { issues: ['已结算合同须保留结算适用性。'] };
-  if (!isSettlement && original.settlement && draft.currency !== original.currency && !draft.settlement)
-    return { issues: ['已结算合同的币种与结算金额关联，请保持原币种。'] };
   if (
     !isSettlement &&
     p.nodes.budget &&
@@ -95,7 +95,9 @@ export function correctSubcontract(p, id, draft, isSettlement, today = nowMonth(
     return { issues: ['分包合同签约年月不得早于预算完成年月。'] };
   const remaining = rows.filter((c) => c.id !== id);
   const contract = isSettlement ? original : { ...original, ...draft, id };
-  const settlement = isSettlement ? { ...original.settlement, ...draft } : (draft.settlement ?? original.settlement);
+  const settlement = isSettlement
+    ? { ...original.settlement, ...draft }
+    : (draft.settlement ?? (original.settlement ? { ...original.settlement, currency: original.settlement.currency ?? original.currency } : undefined));
   const { settlement: removed, ...withoutSettlement } = contract;
   const base = { ...p, subcontracts: remaining };
   const added = isSettlement ? { ...base, subcontracts: [...remaining, withoutSettlement] } : base;

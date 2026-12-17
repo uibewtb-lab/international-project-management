@@ -176,7 +176,14 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
   const priorReached = previous ? historyReachedNodes(previous.level, priorFurthest, priorTermination) : [];
   if (manual && previous) {
     for (const [key, month] of lifecycleEntries(previous.nodes)) {
-      if (month && !nodes[key] && chain.includes(key) && key !== 'bid' && key !== 'domestic')
+      if (
+        month &&
+        !nodes[key] &&
+        chain.includes(key) &&
+        key !== 'bid' &&
+        key !== 'domestic' &&
+        !(key === 'settlement' && draft.subcontractManagedSettlement)
+      )
         mark(nodeNames[key], '已有完成日期。若需撤销节点，请先在项目详情退回节点。');
     }
   }
@@ -296,6 +303,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
         continue;
       if (key === 'transfer' && pendingTransfer) continue;
       if (key === 'forecast' && furthest !== key && !nodes[key]) continue;
+      if (key === 'settlement' && draft.subcontractManagedSettlement && !nodes[key]) continue;
       if (
         !nodes[key] &&
         priorReached.includes(key) &&

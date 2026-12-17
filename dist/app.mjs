@@ -953,7 +953,7 @@ function subcontractCorrectionEditor(p, id, isSettlement) {
     ? settlementCard(contract, contract.settlement.month, p, false, contract.settlement)
     : contractCard(p, contract.month, contract.vendor, contract) +
       (contract.settlement
-        ? '<p>如需更正合同币种，请同时核对按该币种填写的结算金额和尾款金额。</p>' +
+        ? '<p>合同币种与竣工结算币种独立管理，如需同步调整结算信息可在下方一并修改。</p>' +
           settlementCard(contract, contract.settlement.month, p, false, contract.settlement)
         : '');
   showEditor(
@@ -974,7 +974,7 @@ function subcontractDetails(p, editable = false, inlineEntry = false) {
     contracts,
     (c) => `<li><div><strong>${escape(c.title)}</strong>
     <small>签约 ${escape(c.month)} · ${originalAmountLabel(c)} · ${escape(c.status)} · ${escape(c.content)}</small>
-    ${c.settlement ? `<small>结算 ${escape(c.settlement.month)} · ${originalAmountLabel({ amount: c.settlement.amount, currency: c.currency })} · 尾款 ${originalAmountLabel({ amount: c.settlement.balance, currency: c.currency })} ${c.settlement.paid ? '（已付）' : '（未付）'}</small>` : ''}</div>
+    ${c.settlement ? `<small>结算 ${escape(c.settlement.month)} · ${originalAmountLabel({ amount: c.settlement.amount, currency: c.settlement.currency ?? c.currency })} · 尾款 ${originalAmountLabel({ amount: c.settlement.balance, currency: c.settlement.currency ?? c.currency })} ${c.settlement.paid ? '（已付）' : '（未付）'}</small>` : ''}</div>
     ${c.settlement ? badge('已结算', 'good') : c.settlementExemption ? badge('按制度免办') : editable ? contractChoice('录入此合同结算', 'settlement-detail', c, p) : ''}
     ${
       editable
@@ -1404,6 +1404,8 @@ dialog.addEventListener('input', (event) => {
   if (['receipts-ratio', 'receipts-basisAmount', 'receipts-basisLabel'].includes(event.target.name))
     updateReceiptAmount(event.target.closest('[data-receipt-id]'));
   if (event.target.form && event.target.closest?.('[data-delivery-plan="receipts"]')) refreshBalances(event.target.form, event.target, 'input');
+  if (event.target.form && event.target.closest?.('.contract-draft, .settlement-draft'))
+    refreshSettlementChoices(projects.find((item) => item.id === event.target.form.dataset.id) ?? {}, event.target.form);
 });
 dialog.addEventListener('change', (event) => {
   const inputElement = event.target;
@@ -1509,7 +1511,7 @@ dialog.addEventListener('change', (event) => {
     field.required = !wrapper.hidden;
     field.disabled = wrapper.hidden;
   }
-  if (inputElement.closest('.contract-draft')) refreshSettlementChoices(formProject, form);
+  if (inputElement.closest('.contract-draft, .settlement-draft')) refreshSettlementChoices(formProject, form);
   if (form.id === 'progress' && inputElement.name === 'node') {
     const p = projects.find((item) => item.id === form.dataset.id);
     const completion = form.querySelector('[data-completion="' + inputElement.value + '"]');
