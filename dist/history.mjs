@@ -83,6 +83,21 @@ export function historyReachedNodes(level, furthest, beforeTermination) {
   return furthest === 'terminate' ? [...reached, 'terminate'] : reached;
 }
 
+// The editable milestone, including the pre-termination position, drives the whole form.
+export function historyFormStage(level, furthest, beforeTermination) {
+  const reached = historyReachedNodes(level, furthest, beforeTermination);
+  const signed = reached.includes('signed');
+  const terminated = furthest === 'terminate';
+  const kind = !furthest ? '' : terminated || furthest === 'close' ? 'C' : signed ? 'B' : 'A';
+  return {
+    reached, signed, kind,
+    label: terminated ? '营销关闭（终止）' : historyKinds[kind] ?? '请选择最远已达节点',
+    delivery: signed && !terminated,
+    subcontracts: reached.includes('budget'),
+    settlement: reached.includes('settlement')
+  };
+}
+
 export const historyRosterLabels = {
   salesTeam: '推销项目组成员名单',
   deliveryTeam: '执行项目组成员名单',

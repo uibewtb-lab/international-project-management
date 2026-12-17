@@ -7,13 +7,12 @@ import {
   nodeNames,
   milestones,
   chain,
-  closed,
   canCorrectNode,
   teamKeys,
   teamSkipped,
   historyCovered
 } from './model.mjs';
-import { escape, option, input, moneyInput, field, textArea, nodeOptions, choose } from './ui-fields.mjs';
+import { escape, input, moneyInput, field, textArea, nodeOptions, choose } from './ui-fields.mjs';
 import {
   adjustmentFields,
   lifecycleFields,
@@ -29,11 +28,10 @@ import {
   deliveryPlanGroup
 } from './ui-delivery.mjs';
 import {
-  historyKinds,
   recordedHistoryFurthest,
   historyMarketingNodes,
   historyApplicableNodes,
-  historyReachedNodes,
+  historyFormStage,
   historyRosterKeys,
   historyRosterLabels
 } from './history.mjs';
@@ -57,14 +55,13 @@ export function renderHistoryManual({
 }) {
   const nodes = p?.nodes ?? {};
   const furthest = p ? recordedHistoryFurthest(p) : ({ A: 'filed', B: 'signed', C: 'close' }[preset] ?? '');
-  const kind = p ? (closed(p) ? 'C' : nodeRecorded(p, 'signed') ? 'B' : 'A') : preset;
+  const inlineActuals = !p || !nodeRecorded(p, 'signed');
   const years = 'placeholder="YYYY-MM 或 YYYY" maxlength="7"';
   const level = p?.level ?? '';
   const beforeTermination =
     furthest === 'terminate' ? ([...historyMarketingNodes].reverse().find((key) => nodes[key]) ?? 'filed') : '';
   const currency = (key, value) => choose(key, currencies, value);
-  const reached = historyReachedNodes(level, furthest, beforeTermination);
-  const signed = reached.includes('signed');
+  const { reached, kind, signed, delivery, label } = historyFormStage(level, furthest, beforeTermination);
   const showExecution = signed && kind === 'B';
   const rosterKeys = historyRosterKeys(
     level,
@@ -182,10 +179,8 @@ export function renderHistoryManual({
         ${field('项目级别', choose('level', levels, p?.level, true))}
         ${field('项目主业类别', choose('businessCategory', businessCategories, p?.businessCategory))}
         ${field(
-          p ? '当前项目阶段' : '补录时项目阶段',
-          `<select name="kind" required>${option('', '请选择')}${Object.entries(historyKinds)
-            .map(([key, label]) => option(key, label, kind))
-            .join('')}</select>`
+          (p ? '当前项目阶段' : '补录时项目阶段') + '（随最远已达节点更新）',
+          `<input type="hidden" name="kind" value="${kind}"><input data-stage-label readonly value="${escape(label)}">`
         )}
         <fieldset class="history-stage" data-history-execution${showExecution ? '' : ' hidden disabled'}>${field('实际是否已开始执行（选填）', choose('executionKnown', ['是', '否', '履约工作已完成'], p?.workState === 'finished' ? '履约工作已完成' : p?.workState === 'running' ? '是' : ''))}</fieldset>
         ${field('OA 备案编号', input('oaReference', 'text', p?.oaReference, 'maxlength="100"'))}
@@ -204,17 +199,17 @@ export function renderHistoryManual({
       </div>
       <p>请在各节点卡片填写实际完成年月，如 2024-06。仅有年份的可填 YYYY。若已达后续节点、但 OA 尚未办理营销关闭（转执行），转执行年月可日后补录。</p>
       ${chain.map(historyNodeSection).join('')}
-      <details class="fieldset history-section" style="scroll-margin-top: 110px" data-history-receipts${signed && furthest !== 'terminate' ? '' : ' hidden'}><summary>实际收汇</summary>
+      <details class="fieldset history-section" style="scroll-margin-top: 110px" data-history-receipts${delivery ? '' : ' hidden'}><summary>实际收汇</summary>
         <p>签约后可按实际情况补录收汇。保存后按应收款项的到账分配计算收汇进度和完成年月。</p>
         ${deliveryPlanFields(p, 'receipts', { actual: true })}
       </details>
       <details class="fieldset history-section" data-unified-history-plan><summary>里程碑计划</summary>
         <p>已有实际完成日期的节点也可补录原计划。</p>
         ${marketingPlanFields(p, milestones)}
-        ${executionPlanFields(p, { mirrorChoices: !p, disabled: !signed || furthest === 'terminate' })}
+        ${executionPlanFields(p, { mirrorChoices: inlineActuals, disabled: !delivery })}
       </details>
         ${
-          p
+          !inlineActuals
             ? ''
             : `<details class="fieldset history-section" data-history-delivery>
           <summary>实际交付进度</summary>
@@ -224,7 +219,7 @@ export function renderHistoryManual({
             ${deliveryPlanGroup(p, { actual: true, overall: true })}</div>
         </details>`
         }
-      ${p ? projectEditSections(p, { inlinePlans: true }) : ''}
+      ${p ? projectEditSections(p, { inlinePlans: true, inlineActuals }) : ''}
       ${followUpFields(p)}
     </form>`,
     p ? () => details(p) : historyPicker,

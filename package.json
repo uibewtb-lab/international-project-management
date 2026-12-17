@@ -1,7 +1,7 @@
 {
   "name": "international-project-management",
   "private": true,
-  "version": "138.13.0",
+  "version": "138.13.1",
   "scripts": {
     "test": "python3 tools/build.py && node tests/static.cjs && node tests/browser.cjs && npm run test:cross",
     "test:cross": "node --test tests/rules.test.mjs && node tests/matrix.mjs && node tests/cross-model.mjs && node tests/lifecycle/browser.mjs && node tests/plan-first.cjs && node tests/receipts.cjs && node tests/smart.cjs && node tests/boundaries.mjs && node tests/vendors.cjs && node tests/visual-cross.cjs && npm run test:lifecycle",

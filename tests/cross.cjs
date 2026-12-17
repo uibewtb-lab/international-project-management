@@ -176,6 +176,37 @@ async function verify(b, url, mode) {
       await p.reload();
       await act('detail');
       await act('edit');
+      if (!trace.length && (!route || furthest === 'new')) {
+        // Change only the milestone. Exercise both directions without saving this draft.
+        const result = await f.evaluate(form => {
+          const pick = node => {
+            form.elements.furthest.value = node;
+            form.elements.furthest.dispatchEvent(new Event('change', { bubbles: true }));
+          };
+          const card = selector => form.querySelector(selector);
+          const plan = card('[data-unified-history-plan]');
+          plan.open = true;
+          const stages = [];
+          for (const node of ['close','filed','signed','budget','terminate','close']) {
+            pick(node);
+            const execution = card('[data-execution-plan]');
+            const delivery = card('[data-history-delivery],[data-edit-delivery]');
+            stages.push([form.elements.kind.value, !execution.hidden && !execution.disabled,
+              !card('[data-history-receipts]').hidden, Boolean(delivery && !delivery.hidden),
+              !card('[data-history-execution]').hidden, !card('#history-subcontracts').hidden]);
+            if (stages.length === 1) form.elements['actual-budget'].value = '2023-07';
+          }
+          return [stages, form.elements['actual-budget'].value];
+        });
+        const closed = ['C',true,true,true,false,true];
+        assert.deepEqual(result, [[closed, ['A',false,false,false,false,false],
+          ['B',true,true,true,true,false], ['B',true,true,true,true,true],
+          ['C',false,false,false,false,false], closed], '2023-07']);
+        assert.deepEqual(await state(), a);
+        await p.reload();
+        await act('detail');
+        await act('edit');
+      }
       if (step === 'close edit' || furthest === 'close') {
         await rejectDate('actual-signed','2023-01','预算不能早于对外合同');
         await rejectDate('actual-estimate','2023-01','对外合同（签约）不能早于概算');

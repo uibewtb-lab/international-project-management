@@ -112,7 +112,7 @@ import {
   updateReceiptAmount
 } from './ui-delivery.mjs';
 import {
-  historyReachedNodes,
+  historyFormStage,
   historicalExecutionState,
   historyDeliveryOrder,
   historyFormPlanOrder,
@@ -616,7 +616,9 @@ function historyManual(p = null, preset = '') {
 
 function syncHistoryPlans(form, p) {
   const { kind, level, furthest, beforeTermination } = form.elements;
-  const canRecordDelivery = furthest.value !== 'terminate' && historyContractStage(form).signed && kind.value !== 'A';
+  const canRecordDelivery = historyContractStage(form).delivery;
+  const summary = form.querySelector('[data-edit-delivery]');
+  if (summary) summary.hidden = !canRecordDelivery;
   const nodes = {};
   const teams = { ...p?.teams };
   const optionalExecution = { ...p?.optionalExecution };
@@ -992,12 +994,7 @@ function subcontractDetails(p, editable = false, inlineEntry = false) {
 }
 function historyContractStage(form) {
   const { level, furthest, beforeTermination } = form.elements;
-  const reached = historyReachedNodes(level.value, furthest.value, beforeTermination.value);
-  return {
-    signed: reached.includes('signed'),
-    subcontracts: reached.includes('budget'),
-    settlement: reached.includes('settlement')
-  };
+  return historyFormStage(level.value, furthest.value, beforeTermination.value);
 }
 function syncHistoryContractForm(form, p) {
   const wrapper = form.querySelector('#history-subcontracts');
@@ -1042,10 +1039,10 @@ function editedFollowUp(data, p) {
     progressNotes: { ...prior, risk, blocker, issue, mergedLegacyNotes: true, updatedMonth: nowMonth() }
   };
 }
-function projectEditSections(p, { inlinePlans = false } = {}) {
+function projectEditSections(p, { inlinePlans = false, inlineActuals = false } = {}) {
   return `<div data-project-edit-hub="${escape(p.id)}" class="section-gap">
     ${inlinePlans ? '' : deliveryPlanSummary(p, true)}
-    ${deliveryActualSummary(p, true)}
+    ${inlineActuals ? '' : deliveryActualSummary(p, true)}
     ${teamEditActions(p)}
     ${subcontractDetails(p, true, inlinePlans)}
     ${reviewSummary(p, true)}

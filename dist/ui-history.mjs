@@ -4,7 +4,7 @@ import {
   historyMarketingNodes,
   historyApplicableNodes,
   historyCanRecordDeliveryTeam,
-  historyReachedNodes,
+  historyFormStage,
   historyRosterKeys,
   historicalNodes,
   historyDeliveryOrder,
@@ -32,7 +32,10 @@ export function syncHistoryReachedForm(form, levelChanged = false) {
   form.querySelector('[data-history-termination]').hidden = !terminated;
   beforeTermination.disabled = !terminated;
   beforeTermination.required = terminated;
-  const reached = historyReachedNodes(level.value, furthest.value, beforeTermination.value);
+  const stage = historyFormStage(level.value, furthest.value, beforeTermination.value);
+  const { reached } = stage;
+  kind.value = stage.kind;
+  form.querySelector('[data-stage-label]').value = stage.label;
   const approval = form.querySelector('[data-history-approval]');
   if (approval) {
     approval.hidden = approval.disabled = !level.value || !reached.includes('approved');
@@ -108,7 +111,6 @@ export function historyDraft(data, previous) {
     'department',
     'country',
     'level',
-    'kind',
     'owner',
     'manager',
     'furthest',
@@ -120,7 +122,7 @@ export function historyDraft(data, previous) {
   const dates = (keys, prefix) =>
     Object.fromEntries(keys.map((key) => [key, val(data, prefix + key)]).filter(([, value]) => value));
   const teams = { ...previous?.teams };
-  const reached = historyReachedNodes(val(data, 'level'), val(data, 'furthest'), val(data, 'beforeTermination'));
+  const { reached, kind } = historyFormStage(val(data, 'level'), val(data, 'furthest'), val(data, 'beforeTermination'));
   for (const key of teamKeys.filter((key) =>
     key === 'deliveryTeam'
       ? historyCanRecordDeliveryTeam(val(data, 'furthest'), val(data, 'level'))
@@ -188,7 +190,8 @@ export function historyDraft(data, previous) {
     baseline: previous?.history?.baseline,
     blocker: previous?.history?.blocker,
     note: previous?.history?.note,
-    executionKnown: signed && val(data, 'kind') === 'B' ? val(data, 'executionKnown') : '',
+    kind,
+    executionKnown: signed && kind === 'B' ? val(data, 'executionKnown') : '',
     id: previous?.id ?? crypto.randomUUID(),
     previous,
     teams,
