@@ -1,5 +1,5 @@
 import { FIRST_ACTUAL_YEAR, isActualPeriod } from './catalog.mjs';
-import { financialLabel, correctedFinancialIssues } from './finance.mjs';
+import { importedAfterEstimate, financialLabel, correctedFinancialIssues } from './finance.mjs';
 import { readFinancialAmount, reviewFields } from './lifecycle.mjs';
 import {
   departments,
@@ -415,11 +415,13 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
   let effectiveActualMoney = previous?.effectiveActualMoney;
   const approval = draft.approvalReview?.amount ?? draft.supplemental?.approval ?? {};
   const reachedApproval = level !== '小额纯贸易' && (Boolean(nodes.approved) || reached.includes('approved'));
+  const estimateAtIntake = previous ? importedAfterEstimate(previous) : reached.includes('estimate');
+  const crossingEstimate = reached.includes('estimate') && !priorReached.includes('estimate');
   const requiresApprovalMoney =
     reachedApproval &&
-    !nodes.estimate &&
-    !reached.includes('estimate') &&
-    (!priorReached.includes('approved') || changed('approvalAmount', 'approvalCurrency', 'approvalUsd'));
+    !estimateAtIntake &&
+    (!priorReached.includes('approved') || crossingEstimate ||
+      (!priorReached.includes('estimate') && changed('approvalAmount', 'approvalCurrency', 'approvalUsd')));
   const approvalChanged = changed('approvalAmount', 'approvalCurrency', 'approvalUsd');
   if (requiresApprovalMoney || (approvalChanged && Object.values(approval).some(Boolean))) {
     const { record, issues } = readFinancialAmount(
@@ -623,6 +625,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
     workState: !ended ? workState : '',
     history: {
       ...previous?.history,
+      estimateAtIntake,
       signed,
       incomplete,
       furthest,

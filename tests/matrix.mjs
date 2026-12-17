@@ -78,6 +78,18 @@ for (const level of M.levels) {
       try {
         const result = H.validateHistorical(draft, []);
         assert.equal(result.errors.length, 0, JSON.stringify(result.errors));
+        if (nodes.estimate && nodes.approved) {
+          const changed = structuredClone(draft);
+          changed.financials.estimate.contractAmount = 150;
+          const previous = result.project;
+          assert.equal(H.validateHistorical({...changed,previous},[]).errors.length,0,label);
+          for (const entrySource of ['filing','history']) {
+            const strict = {...previous,entrySource,history:{...previous.history,estimateAtIntake:false}};
+            assert.ok(H.validateHistorical({...changed,previous:strict},[]).errors.some(e=>e.message.includes('20%')),label);
+          }
+          delete changed.approvalReview;
+          assert.equal(H.validateHistorical(changed,[]).errors.length,0,label);
+        }
         let raw;
         const store = {
           setItem: (_, data) => {

@@ -52,19 +52,20 @@ function validateReceiptAllocations(row, project, field, issues) {
   }
   const plans = deliveryPlanRows(project, 'receipts');
   const result = [];
-  for (const { planId, planName, amount } of allocations.filter((item) => item && typeof item === 'object')) {
+  for (const { planId, planName, amount, credit } of allocations.filter((item) => item && typeof item === 'object')) {
     if (!planId && !planName && !amount) continue;
     const named = planName ? plans.filter((item) => item.name === planName && item.currency === row.currency) : [];
     const plan = planId ? plans.find((item) => item.id === planId) : named.length === 1 ? named[0] : undefined;
-    if (!plan || !receiptHasMoney(plan) || plan.currency !== row.currency || !positiveMoney(amount)) {
-      issues.push(field + '请选择同币种的应收款项，并填写大于 0 的分配金额。');
+    if (!plan || !receiptHasMoney(plan) || !positiveMoney(amount) ||
+        (plan.currency !== row.currency ? !positiveMoney(credit) : !!credit)) {
+      issues.push(field + '请核对分配金额。跨币种须同时填写实际分配和应收抵扣金额，同币种请勿填写额外抵扣。');
       continue;
     }
     if (result.some((item) => item.planId === plan.id)) {
       issues.push(field + '的同一应收款项请合并填写分配金额。');
       continue;
     }
-    result.push({ planId: plan.id, amount: cents(amount) / 100 });
+    result.push({ planId: plan.id, amount: cents(amount) / 100, ...(credit ? {credit:cents(credit)/100} : {}) });
   }
   if (result.reduce((sum, item) => sum + cents(item.amount), 0) > cents(row.amount))
     issues.push(field + '的分配金额合计超过该笔实收金额。');
@@ -83,7 +84,7 @@ export function receiptAllocationIssues(project) {
     const total = receipts
       .flatMap((row) => row.allocations ?? [])
       .filter((item) => item.planId === plan.id)
-      .reduce((sum, item) => sum + cents(item.amount), 0);
+      .reduce((sum, item) => sum + cents(item.credit ?? item.amount), 0);
     if (total > cents(plan.amount)) issues.push('「' + plan.name + '」的累计分配超过应收金额，请调整对应到账分配。');
   }
   return issues;
@@ -111,8 +112,9 @@ export function receiptProgress(project) {
   const items = plans.map((plan) => {
     const entries = receipts
       .flatMap((row) => {
-        if (row.currency !== plan.currency || !receiptHasMoney(row)) return [];
-        const amount = (row.allocations ?? []).find((item) => item.planId === plan.id)?.amount;
+        if (!receiptHasMoney(row)) return [];
+        const split = (row.allocations ?? []).find((item) => item.planId === plan.id);
+        const amount = row.currency === plan.currency ? split?.amount : split?.credit;
         return positiveMoney(amount) && isMonth(row.month) ? [{ month: row.month, amount: cents(amount) }] : [];
       })
       .sort((a, b) => a.month.localeCompare(b.month));
@@ -220,7 +222,7 @@ export function validateDeliveryActuals(draft, project, today = nowMonth()) {
         !month &&
         (ratio == null || ratio === '') &&
         (amount == null || amount === '') &&
-        !currency &&
+        (!currency || (managed && !row.allocations?.length)) &&
         !venue
       )
         continue;
@@ -378,7 +380,7 @@ export function validateDeliveryPlan(draft) {
         !month &&
         ratio === '' &&
         (amount == null || amount === '') &&
-        !currency &&
+        (!currency || kind === 'receipts') &&
         !row.basisAmount &&
         !row.basisLabel &&
         !row.terms &&

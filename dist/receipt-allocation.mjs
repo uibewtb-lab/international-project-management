@@ -22,13 +22,16 @@ export function receiptBalances(plans, receipts) {
       const id = split.planId;
       const amount = cents(split.amount);
       const plan = plans.find(item => item.id === id);
-      if (!plan || !amount || seen.has(id) || plan.currency !== row.currency) {
+      const cross = plan && plan.currency !== row.currency;
+      const credit = cross ? cents(split.credit) : amount;
+      if (!credit || (!cross && split.credit)) invalid = true;
+      if (!plan || !amount || seen.has(id)) {
         invalid = true;
         continue;
       }
       seen.add(id);
       rest -= amount;
-      due.set(id, due.get(id) - amount);
+      due.set(id, due.get(id) - credit);
       if (rest < 0 || due.get(id) < 0) invalid = true;
     }
     free.set(row.id, rest);

@@ -64,7 +64,11 @@ export function handleDeliveryAction({ button, p, projects }) {
           row = { name: plan.name, ratio: plan.ratio, currency: plan.currency, planId: plan.id, venue: plan.venue };
           picker.value = '';
         }
-        if (kind === 'receipts') row.id = crypto.randomUUID();
+        if (kind === 'receipts') {
+          row.id = crypto.randomUUID();
+          const signing = button.form.querySelector('[name=currency]:enabled, [name=contractCurrency]:enabled');
+          row.currency ??= signing ? signing.value : projects.find(item => item.id === button.form.dataset.id)?.contract?.currency;
+        }
         target.insertAdjacentHTML('beforeend', deliveryPlanRow(kind, row, actual));
         if (actual && kind === 'receipts') section.dataset.active = row.id;
         else target.lastElementChild.querySelector('input[type=text]').focus();

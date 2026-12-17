@@ -7,6 +7,15 @@ export function estimateExceedsApproval(approval, estimate) {
   return baseline > 0 && Number.isFinite(amount) && Math.abs(amount / baseline - 1) > 0.2 + Number.EPSILON;
 }
 
+// Lock the original intake decision. Older backups only retain the last saved history marker.
+export function importedAfterEstimate(p) {
+  if (!p?.history || p.entrySource === 'filing') return false;
+  if (typeof p.history.estimateAtIntake === 'boolean') return p.history.estimateAtIntake;
+  const key = p.history.furthest;
+  if (key === 'terminate') return Boolean(p.nodes?.estimate);
+  return ['estimate','signed','effective','transfer','deliveryTeam','budget','domestic','settlement','forecast','final','close'].includes(key);
+}
+
 export function correctedFinancialIssues(previous, project) {
   const issues = [];
   const { approved, estimate, budget } = project.reviews ?? {};
@@ -19,7 +28,7 @@ export function correctedFinancialIssues(previous, project) {
       (key) => estimate?.[key] !== prior.estimate?.[key]
     )
   ) {
-    if (estimateExceedsApproval(approved, estimate))
+    if (project.level !== '小额纯贸易' && !importedAfterEstimate(project) && estimateExceedsApproval(approved, estimate))
       issues.push('概算金额较立项预计签约金额浮动超过 20%。请核对 OA 批准的立项金额和概算记录。');
   }
   if (

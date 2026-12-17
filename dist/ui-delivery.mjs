@@ -47,8 +47,9 @@ export function optionalExecutionSelect(p, key) {
     </select>`
   );
 }
-export function receiptAllocationFields(id, { planId, amount }) {
+export function receiptAllocationFields(id, { planId, amount, credit }) {
   return `<span data-split>${input('receipt-allocation-plan-' + id, 'hidden', planId)}
+    ${input('receipt-allocation-credit-' + id, 'hidden', credit)}
     ${input('receipt-allocation-amount-' + id, 'hidden', amount)}</span>`;
 }
 export function receiptPlanSettings(data) {
@@ -81,7 +82,7 @@ export function deliveryPlanRow(kind, row = {}, actual = false) {
     ${
       receipt
         ? field(
-            actual ? '实收金额（原币）' : '应收金额（原币）',
+            actual ? '实收金额' : '应收金额',
             moneyInput(name + '-amount', row.amount, row.basisLabel && !actual ? 'min="0" readonly' : 'min="0"')
           ) + field(legacy ? '币种（旧记录）' : '币种', choose(name + '-currency', currencies, row.currency))
         : ''
@@ -92,7 +93,7 @@ export function deliveryPlanRow(kind, row = {}, actual = false) {
       <details class="wide"${row.basisLabel ? ' open' : ''}><summary>按计价基数和比例计算（可选）</summary>
         <div class="form-grid section-gap">
           ${field('计价基数名称', input(name + '-basisLabel', 'text', row.basisLabel, 'maxlength="120" placeholder="如设备款"'), true)}
-          ${field('计价基数金额（原币）', moneyInput(name + '-basisAmount', row.basisAmount, 'min="0"'))}
+          ${field('计价基数金额', moneyInput(name + '-basisAmount', row.basisAmount, 'min="0"'))}
           ${field('计价比例（%）', input(name + '-ratio', 'number', row.ratio, 'step="any" max="100"'))}
         </div></details>`
         : receipt
@@ -111,6 +112,9 @@ export function deliveryPlanRow(kind, row = {}, actual = false) {
           <div data-match-table></div></div>`
         : ''
     }
+    ${receipt && !actual && !legacy ? `<div class="wide actions plan-save">
+      ${action('保存此笔计划', 'save-receipt-plan', '', 'primary')}
+      <small role="status"></small></div>` : ''}
     ${legacy ? `<div class="wide"><small>旧版比例记录 · ${escape(row.ratio)}%</small> ${action('转为按金额跟踪', 'convert-receipt')}</div>` : ''}
     ${receipt && actual ? '<div class="wide delete-payment">' + action('删除整笔到账', 'remove-delivery-plan', kind) + '</div>' : action('移除', 'remove-delivery-plan', kind)}
   </div>`;
@@ -149,10 +153,11 @@ export function deliveryPlanFields(
   return `<fieldset class="fieldset delivery-plan"${progress ? ` id="progress-batch-${kind}"` : ''} aria-label="${escape(title)}" data-delivery-plan="${kind}"${actual ? ' data-actual-batches' : ''}${hidden ? ' hidden disabled' : ''}>
     <h3>${escape(title)}</h3>
     ${receipt ? `<p>${actual ? '选择到账记录，对照应收款填写分配金额。自动分配按合同顺序匹配同币种余额，保留已有分配。' : '按合同条款逐项登记应收。固定金额可直接输入，按比例计价时填写基数和比例。计划月可后补。'}</p>` : ''}
+    ${receipt && !actual && (!p?.id || !p.nodes?.signed) ? '<small>首次登记签约时，计划随整张表保存。签约信息保存后可逐笔保存。</small>' : ''}
     ${requiresSigning ? '<p>尚未签约。可先填写实绩，并与「对外合同（签约）」一并保存。</p>' : ''}
     ${input('record-' + (actual ? 'actual-batch-' : '') + kind, 'hidden', '1')}
-    <div class="actions delivery-plan-actions">
-      ${action(addLabel, 'add-delivery-plan', kind)}
+    <div class="actions delivery-plan-actions"${receipt && !actual ? ' hidden' : ''}>
+      ${receipt && !actual ? '' : action(addLabel, 'add-delivery-plan', kind)}
       ${receipt && actual ? action('分配全部到账余额', 'allocate-all') + '<button type="button" class="button" data-action="undo-allocation" hidden>撤销上次分配</button>' : ''}
     </div>
     ${receipt && actual ? '<small data-allocation-message role="status"></small>' : ''}
@@ -171,8 +176,11 @@ export function deliveryPlanFields(
     ${receipt && actual ? '</div>' : ''}
     ${
       receipt && !actual
-        ? `<label class="check section-gap"><input type="checkbox" name="receipt-plan-confirmed"${receiptProgress(p).confirmed ? ' checked' : ''}>已核对全部合同应收款项，计划登记完整</label>
-      ${rows.length ? field('收汇计划调整原因（修改已登记应收款时填写）', input('receipt-plan-reason', 'text', '', 'maxlength="500"')) : ''}`
+        ? `<div class="actions delivery-plan-actions section-gap">${action(addLabel, 'add-delivery-plan', kind)}</div>
+      <div class="section-gap" data-plan-reason${rows.length ? '' : ' hidden'}>${field('收汇计划调整原因（修改、删除已登记款项或确认后追加时填写）', input('receipt-plan-reason', 'text', '', 'maxlength="500"'))}</div>
+      <p data-plan-total role="status"></p>
+      <label class="check section-gap"><input type="checkbox" name="receipt-plan-confirmed"${receiptProgress(p).confirmed ? ' checked' : ''}>已录全合同约定的所有应收款项</label>
+      <small>分批录入时可先不勾选。全部录完后勾选并保存整张表，所有款项分配收齐后才显示收汇完成。</small>`
         : ''
     }
     ${
@@ -241,6 +249,7 @@ export function readDeliveryPlans(data, actual = false) {
               ? {
                   allocations: data.getAll('receipt-allocation-plan-' + ids[index]).map((planId, i) => ({
                     planId,
+                    credit: ungroupMoney(data.getAll('receipt-allocation-credit-' + ids[index])[i]),
                     amount: ungroupMoney(data.getAll('receipt-allocation-amount-' + ids[index])[i])
                   }))
                 }

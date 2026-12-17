@@ -77,6 +77,7 @@ async function verify(b, url, mode) {
     async function add(section,i,amount) {
       await section.locator('[data-action=add-delivery-plan]').click();
       const row=section.locator('[data-receipt-id]').last();
+      assert.equal(await row.locator('[name$="-currency"]').inputValue(),'美元');
       await row.locator('[name$="-name"]').fill('款项'+i);
       await row.locator('[name$="-month"]').fill('2021-03');
       await row.locator('[name$="-amount"]').fill(String(amount));
@@ -88,7 +89,21 @@ async function verify(b, url, mode) {
     assert.equal((await state()).deliveryActuals.receipts.length,4);
     await act('edit');
     await f.locator('[data-unified-history-plan] summary').first().click();
-    for(let i=0;i<4;i++) await add(plan,i,25);
+    for(let i=0;i<4;i++){
+      await add(plan,i,25);
+      const button=plan.locator("[data-action=save-receipt-plan]").last();
+      await button.click();
+      assert.equal((await state()).deliveryPlan?.receipts?.length,i+1,await button.locator("..").innerText());
+      assert.equal((await state()).deliveryActuals.receipts.length,4);
+    }
+    await plan.locator("[data-action=add-delivery-plan]").scrollIntoViewIfNeeded();
+    await shot("plan-footer");
+    await p.reload();
+    await act("detail");
+    await act("edit");
+    await f.locator("[data-unified-history-plan] summary").first().click();
+    assert.equal(await plan.locator("[data-receipt-id]").count(),4);
+    await plan.locator("[name=receipt-plan-confirmed]").check();
     await save();
     await act('edit');
     await act('edit-receipts');
@@ -104,7 +119,50 @@ async function verify(b, url, mode) {
     const rows=(await state()).deliveryActuals.receipts;
     assert.equal(rows.length,5);
     assert.equal(new Set(rows.slice(0,4).map(r=>r.allocations[0].planId)).size,4);
-    console.log(mode,'4 allocations + 5th PASS');
+    await act('detail');
+    await act('edit');
+    await f.locator('[data-unified-history-plan] summary').first().click();
+    assert.ok(await plan.locator('[name=receipt-plan-confirmed]').isChecked());
+    const prior=await state();
+    await plan.locator('[name=receipts-amount]').first().fill('10');
+    await plan.locator('[name=receipt-plan-reason]').fill('测试分配保护');
+    await plan.locator('[data-action=save-receipt-plan]').first().click();
+    assert.match(await plan.locator('.plan-save small').first().innerText(), /超过应收金额/);
+    assert.deepEqual(await state(),prior);
+    await p.reload();
+    await act('detail');
+    await act('edit');
+    await act('edit-receipts');
+    await add(actual,5,36);
+    const fx=actual.locator('[data-receipt-id]').last();
+    await fx.locator('[name$="-currency"]').selectOption('人民币');
+    await fx.locator('[data-share]').first().fill('36');
+    await fx.locator('[data-credit]').first().fill('5');
+    assert.match(await fx.locator('[data-rate]').first().innerText(),/7.2/);
+    await fx.locator('[data-credit]').first().scrollIntoViewIfNeeded();
+    await shot('fx');
+    await save();
+    await p.reload();
+    const saved=await state();
+    assert.equal(saved.deliveryActuals.receipts.length,6);
+    const part=saved.deliveryActuals.receipts[5].allocations[0];
+    assert.equal(part.amount,36);
+    assert.equal(part.credit,5);
+    const {receiptProgress}=await import('../dist/delivery.mjs');
+    assert.equal(receiptProgress(saved).items[0].balance,0);
+    const [download] = await Promise.all([p.waitForEvent('download'),act('export-projects')]);
+    await p.evaluate(k => localStorage.removeItem(k),key);
+    await p.reload();
+    await act('history');
+    await act('history-xlsx');
+    await p.setInputFiles('[name=workbook]', {
+      name:'fx.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer:fs.readFileSync(await download.path())
+    });
+    await save();
+    await act('history-confirm');
+    assert.deepEqual((await state()).deliveryActuals.receipts[5].allocations[0],part);
+    console.log(mode,'4 allocations + 5th PASS; FX + XLSX PASS');
   } catch (err) {
     await shot('failure');
     console.error((await p.locator('#editor').innerText()).slice(0, 480));

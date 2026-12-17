@@ -1,3 +1,4 @@
+import { importedAfterEstimate } from './finance.mjs';
 import {
   currencies,
   nodeNames,
@@ -69,7 +70,7 @@ export function lifecycleFields(p, key, correcting = false, historyEntry = false
   const teamChoice = salesTeam?.status;
   const baseline = p.reviews?.approved?.expectedAmountUsd;
   const estimateHint =
-    key === 'estimate' && !inactiveNode(p, 'approved')
+    key === 'estimate' && !inactiveNode(p, 'approved') && !importedAfterEstimate(p)
       ? `<p>${Number.isFinite(baseline) ? '当前立项预计签约金额：' + dashboardMoney(baseline) + '。' : '当前暂无可显示的立项折合美元金额。'}概算金额可在立项金额上下 20% 内浮动。有可比金额时系统核查浮动比例。折合美元金额选填。</p>`
       : '';
   const estimateRate = p.reviews?.estimate?.profitRate;
@@ -77,7 +78,7 @@ export function lifecycleFields(p, key, correcting = false, historyEntry = false
     key === 'budget'
       ? `<p>${
           Number.isFinite(estimateRate)
-            ? '当前概算毛利率：' + escape(estimateRate) + '%。'
+            ? '当前概算' + profitRateText(estimateRate) + '。'
             : '当前项目尚无已登记的概算毛利率，待有概算数据后方可比较。'
         }预算毛利率原则上不得低于概算，低于时须说明差异原因。</p><p>请确认以下两项计划均已提交至战略运营部（《国际项目管理办法》第三十五条第（一）项）。</p>`
       : '';
@@ -216,6 +217,10 @@ export function getReviews(data, p, keys) {
       ])
   );
 }
+function profitRateText(value) {
+  return value == null || value === '' ? '' : '毛利率：' + escape(value) + '%';
+}
+
 export function reviewSummary(p, editable = false) {
   const entries = projectNodeOrder
     .filter((key) => Object.hasOwn(p.reviews ?? {}, key) && lifecycleReview(p, key))
@@ -253,12 +258,13 @@ export function reviewSummary(p, editable = false) {
     <small>${reviewFields(p, key)
       .map(([name, label]) => {
         const value = reviewFieldValue(record, name);
+        if (name === 'profitRate') return profitRateText(value);
         return value != null && value !== '' ? `${escape(label)}：${escape(value)}` : '';
       })
       .filter(Boolean)
       .join(' · ')}</small>
     ${key === 'budget' && record.profitRateReason ? `<small>毛利率差异原因：${escape(record.profitRateReason)}</small>` : ''}
-    ${p.financialAdjustments?.[key] ? ((adjustment) => `<small>${nodeNames[key]}调整 · ${escape(adjustment.month)} · ${originalAmountLabel(adjustment)} · 毛利率 ${escape(adjustment.profitRate)}%</small>`)(p.financialAdjustments[key]) : ''}
+    ${p.financialAdjustments?.[key] ? ((adjustment) => `<small>${nodeNames[key]}调整 · ${escape(adjustment.month)} · ${originalAmountLabel(adjustment)} · ${profitRateText(adjustment.profitRate)}</small>`)(p.financialAdjustments[key]) : ''}
     ${record.closureNote ? `<small>终止说明：${escape(record.closureNote)}</small>` : ''}
     ${record.reference ? `<small>材料索引：${escape(record.reference)}</small>` : ''}
     ${key === 'approved' && Number.isFinite(record.expectedAmountUsd) ? `<small>预计签约金额：${dashboardMoney(record.expectedAmount ?? record.expectedAmountUsd, record.expectedCurrency ?? '美元')}${record.expectedCurrency && record.expectedCurrency !== '美元' ? ' · 折合 ' + dashboardMoney(record.expectedAmountUsd) : ''}</small>` : ''}

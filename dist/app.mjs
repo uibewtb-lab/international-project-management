@@ -41,6 +41,7 @@ import {
   optionalExecutionStates,
   validateDeliveryPlan,
   saveDeliveryPlan,
+  receiptProgress,
   updateReceiptPlan,
   receiptAllocationIssues,
   executionPlanIssues,
@@ -888,6 +889,40 @@ function teamEditActions(p) {
     ? `<section class="fieldset"><h3>项目组操作</h3><div class="actions">${actions.join('')}</div></section>`
     : '';
 }
+function saveReceiptPlanRow(button) {
+  const form = button.form;
+  const section = button.closest('[data-delivery-plan]');
+  const row = button.closest('[data-receipt-id]');
+  const status = button.nextElementSibling;
+  const show = message => { status.textContent = message; };
+  const project = projects.find(item => item.id === form.dataset.id);
+  const data = new FormData(form);
+  const draft = readDeliveryPlans(data).receipts?.find(item => item.id === row.dataset.receiptId);
+  if (!draft) return show('请先填写应收款项。');
+  const { issues, deliveryPlan } = validateDeliveryPlan({ receipts: [draft] });
+  if (issues.length) return show(issues.join(' ').replaceAll('收汇计划第 1 行', '本笔计划'));
+  const entry = deliveryPlan.receipts[0];
+  if (!entry) return show('请填写应收款项名称、金额和币种。');
+  if (!project || !nodeRecorded(project, 'signed')) return show('本笔校验通过，尚未保存。请用右上角按钮随签约信息一起保存。');
+  const plans = [...deliveryPlanRows(project, 'receipts')];
+  const index = plans.findIndex(item => item.id === entry.id);
+  if (index < 0) plans.push(entry);
+  else plans[index] = entry;
+  const result = updateReceiptPlan(project, plans, { reason: receiptPlanSettings(data).reason });
+  if (result.issues.length) return show(result.issues.join(' '));
+  const updated = saveDeliveryPlan(result.project, { receipts: plans });
+  const errors = receiptAllocationIssues(updated);
+  if (errors.length) return show(errors.join(' '));
+  const confirmed = receiptProgress(project).confirmed;
+  if (confirmed && receiptProgress({...updated, receiptPlanConfirmation:project.receiptPlanConfirmation}).confirmed)
+    updated.receiptPlanConfirmation = project.receiptPlanConfirmation;
+  if (!commit(projects.map(item => item.id === project.id ? updated : item))) return show('保存失败，请重试。');
+  section.querySelector('[data-plan-reason]').hidden = false;
+  const reset = confirmed && !updated.receiptPlanConfirmation;
+  if (reset) form.elements['receipt-plan-confirmed'].checked = false;
+  show(reset ? '此笔已保存，计划有变，请重新核对全部款项。' : '此笔计划已保存');
+  render();
+}
 function saveSingleContract(button, p) {
   const form = button.form;
   const row = button.closest('.contract-draft');
@@ -1098,6 +1133,7 @@ document.addEventListener('click', (event) => {
     button.closest('[data-effective-row]').remove();
     return;
   }
+  if (button.dataset.action === 'save-receipt-plan') return saveReceiptPlanRow(button);
   if (button.dataset.action === 'progress-jump') {
     const target = document.getElementById(button.dataset.id);
     if (target && !target.hidden) {
@@ -1398,9 +1434,11 @@ document.addEventListener('focusout', (event) => {
   if (event.target.dataset?.money !== undefined) formatMoneyControl(event.target, true);
 });
 dialog.addEventListener('input', (event) => {
+  const message = event.target.closest(".delivery-plan-row")?.querySelector(".plan-save small");
+  if (message) message.textContent = "";
   if (['receipts-ratio', 'receipts-basisAmount', 'receipts-basisLabel'].includes(event.target.name))
     updateReceiptAmount(event.target.closest('[data-receipt-id]'));
-  if (event.target.form && event.target.closest?.('[data-delivery-plan="receipts"]')) refreshBalances(event.target.form, event.target, 'input');
+  if (event.target.form && (['currency','actual','contractCurrency','contractAmount'].includes(event.target.name) || event.target.closest?.('[data-delivery-plan="receipts"]'))) refreshBalances(event.target.form, event.target, 'input');
   if (event.target.form && event.target.closest?.('.contract-draft, .settlement-draft'))
     refreshSettlementChoices(projects.find((item) => item.id === event.target.form.dataset.id) ?? {}, event.target.form);
 });

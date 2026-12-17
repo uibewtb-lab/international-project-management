@@ -383,7 +383,7 @@ function readReceiptDetail(json) {
       terms: typeof terms === 'string' ? terms : '',
       basisLabel: typeof basisLabel === 'string' ? basisLabel : '',
       basisAmount,
-      allocations: Array.isArray(allocations) ? allocations.map(({ planId, amount }) => ({ planId, amount })) : [],
+      allocations: Array.isArray(allocations) ? allocations.map(({ planId, amount, credit }) => ({ planId, amount, ...(credit != null ? {credit} : {}) })) : [],
       managed: true
     };
   } catch {

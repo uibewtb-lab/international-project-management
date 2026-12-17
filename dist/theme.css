@@ -345,6 +345,8 @@ dialog .field > input:is([type=text],[type=number],[type=month],[type=date]){hei
 .due-line>div:first-child small {display:block;margin-top:3px}
 .due-titles {background:#f2f5fa;font-weight:650;color:#425674;border-radius:6px 6px 0 0}
 .due-line input {text-align:right;padding:7px;font-size:14px;min-height:36px}
+.due-line label,.due-line [data-rate] {display:block;margin:5px 0;font-size:12px;line-height:1.5}
+.due-line [data-rate] {color:#2657a2}
 .due-line button {font:inherit;font-size:12px;cursor:pointer;color:#2657a2;background:none;padding:4px 0 0;border:0}
 .due-line button:disabled {color:#818a96}
 .due-line.matched {background:#f5f9ff}

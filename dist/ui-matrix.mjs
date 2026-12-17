@@ -44,7 +44,8 @@ export function receiptDistribution(project, row) {
   const lines = allocations.map((item) =>
     [
       plans.find((plan) => plan.id === item.planId)?.name ?? '待核对款项',
-      originalAmountLabel({ amount: item.amount, currency: row.currency })
+      originalAmountLabel({ amount: item.amount, currency: row.currency }) +
+        (item.credit ? ' → 抵扣 ' + originalAmountLabel({ amount:item.credit, currency:plans.find(p => p.id === item.planId)?.currency }) : '')
     ].join(' · ')
   );
   const unallocated =

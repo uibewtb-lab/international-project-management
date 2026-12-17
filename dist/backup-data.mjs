@@ -107,7 +107,8 @@ const isDeliverySchedule = (data, actual) =>
                       Array.isArray(row.allocations) &&
                       row.allocations.every(
                         (split) =>
-                          object(split) && hasText(split.planId) && Number.isFinite(split.amount) && split.amount > 0
+                          object(split) && hasText(split.planId) && Number.isFinite(split.amount) && split.amount > 0 &&
+                          (split.credit == null || (Number.isFinite(split.credit) && split.credit > 0))
                       )))
                 : Number.isFinite(row.ratio) && row.ratio > 0 && row.ratio <= 100) &&
                 (row.amount == null || (Number.isFinite(row.amount) && row.amount > 0)) &&

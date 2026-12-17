@@ -359,3 +359,36 @@ test('分包竣工结算支持独立币种，未全结时结算节点保持待�
   const bad = correctSubcontract(p, 'c1', { ...p.subcontracts[0].settlement, currency: '日元' }, true, '2026-12');
   assert.ok(bad.issues.length > 0);
 });
+
+import { reviewSummary } from '../dist/ui-finance.mjs';
+test('概算、预算及调整记录在详情与编辑页统一显示毛利率', () => {
+  const adjustment = { month: '2025-09', amount: 100, currency: '美元' };
+  for (const level of ['一般项目', '重点项目', '小额纯贸易']) {
+    const project = { level, nodes: {estimate:'2025-01',budget:'2025-08'},
+      reviews: {estimate:{profitRate:15.11},budget:{profitRate:15.08}},
+      financialAdjustments: {estimate:{...adjustment,profitRate:0},budget:{...adjustment,profitRate:14.63}} };
+    for (const edit of [false,true]) {
+      const html = reviewSummary(project, edit);
+      for (const value of [15.11,15.08,0,14.63]) assert.ok(html.includes('毛利率：'+value+'%'));
+      assert.ok(!html.includes('毛利率（%）'));
+    }
+  }
+});
+
+import { receiptAllocationIssues, receiptProgress, updateReceiptPlan } from '../dist/delivery.mjs';
+test('跨币种分别检查实收与应收余额，自动分配只补同币种', () => {
+  const plans = [{id:'a', managed:true, amount:30, currency:'美元', name:'首款'}];
+  const split = {planId:'a',amount:216,credit:30};
+  const rows = [{id:'r', managed:true, month:'2025-01',currency:'人民币',amount:216,allocations:[split]}];
+  const p = updateReceiptPlan({deliveryPlan:{receipts:plans},deliveryActuals:{receipts:rows}},plans,{confirmed:true}).project;
+  assert.deepEqual(receiptAllocationIssues(p),[]);
+  assert.equal(receiptProgress(p).month,'2025-01');
+  assert.equal(receiptBalances(plans,rows).free.get('r'),0);
+  split.credit=29;
+  assert.equal(receiptProgress(p).items[0].balance,1);
+  assert.deepEqual(suggestAllocations(plans,rows),[]);
+  for (const [amount,credit] of [[216,31],[217,30],[216,0],[216,undefined]]) {
+    Object.assign(split,{amount,credit});
+    assert.ok(receiptAllocationIssues(p).length);
+  }
+});

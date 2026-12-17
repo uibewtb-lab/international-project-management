@@ -1,5 +1,5 @@
 import { isActualPeriod } from './catalog.mjs';
-import { financialLabel, estimateExceedsApproval } from './finance.mjs';
+import { importedAfterEstimate, financialLabel, estimateExceedsApproval } from './finance.mjs';
 import { lifecycleReview, validateReview, readFinancialAmount } from './lifecycle.mjs';
 import { nodeNames, chain, batchDeliveryNodes, nowMonth, isDate } from './catalog.mjs';
 import { validateDeliveryActuals } from './delivery.mjs';
@@ -118,7 +118,7 @@ export function applyProgress(project, changes, plan, contract, today = nowMonth
       }
     }
   }
-  if (keys.includes('estimate') && !inactiveNode(project, 'approved')) {
+  if (keys.includes('estimate') && !inactiveNode(project, 'approved') && !importedAfterEstimate(project)) {
     if (!Number.isFinite(reviews.approved?.expectedAmountUsd) || reviews.approved.expectedAmountUsd <= 0) {
       issues.push('请先补录立项预计签约金额及美元口径，再推进概算。');
     } else if (estimateExceedsApproval(reviews.approved, reviews.estimate)) {
