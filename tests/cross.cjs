@@ -115,6 +115,10 @@ async function verify(b, url, mode) {
         }
       }, name);
     }
+    if (furthest === 'forecast') {
+      assert.equal(await f.locator('[name=actual-settlement]').evaluate(e => e.required), false);
+      await fill('actual-settlement', '');
+    }
     if (furthest === 'final') await fill('actual-forecast','');
     if (furthest === 'close') {
       await rejectDate('actual-signed','2021-02','生效不能早于对外合同');
@@ -244,7 +248,10 @@ async function verify(b, url, mode) {
           a[k] ?? (k === 'financialAdjustments' ? {} : []),
           k,
         );
+      const todo = await p.locator('tbody tr:has(.project-matrix-link) td:nth-child(7)').first().innerText();
+      assert.doesNotMatch(todo, /竣工结算/);
       await act('detail');
+      assert.equal(await p.locator('#editor dt:text-is("下一待办") + dd').innerText(), todo);
       trace.push(step);
     };
     await edit();
@@ -262,8 +269,7 @@ async function verify(b, url, mode) {
         'shipments',
         'receipts',
         'provisional',
-        'settlement',
-        'forecast',
+        ...(route ? ['settlement', 'forecast'] : ['forecast', 'settlement']),
         'finalAcceptance',
         'final',
         'close',
@@ -298,7 +304,7 @@ async function verify(b, url, mode) {
             let row = f.locator('.settlement-draft').last();
             for (let [n, v] of Object.entries({
               accepted: '2022-01-01',
-              settlementMonth: '2022-01',
+              settlementMonth: route ? '2022-01' : '2022-03',
               settlementAmount: '10',
             }))
               await row.locator('[name=' + n + ']').fill(v);

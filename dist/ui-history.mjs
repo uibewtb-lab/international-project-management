@@ -84,6 +84,7 @@ export function syncHistoryReachedForm(form, levelChanged = false) {
       !month.disabled &&
       !row.hasAttribute?.('data-legacy-undated') &&
       key !== 'deliveryTeam' &&
+      (key !== 'settlement' || key === furthest.value) &&
       (key !== 'forecast' || key === furthest.value) &&
       (key !== 'transfer' || key === furthest.value);
   }

@@ -318,7 +318,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
         continue;
       if (key === 'transfer' && pendingTransfer) continue;
       if (key === 'forecast' && furthest !== key && !nodes[key]) continue;
-      if (key === 'settlement' && draft.subcontractManagedSettlement && !nodes[key]) continue;
+      if (key === 'settlement' && (furthest !== key || draft.subcontractManagedSettlement) && !nodes[key]) continue;
       if (
         !nodes[key] &&
         priorReached.includes(key) &&

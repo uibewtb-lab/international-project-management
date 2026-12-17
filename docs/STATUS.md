@@ -1,5 +1,6 @@
 # 当前交接
 
+- V138.13.2 候选分支 fix/parallel-settlements，基于 V138.13.1。详见 [更新说明](releases/v138.13.2.md)。
 - 主版 V138.13.1。GitHub 应用基线 8b2a644，原开发快照 19a50e3。以当前 git log 和 package.json 为准。仓库规范化不改变业务版本。
 - V138.13.1 修复最远已达节点和阶段联动，执行计划、实际收汇、交付共用显示条件。详见 [更新说明](releases/v138.13.1.md)。
 - 先执行 node tools/check-agent.mjs。完整基线参见 [测试说明](TESTING.md)，最近一次远端结果以该提交的 Actions 为准。公开仓库可直接读取，写入需单独授权。

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { nextStep, pending } from '../../dist/workflow.mjs';
 import {readFileSync} from 'node:fs';
 import {levels,currencies} from '../../dist/catalog.mjs';
 import {correctedDateIssues,rollbackProgress} from '../../dist/corrections.mjs';
@@ -135,4 +136,22 @@ for(const level of levels)for(const currency of currencies){
   }
 }
 assert.deepEqual(count,{contracts:216,delivery:126,finance:36,order:1080});
+
+// 分包结算可从推进页办理，但不占用项目主待办。
+for (const level of levels) {
+  const nodes = Object.fromEntries(['filed','approved','salesTeam','estimate','signed','effective',
+    'transfer','deliveryTeam','budget','shipment','acceptance'].map(k => [k,'2022-01']));
+  const rows = sample.subcontracts.map(({settlement, ...c}) => c);
+  for (const subcontracts of [[], rows, [sample.subcontracts[0],rows[1]], sample.subcontracts,
+    rows.map(c => ({...c,settlementExemption:'制度免办'}))]) {
+    const p = {level, nodes, subcontracts, plan:{}};
+    assert.equal(nextStep(p),'预决算');
+    if (subcontracts === rows) assert.ok(pending(p).includes('settlement'));
+    const after = {...p,nodes:{...nodes,forecast:'2022-02'}};
+    assert.equal(nextStep(after),'最终验收');
+    assert.equal(nextStep({...after,workState:'finished'}),'最终验收');
+    assert.equal(nextStep({...after,nodes:{...after.nodes,finalAcceptance:'2022-03',final:'2022-04'}}),'履约关闭');
+    assert.equal(nextStep({...after,nodes:{...after.nodes,close:'2022-05'}}),'—');
+  }
+}
 console.log('Lifecycle relations',count);

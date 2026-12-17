@@ -35,3 +35,5 @@ WORKERS=2 npm test
 
 docs/candidate.sha256 是发布快照。通过验收后仅针对有意改动更新清单，先审查差异，不要用重生成清单掩盖失败。
 tests/cross.cjs 对首次编辑的合成样本额外检查跨节点往返、表单值保留与未保存状态隔离。
+
+V138.13.2 起，tests/cross.cjs 每次编辑后对照台账和详情待办，手工路径先预决算后分包结算，导入路径保留相反顺序。tests/lifecycle/relations.mjs 对照无合同、未结、部分结算、全部结算和免办。

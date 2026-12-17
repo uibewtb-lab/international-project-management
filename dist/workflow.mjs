@@ -150,6 +150,7 @@ export function nextStep(p) {
   const steps = pending(p).filter(
     (key) =>
       key !== 'training' &&
+      key !== 'settlement' &&
       !historicalExecutionGap(p, key) &&
       key !== 'terminate' &&
       !(key === 'transfer' && historicalTransferPending(p)) &&
@@ -161,10 +162,8 @@ export function nextStep(p) {
     if (!optionalExecutionState(p, next)) return '确认是否需要工厂验收';
     if (!isMonth(p.plan[next])) return '安排工厂验收计划';
   }
-  if (next && projectNodeOrder.indexOf(next) < projectNodeOrder.indexOf('settlement')) return nodeNames[next];
+  if (next && projectNodeOrder.indexOf(next) < projectNodeOrder.indexOf('forecast')) return nodeNames[next];
   if (stage === '执行中' && workFinished(p)) {
-    const { settled, total } = settlementProgress(p);
-    if (settled < total) return '分包合同竣工结算';
     if (next === 'finalAcceptance') return nodeNames[next];
     if (steps.includes('final')) return '财务决算';
     if (steps.includes('close')) return '履约关闭';
