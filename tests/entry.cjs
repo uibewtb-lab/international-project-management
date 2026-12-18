@@ -39,6 +39,38 @@ const {pathToFileURL}=require('node:url');
    await card.scrollIntoViewIfNeeded();
    await page.screenshot({path:'build/fields-'+width+'.png'});
    assert.ok(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const actual=form.locator('[data-history-delivery]');
+   const plans=form.locator('[data-unified-history-plan]');
+   for (const panel of [actual,plans]) {
+    if (!await panel.evaluate(e=>e.open)) await panel.locator(':scope > summary').click();
+    if(panel===actual) {
+     await control('optional-training').selectOption('applicable');
+     await control('plan-factory-applicability').selectOption('applicable');
+    }
+    for(const kind of ['training','factory','shipments','provisional','finalAcceptance']){
+     const group=panel.locator('[data-delivery-plan="'+kind+'"]:visible');
+     const add=group.locator('[data-action=add-delivery-plan]');
+     const rows=group.locator('.delivery-plan-row');
+     const count=kind==='training'?6:2;
+     for(let i=1;i<=count;i++){
+      await add.click();
+      await rows.last().locator('input[name$="-name"]').fill('批次样例 '+i);
+      assert.ok(await add.evaluate(el=>{
+       const last=el.closest('.delivery-plan').querySelector('[data-delivery-rows]').lastElementChild;
+       const box=el.getBoundingClientRect();
+       return last.getBoundingClientRect().bottom<=box.top && box.bottom<=el.closest('dialog').getBoundingClientRect().bottom+1;
+      }),width+' '+kind);
+     }
+     await rows.first().locator('[data-action=remove-delivery-plan]').click();
+     assert.equal(await rows.count(),count-1);
+     assert.equal(await rows.first().locator('input[name$="-name"]').inputValue(),'批次样例 2');
+     assert.ok(await group.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+     if(kind==='training'){
+      await add.click();
+      await page.screenshot({path:'build/batch-'+(panel===actual?'actual':'plan')+'-'+width+'.png'});
+     }
+    }
+   }
   }
   assert.deepEqual(errors,[]);
   console.log('Entry cards and currency switching PASS');

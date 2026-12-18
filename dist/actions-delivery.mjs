@@ -71,7 +71,20 @@ export function handleDeliveryAction({ button, p, projects }) {
         }
         target.insertAdjacentHTML('beforeend', deliveryPlanRow(kind, row, actual));
         if (actual && kind === 'receipts') section.dataset.active = row.id;
-        else target.lastElementChild.querySelector('input[type=text]').focus();
+        else {
+          const entry = target.lastElementChild;
+          const first = entry.querySelector('input[type=text]');
+          first.focus({ preventScroll: true });
+          // Keep the new batch and the next add action together when they fit.
+          const footer = section.querySelector('.delivery-plan-actions');
+          const dialog = section.closest('dialog');
+          const head = dialog?.querySelector('.dialog-head');
+          const room = (dialog?.clientHeight ?? window.innerHeight) - (head?.offsetHeight ?? 0) - 36;
+          const height = footer.getBoundingClientRect().bottom - entry.getBoundingClientRect().top;
+          if (height <= room) footer.scrollIntoView({ block: 'nearest' });
+          if (height > room || first.getBoundingClientRect().top < (head?.getBoundingClientRect().bottom ?? 0))
+            first.scrollIntoView({ block: 'center' });
+        }
       } else {
         const row = button.closest('.delivery-plan-row');
         if (actual && kind === 'receipts') {

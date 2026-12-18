@@ -145,22 +145,16 @@ export function deliveryPlanFields(
     ? actual
       ? '添加一笔实收'
       : '添加一笔收汇'
-    : kind === 'shipments'
-      ? '添加一批发货'
-      : kind === 'training'
-        ? '添加一批培训'
-        : '添加一批';
+    : '添加一批' + (kind === 'provisional' ? '临时/功能验收' : nodeNames[key]);
   return `<fieldset class="fieldset delivery-plan"${progress ? ` id="progress-batch-${kind}"` : ''} aria-label="${escape(title)}" data-delivery-plan="${kind}"${actual ? ' data-actual-batches' : ''}${hidden ? ' hidden disabled' : ''}>
     <h3>${escape(title)}</h3>
     ${receipt ? `<p>${actual ? '选择到账记录，对照应收款填写分配金额。自动分配按合同顺序匹配同币种余额，保留已有分配。' : '按合同条款逐项登记应收。固定金额可直接输入，按比例计价时填写基数和比例。计划月可后补。'}</p>` : ''}
     ${receipt && !actual && (!p?.id || !p.nodes?.signed) ? '<small>首次登记签约时，计划随整张表保存。签约信息保存后可逐笔保存。</small>' : ''}
     ${requiresSigning ? '<p>尚未签约。可先填写实绩，并与「对外合同（签约）」一并保存。</p>' : ''}
     ${input('record-' + (actual ? 'actual-batch-' : '') + kind, 'hidden', '1')}
-    <div class="actions delivery-plan-actions"${receipt && !actual ? ' hidden' : ''}>
-      ${receipt && !actual ? '' : action(addLabel, 'add-delivery-plan', kind)}
-      ${receipt && actual ? action('分配全部到账余额', 'allocate-all') + '<button type="button" class="button" data-action="undo-allocation" hidden>撤销上次分配</button>' : ''}
-    </div>
-    ${receipt && actual ? '<small data-allocation-message role="status"></small>' : ''}
+    ${receipt && actual ? '<div class="receipt-work"><nav data-dues aria-label="切换到账记录"></nav>' : ''}
+    <div data-delivery-rows>${rows.map((row) => deliveryPlanRow(kind, row, actual)).join('')}</div>
+    ${receipt && actual ? '</div>' : ''}
     ${
       planned.length && !receipt
         ? `<div class="delivery-plan-lookup">
@@ -171,13 +165,14 @@ export function deliveryPlanFields(
     </div>`
         : ''
     }
-    ${receipt && actual ? '<div class="receipt-work"><nav data-dues aria-label="切换到账记录"></nav>' : ''}
-    <div data-delivery-rows>${rows.map((row) => deliveryPlanRow(kind, row, actual)).join('')}</div>
-    ${receipt && actual ? '</div>' : ''}
+    <div class="actions delivery-plan-actions section-gap">
+      ${action(addLabel, 'add-delivery-plan', kind)}
+      ${receipt && actual ? action('分配全部到账余额', 'allocate-all') + '<button type="button" class="button" data-action="undo-allocation" hidden>撤销上次分配</button>' : ''}
+    </div>
+    ${receipt && actual ? '<small data-allocation-message role="status"></small>' : ''}
     ${
       receipt && !actual
-        ? `<div class="actions delivery-plan-actions section-gap">${action(addLabel, 'add-delivery-plan', kind)}</div>
-      <div class="section-gap" data-plan-reason${rows.length ? '' : ' hidden'}>${field('收汇计划调整原因（修改、删除已登记款项或确认后追加时填写）', input('receipt-plan-reason', 'text', '', 'maxlength="500"'))}</div>
+        ? `<div class="section-gap" data-plan-reason${rows.length ? '' : ' hidden'}>${field('收汇计划调整原因（修改、删除已登记款项或确认后追加时填写）', input('receipt-plan-reason', 'text', '', 'maxlength="500"'))}</div>
       <p data-plan-total role="status"></p>
       <label class="check section-gap"><input type="checkbox" name="receipt-plan-confirmed"${receiptProgress(p).confirmed ? ' checked' : ''}>已录全合同约定的所有应收款项</label>
       <small>分批录入时可先不勾选。全部录完后勾选并保存整张表，所有款项分配收齐后才显示收汇完成。</small>`

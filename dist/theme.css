@@ -224,15 +224,21 @@ dialog .field > input:is([type=text],[type=number],[type=month],[type=date]){hei
   margin-top:10px;
 }
 .delivery-plan-row .button {grid-area:1 / 2;justify-self:end}
-.delivery-plan-row.batch .field:last-of-type {grid-column:1/-1}
-[data-delivery-plan="receipts"]:not([data-actual-batches]) > [data-delivery-rows] {
-  counter-reset: receipt-plan;
+[data-delivery-plan="training"] .delivery-plan-row.batch > .field:last-of-type {grid-column:1/-1}
+.delivery-plan-row.batch {min-width:0;scroll-margin-bottom:14px}
+.delivery-plan-row.batch > .field {min-width:0}
+.delivery-plan-row.batch::before {content:"第 " counter(delivery-entry) " 批"}
+.delivery-plan-actions {scroll-margin-bottom:18px}
+.delivery-plan-lookup {min-width:0}
+.delivery-plan-lookup select {min-width:0;max-width:100%}
+.delivery-plan > [data-delivery-rows]:not(:empty) {
+  counter-reset: delivery-entry;
   display: grid;
   gap: 14px;
   margin-top: 12px;
 }
-[data-delivery-plan="receipts"]:not([data-actual-batches]) .delivery-plan-row.receipts {
-  counter-increment: receipt-plan;
+.delivery-plan > [data-delivery-rows] > .delivery-plan-row {
+  counter-increment: delivery-entry;
   background: var(--white, #fff);
   border: 1px solid #c9d7ea;
   border-left: 4px solid #2657a2;
@@ -242,12 +248,14 @@ dialog .field > input:is([type=text],[type=number],[type=month],[type=date]){hei
   gap: 10px 12px;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
 }
-[data-delivery-plan="receipts"]:not([data-actual-batches]) .delivery-plan-row.receipts:focus-within {
+.delivery-plan > [data-delivery-rows] > .delivery-plan-row:focus-within {
   border-color: #6b96d1;
   box-shadow: 0 2px 8px rgba(38, 87, 162, 0.12);
 }
 [data-delivery-plan="receipts"]:not([data-actual-batches]) .delivery-plan-row.receipts::before {
-  content: "第 " counter(receipt-plan) " 笔收汇计划";
+  content: "第 " counter(delivery-entry) " 笔收汇计划";
+}
+.delivery-plan > [data-delivery-rows] > .delivery-plan-row::before {
   grid-area: 1 / 1;
   justify-self: start;
   align-self: center;
@@ -260,7 +268,7 @@ dialog .field > input:is([type=text],[type=number],[type=month],[type=date]){hei
   font-weight: 700;
   line-height: 1.3;
 }
-[data-delivery-plan="receipts"]:not([data-actual-batches]) .delivery-plan-row.receipts > .button {
+.delivery-plan > [data-delivery-rows] > .delivery-plan-row > .button {
   grid-area: 1 / 2;
   justify-self: end;
   align-self: center;
@@ -288,12 +296,12 @@ dialog .field > input:is([type=text],[type=number],[type=month],[type=date]){hei
   margin-top: 10px;
 }
 @media(max-width:650px) {
-  [data-delivery-plan="receipts"]:not([data-actual-batches]) .delivery-plan-row.receipts {
+  .delivery-plan > [data-delivery-rows] > .delivery-plan-row {
     grid-template-columns: minmax(0, 1fr) auto;
     padding: 12px;
   }
-  [data-delivery-plan="receipts"]:not([data-actual-batches]) .delivery-plan-row.receipts > .field,
-  [data-delivery-plan="receipts"]:not([data-actual-batches]) .delivery-plan-row.receipts > .wide {
+  .delivery-plan > [data-delivery-rows] > .delivery-plan-row > .field,
+  .delivery-plan > [data-delivery-rows] > .delivery-plan-row > .wide {
     grid-column: 1 / -1;
   }
 }
