@@ -23,7 +23,7 @@ import {
   priorityPlanNodes,
   historicalTransferPending
 } from './workflow.mjs';
-import { reportedIssue } from './follow-up.mjs';
+import { projectFollowUp } from './follow-up.mjs';
 
 function compareProgressMonth(plan, actual, current, { archived, actualUnknown, waitingForSignature }) {
   if (actualUnknown || (actual && !isMonth(actual))) return { kind: 'unknown', label: '实际月份待核实' };
@@ -159,7 +159,7 @@ export function listAlerts(projects, today = asDate()) {
         id: p.id,
         type: '节点待补录',
         topic: nodeNames.transfer,
-        detail: '历史项目尚未登记 OA 营销关闭（转执行），请核实后补录。',
+        detail: '项目尚未登记 OA 营销关闭（转执行），请核实后补录。',
         latest: p.nodes.budget ?? p.history.addedMonth ?? current,
         active: true
       });
@@ -229,16 +229,15 @@ export function listAlerts(projects, today = asDate()) {
         active: kind !== 'late'
       });
     }
-    const notes = p.progressNotes;
-    const issue = reportedIssue(notes);
-    if (notes && (issue || notes.blocker || ['中', '高'].includes(notes.risk))) {
-      const detail = [['中', '高'].includes(notes.risk) ? notes.risk + '风险' : '', notes.blocker, issue]
+    const notes = projectFollowUp(p);
+    if (notes.blocker || ['中', '高'].includes(notes.risk)) {
+      const detail = [['中', '高'].includes(notes.risk) ? notes.risk + '风险' : '', notes.blocker]
         .filter(Boolean)
         .join(' · ');
       alerts.push({
         id: p.id,
-        type: '特殊事项',
-        topic: '项目跟进',
+        type: '项目风险',
+        topic: '当前卡点/风险',
         detail,
         latest: notes.updatedMonth,
         active: true

@@ -179,7 +179,7 @@ for (const level of M.levels) {
     );
     assert.deepEqual(edit.errors, [], level + key + JSON.stringify(edit.errors));
     assert.equal(edit.project.manager, manager);
-    assert.equal(edit.project.entrySource, 'filing');
+    assert.equal(edit.project.intakeNode, 'filed');
     assert.deepEqual(edit.project.nodes, p.nodes);
     checkEditors(p);
     checkEditors(edit.project);

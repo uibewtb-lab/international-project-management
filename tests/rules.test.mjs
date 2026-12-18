@@ -392,3 +392,17 @@ test('跨币种分别检查实收与应收余额，自动分配只补同币种',
     assert.ok(receiptAllocationIssues(p).length);
   }
 });
+
+test('备注仅按卡点或中高风险告警，不显示协调事项', () => {
+  for (const risk of ['低','中','高']) for (const blocker of ['  ','待验收']) {
+    for (const issue of ['', '协调事项样例']) {
+      const alerts = listAlerts([{...project,progressNotes:{risk,blocker,issue,coordinate:'内部协调'}}])
+        .filter(a => a.type === '项目风险' || a.type === '特殊事项');
+      assert.equal(alerts.length, Number(risk !== '低' || Boolean(blocker.trim())));
+      assert.doesNotMatch(JSON.stringify(alerts), /协调/);
+    }
+  }
+  const old = {...project,history:{furthest:'signed',blocker:'需跟进',note:'内部协调'}};
+  assert.ok(listAlerts([old]).some(a=>a.detail==='需跟进'));
+  assert.ok(!listAlerts([{...old,progressNotes:{mergedLegacyNotes:true}}]).some(a=>a.detail==='需跟进'));
+});

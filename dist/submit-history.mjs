@@ -118,7 +118,7 @@ export function submitHistory({
     location.hash = 'projects';
     refreshProject(p.id);
     notify(
-      (stored ? '项目信息已保存。' : '历史项目已录入。') +
+      (stored ? '项目信息已保存。' : '项目已录入。') +
         (historicalTransferPending(p) ? ' 营销关闭（转执行）待补录。' : '')
     );
   }

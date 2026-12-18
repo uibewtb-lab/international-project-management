@@ -33,7 +33,7 @@ const decoder = new TextDecoder(),
 const tags = (element, name) => Array.from(element.getElementsByTagNameNS('*', name));
 const attr = (element, name) => element?.getAttribute(name) ?? '';
 const clean = (value) => String(value ?? '').trim();
-const norm = (value) => clean(value).normalize('NFKC').replace(/\s+/g, '').replace(/\*$/, '');
+const norm = (value) => clean(value).normalize('NFKC').replaceAll('(原币)', '').replace(/\s+/g, '').replace(/\*$/, '');
 async function openWorkbook(file) {
   if (!file.name.toLowerCase().endsWith('.xlsx')) throw Error('请选择 .xlsx 文件。');
   if (file.size > MAX_FILE) throw Error('文件超过 12 MB，请分批导入。');
@@ -182,23 +182,23 @@ function excelDate(value, day, mac) {
   return !day && isDate(value) ? value.slice(0, 7) : value;
 }
 const financialFields = {
-  estimateAmount: ['概算对外签约金额（原币）'],
+  estimateAmount: ['概算对外签约金额'],
   estimateCurrency: ['概算币种'],
   estimateRate: ['概算毛利率（%）'],
   budgetRate: ['预算毛利率（%）']
 };
 export const supplementalHistoryColumns = {
   estimateUsd: '概算折合美元金额',
-  budgetAmount: '预算金额（原币）',
+  budgetAmount: '预算金额',
   budgetCurrency: '预算币种',
   budgetUsd: '预算折合美元金额',
-  approvalAmount: '立项预计签约金额（原币）',
+  approvalAmount: '立项预计签约金额',
   approvalCurrency: '立项预计签约币种',
   approvalUsd: '立项预计签约折合美元金额',
   effectivePlanMonth: '计划生效年月',
-  effectivePlanAmount: '计划生效金额（原币）',
+  effectivePlanAmount: '计划生效金额',
   effectivePlanCurrency: '计划生效币种',
-  effectiveActualAmount: '实际生效金额（原币）',
+  effectiveActualAmount: '实际生效金额',
   effectiveActualCurrency: '实际生效币种',
   milestonePlans: '其他节点计划'
 };
@@ -223,7 +223,7 @@ const rosterColumns = Object.fromEntries(
 );
 const adjustmentColumns = Object.fromEntries(
   ['estimate', 'budget'].flatMap((key) =>
-    Object.entries({ month: 'OA年月', amount: '金额（原币）', currency: '币种', profitRate: '毛利率（%）' }).map(
+    Object.entries({ month: 'OA年月', amount: '金额', currency: '币种', profitRate: '毛利率（%）' }).map(
       ([field, label]) => [key + 'Adjustment-' + field, [nodeNames[key] + '调整' + label]]
     )
   )
@@ -243,7 +243,7 @@ const fields = {
   owner: ['业主/客户', '业主'],
   businessCategory: ['项目主业类别', '项目主页类别'],
   level: ['项目级别'],
-  kind: ['补录时项目阶段', '历史分类'],
+  kind: ['录入时项目阶段', '补录时项目阶段', '历史分类'],
   executionKnown: ['执行实况'],
   furthest: ['当前最远已达节点'],
   oaReference: ['OA备案编号', '备案编号'],
@@ -287,11 +287,11 @@ async function historicalSheet(file) {
     xml('xl/_rels/workbook.xml.rels'),
     xml('xl/sharedStrings.xml', true)
   ]);
-  const sheet = tags(workbook, 'sheet').find((node) => attr(node, 'name') === '历史项目导入');
+  const sheet = tags(workbook, 'sheet').find((node) => ['项目导入', '历史项目导入'].includes(attr(node, 'name')));
   const id = sheet && Array.from(sheet.attributes).find((a) => a.localName === 'id' && a.prefix)?.value;
   const relation = id && tags(relations, 'Relationship').find((node) => attr(node, 'Id') === id);
   if (!relation || attr(relation, 'TargetMode') === 'External')
-    throw Error('找不到「历史项目导入」工作表，请使用页面模板。');
+    throw Error('找不到「项目导入」工作表，请使用页面模板。');
   const path = new URL(attr(relation, 'Target'), 'https://template.invalid/xl/workbook.xml');
   if (path.origin !== 'https://template.invalid' || !path.pathname.startsWith('/xl/worksheets/'))
     throw Error('工作表路径无法识别。');
@@ -853,7 +853,7 @@ function populatedRow(source, row, values) {
 }
 
 export async function writeHistoricalWorkbook(template, projects) {
-  if (projects.length > MAX_ROWS) throw Error('历史导入模板每份最多支持 3,000 个项目。');
+  if (projects.length > MAX_ROWS) throw Error('批量导入模板每份最多支持 3,000 个项目。');
   const { archive, path, rows, header, cells, fixed, nodeCols } = await historicalSheet(template);
   const original = await archive.readText(path);
   const first = Number(attr(header, 'r')) + 1;
@@ -923,7 +923,7 @@ export async function writeHistoricalWorkbook(template, projects) {
   }
   xml = xml.replace(/(<autoFilter ref="[^"]*?:[A-Z]+)\d+/, (_, prefix) => prefix + Math.max(lastUsed, first - 1));
   const data = encoder.encode(xml);
-  if (data.length > MAX_PART) throw Error('导出的 Excel 内容超过历史导入支持的大小。');
+  if (data.length > MAX_PART) throw Error('导出的 Excel 内容超过批量导入支持的大小。');
   return archive.replace(path, data);
 }
 

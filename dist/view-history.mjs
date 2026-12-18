@@ -12,7 +12,7 @@ import {
   teamSkipped,
   historyCovered
 } from './model.mjs';
-import { escape, input, moneyInput, field, textArea, nodeOptions, choose } from './ui-fields.mjs';
+import { escape, input, moneyInput, field, conversionField, textArea, nodeOptions, choose } from './ui-fields.mjs';
 import {
   adjustmentFields,
   lifecycleFields,
@@ -77,7 +77,7 @@ export function renderHistoryManual({
         : key === 'execution'
           ? p?.reviews?.transfer?.executionMembers
           : p?.teams?.[key]?.members) ?? [];
-    const title = label + '（选填）';
+    const title = label;
     return `<fieldset class="fieldset" data-history-roster="${key}" aria-label="${escape(title)}"${rosterKeys.includes(key) ? '' : ' hidden disabled'}>
       ${rosterHeading(title, key, p)}${rosterFields(members, key)}
     </fieldset>`;
@@ -100,7 +100,7 @@ export function renderHistoryManual({
             !wasReached || Number.isFinite(record?.contractAmount),
             !wasReached || Number.isFinite(record?.profitRate)
           )}
-          ${key === 'budget' ? field('毛利率差异原因（选填）', textArea('review-budget-profitRateReason', record?.profitRateReason), true) : ''}
+          ${key === 'budget' ? field('毛利率差异原因', textArea('review-budget-profitRateReason', record?.profitRateReason), true) : ''}
         </div>
         ${adjustmentFields(p, key, true)}
       </fieldset>`;
@@ -114,7 +114,7 @@ export function renderHistoryManual({
   const historyNodeDate = (key) => {
     const team = teamKeys.includes(key);
     return `<div data-history-node="${key}"${p && reached.includes(key) && !nodes[key] ? ' data-legacy-undated' : ''}${team ? ' class="history-team-node"' : ''}>
-            <div data-history-date>${field(nodeNames[key] + '完成年月' + (key === 'forecast' ? '（最远节点为预决算时必填）' : key === 'deliveryTeam' ? '（选填）' : ''), input('actual-' + key, 'text', nodes[key], years + ' pattern="[0-9]{4}(-(0[1-9]|1[0-2]))?"'))}</div>
+            <div data-history-date>${field(nodeNames[key] + '完成年月' + (key === 'forecast' ? '（最远节点为预决算时必填）' : ''), input('actual-' + key, 'text', nodes[key], years + ' pattern="[0-9]{4}(-(0[1-9]|1[0-2]))?"'))}</div>
             ${
               team
                 ? `<div data-history-reason>${field('不成立原因（必填）', input('reason-' + key, 'text', p?.teams?.[key]?.reason, 'maxlength="500"'))}</div>
@@ -133,9 +133,9 @@ export function renderHistoryManual({
   ) => `<section class="fieldset" data-history-signing${signed ? '' : ' hidden'}><h3>对外合同信息</h3><p>填写金额时必须选择币种。</p>
         <fieldset class="form-grid history-stage"${signed ? '' : ' disabled'}>
           ${date}
-          ${field('实际签约金额（原币）', moneyInput('actual', p?.contract?.amount, 'min="0" step="any"'))}
+          ${field('实际签约金额', moneyInput('actual', p?.contract?.amount, 'min="0" step="any"'))}
           ${field('签约币种', currency('currency', p?.contract?.currency))}
-          ${field('约合美元金额（非美元合同必填）', moneyInput('usd', p?.contract?.usd, 'min="0" step="any"' + (p?.contract?.currency && p.contract.currency !== '美元' && Number.isFinite(p.contract.usd) ? ' required' : '')))}
+          ${conversionField('usd', p?.contract?.currency, p?.contract?.usd, Number.isFinite(p?.contract?.usd))}
         </fieldset>
       </section>`;
   const effectiveSection = (
@@ -167,7 +167,7 @@ export function renderHistoryManual({
     </section>`;
   };
   showEditor(
-    p ? '编辑项目信息' : '逐条录入历史项目',
+    p ? '编辑项目信息' : '逐条录入项目',
     p ? p.name : '已达节点按实际完成年月登记。签约金额可后续补录。',
     `
     <form id="history-manual" data-id="${escape(p?.id)}">
@@ -179,10 +179,10 @@ export function renderHistoryManual({
         ${field('项目级别', choose('level', levels, p?.level, true))}
         ${field('项目主业类别', choose('businessCategory', businessCategories, p?.businessCategory))}
         ${field(
-          (p ? '当前项目阶段' : '补录时项目阶段') + '（随最远已达节点更新）',
+          (p ? '当前项目阶段' : '录入时项目阶段') + '（随最远已达节点更新）',
           `<input type="hidden" name="kind" value="${kind}"><input data-stage-label readonly value="${escape(label)}">`
         )}
-        <fieldset class="history-stage" data-history-execution${showExecution ? '' : ' hidden disabled'}>${field('实际是否已开始执行（选填）', choose('executionKnown', ['是', '否', '履约工作已完成'], p?.workState === 'finished' ? '履约工作已完成' : p?.workState === 'running' ? '是' : ''))}</fieldset>
+        <fieldset class="history-stage" data-history-execution${showExecution ? '' : ' hidden disabled'}>${field('实际是否已开始执行', choose('executionKnown', ['是', '否', '履约工作已完成'], p?.workState === 'finished' ? '履约工作已完成' : p?.workState === 'running' ? '是' : ''))}</fieldset>
         ${field('OA 备案编号', input('oaReference', 'text', p?.oaReference, 'maxlength="100"'))}
         ${field('业主／客户', input('owner', 'text', p?.owner, 'maxlength="120"'))}
         ${field('项目负责人', input('manager', 'text', p?.manager, 'maxlength="60"'))}
@@ -224,7 +224,7 @@ export function renderHistoryManual({
     </form>`,
     p ? () => details(p) : historyPicker,
     'history-manual',
-    p ? '保存修改' : '保存历史项目'
+    p ? '保存修改' : '保存项目'
   );
   const form = dialog.querySelector('#history-manual');
   syncHistoryReachedForm(form);

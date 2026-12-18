@@ -53,7 +53,7 @@ export function renderOverview({
     ${[
       ['在册项目', projects.length, '含备案未签约及已关闭项目'],
       ['执行中', executing, '含履约工作已完成但尚未关闭的项目'],
-      ['活动告警', alerts.length, '进度与特殊事项']
+      ['活动告警', alerts.length, '进度与项目风险']
     ]
       .map(
         ([label, value, detail]) =>
@@ -63,7 +63,7 @@ export function renderOverview({
     </section>
     <section class="panel section-gap amount-panel" aria-label="合同金额">
       <div><h2>已签约合同总额（约合美元）</h2><strong>${dashboardMoney(signedUSD)}</strong><small>${pendingUSD ? '有 ' + pendingUSD + ' 个已签约项目待补美元金额' : '美元合同计原币，其他币种计已填折算金额'}</small></div>
-      <div><h2>实际签约额（原币）</h2><div class="currency-totals">${currencies.map((currency) => `<div><small>${currency}</small><strong>${dashboardMoney(totals[currency], currency)}</strong></div>`).join('')}</div></div>
+      <div><h2>实际签约额</h2><div class="currency-totals">${currencies.map((currency) => `<div><small>${currency}</small><strong>${dashboardMoney(totals[currency], currency)}</strong></div>`).join('')}</div></div>
     </section>
     ${annualOperatingData(projects)}
     ${vendorPanel(projects, vendorFilters)}

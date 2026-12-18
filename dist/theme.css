@@ -469,3 +469,4 @@ dialog .field > input:is([type=text],[type=number],[type=month],[type=date]){hei
 .vendor-panel {padding:12px}
 }
 input[name="actual-settlement"][readonly] {background:#f4f7fb;color:#123769;font-weight:600;cursor:default}
+#editor [data-conversion][hidden] { display: none; }

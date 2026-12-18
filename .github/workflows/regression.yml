@@ -38,7 +38,7 @@ jobs:
 
   release:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/trial/20261218-updates')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -61,14 +61,20 @@ jobs:
         run: |
           set -euo pipefail
           tag="v$(node -p "require('./package.json').version")"
-          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          publish=(--latest)
+          if [[ "$GITHUB_REF" == refs/heads/trial/20261218-updates ]]; then
+            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]]
+            publish=(--prerelease --latest=false)
+          else
+            [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          fi
           notes="docs/releases/$tag.md"
           if git rev-parse --verify --quiet "refs/tags/$tag"; then
             gh release view "$tag" --json isDraft,url --jq 'select(.isDraft == false) | .url' | grep '^https://'
             exit 0
           fi
           test -s "$notes"
-          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+          test "$(git rev-parse "origin/$GITHUB_REF_NAME")" = "$GITHUB_SHA"
           python3 tools/build.py
           prefix="International-Project-Management-$tag"
           git archive --format=zip --prefix="$prefix/" -o "build/$prefix-Source.zip" HEAD
@@ -77,4 +83,4 @@ jobs:
           sha256sum "${files[@]}"
           gh release create "$tag" --draft --target "$GITHUB_SHA" --title "国际项目动态管理 $tag" --notes-file "$notes" "${files[@]}"
           test "$(gh release view "$tag" --json assets --jq '.assets | length')" = 5
-          gh release edit "$tag" --draft=false --latest
+          gh release edit "$tag" --draft=false "${publish[@]}"

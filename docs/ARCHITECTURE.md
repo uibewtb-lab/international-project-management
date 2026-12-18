@@ -23,3 +23,7 @@
 ## 边界
 
 仓库根目录 index.html 仅用于 GitHub 快照入口，开发服务直接指向 dist。离线 HTML 来自 tools/build.py，模块依赖受打包器限制，见 README。tests/fixtures/v138.9.html 仅作迁移输入，不可当作当前源码。没有服务端账户、权限或数据库。本工程不依赖任何聊天记录或专用 AI 服务运行。
+
+## 试用分支 V138.14.0-beta.1
+
+intakeNode 保存首次录入节点，编辑不变。旧数据缺失时由 firstRecordedNode 读取兼容字段。history 用于保留已有节点和计划信息。原有 Excel 列名继续接受。 详见[试用说明](releases/v138.14.0-beta.1.md)。

@@ -7,11 +7,16 @@ export function estimateExceedsApproval(approval, estimate) {
   return baseline > 0 && Number.isFinite(amount) && Math.abs(amount / baseline - 1) > 0.2 + Number.EPSILON;
 }
 
+// Older backups predate intakeNode. Consult the legacy source marker only during fallback.
+export function firstRecordedNode(project) {
+  return project.intakeNode ?? (project.entrySource === 'filing' ? 'filed' : project.history?.furthest ?? 'filed');
+}
+
 // Lock the original intake decision. Older backups only retain the last saved history marker.
 export function importedAfterEstimate(p) {
-  if (!p?.history || p.entrySource === 'filing') return false;
+  if (!p?.history || firstRecordedNode(p) === 'filed') return false;
   if (typeof p.history.estimateAtIntake === 'boolean') return p.history.estimateAtIntake;
-  const key = p.history.furthest;
+  const key = firstRecordedNode(p);
   if (key === 'terminate') return Boolean(p.nodes?.estimate);
   return ['estimate','signed','effective','transfer','deliveryTeam','budget','domestic','settlement','forecast','final','close'].includes(key);
 }

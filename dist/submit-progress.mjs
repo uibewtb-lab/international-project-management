@@ -7,7 +7,7 @@ import {
   teamKeys,
   applyProgress,
   pending,
-  isHistoricalEntry,
+  startedAfterFiling,
   validateDeliveryActuals
 } from './model.mjs';
 import { val, moneyValue } from './ui-fields.mjs';
@@ -41,7 +41,7 @@ export function submitProgress({
   const month = nowMonth();
   const budgetPlan =
     'budget' in changes
-      ? saveExecutionPlan(stored, data, { required: !isHistoricalEntry(stored), checkAllocations: false })
+      ? saveExecutionPlan(stored, data, { required: !startedAfterFiling(stored), checkAllocations: false })
       : null;
   const base = budgetPlan?.project ?? stored;
   const proposed = { ...base, nodes: { ...stored.nodes, ...changes } };
@@ -102,7 +102,7 @@ export function submitProgress({
     !effectiveEvents &&
     !historyFinancialNodes.some((key) => data.has('adjustment-' + key + '-enabled'))
   ) {
-    errors(form, ['请登记节点、分批实际进度、分包或结算，或更新计划和跟进事项。']);
+    errors(form, ['请登记节点、分批实际进度、分包或结算，或更新计划和备注。']);
     return;
   }
   if (!['低', '中', '高'].includes(notes.risk)) {

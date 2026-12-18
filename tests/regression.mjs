@@ -166,7 +166,7 @@ console.log('Instructions and shortcut expand and collapse as a single unit.');
 for(const p of [{...base,nodes:{filed:'2025-01'}},{...base,history:{furthest:'budget',signed:true}}]){
  render.editProject(p);
  const markup=element('#dialog-content').innerHTML;
- const lastCard=markup.match(/<section class="fieldset" data-project-follow-up><h3>跟进事项<\/h3>[\s\S]*?<\/section>\s*<\/form>/);
+ const lastCard=markup.match(/<section class="fieldset" data-project-follow-up><h3>备注<\/h3>[\s\S]*?<\/section>\s*<\/form>/);
  assert.ok(lastCard, 'Follow-up must be the last card in both edit forms');
  assert.match(markup,/<select name="furthest" required>/);
  assert.match(markup,/<form id="history-manual"/);
@@ -186,8 +186,8 @@ const draft={...filed,previous:filed,kind:'A',furthest:'filed',manual:true,nodes
  actual:'',currency:'',usd:'',editChanges:new Set(['milestone-estimate']),planMonths:{estimate:'2025-03'}};
 const supplemented=H.validateHistorical(draft,[]);
 assert.equal(supplemented.errors.length,0,JSON.stringify(supplemented.errors));
-assert.equal(supplemented.project.entrySource,'filing');
-assert.equal(M.isHistoricalEntry(supplemented.project),false);
+assert.equal(supplemented.project.intakeNode,'filed');
+assert.equal(M.startedAfterFiling(supplemented.project),false);
 assert.equal(supplemented.project.plan.estimate,'2025-03');
 const signedDraft={...historical,previous:historical,kind:'B',furthest:'signed',manual:true,
  actual:'100',currency:'欧元',usd:'',editChanges:new Set(['milestone-effective']),planMonths:{effective:'2025-04'}};
@@ -224,7 +224,7 @@ for(const project of [base,{...base,history:{furthest:'budget',signed:true}}]){
  });
  assert.equal(result.issues.length,0,JSON.stringify(result.issues));
 }
-const formMock={id:'history-manual',dataset:{},elements:{usd:{required:false}}};
+const formMock={id:'history-manual',dataset:{},elements:{usd:{required:false,closest:()=>({})}}};
 const changeCurrency=(value,external)=>handlers['#editor:change']({target:{
  name:'currency',value,form:formMock,matches:selector=>external&&selector==='[data-history-signing] select[name="currency"]',
  closest:selector=>selector==='form'?formMock:null

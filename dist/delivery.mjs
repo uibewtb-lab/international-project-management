@@ -253,7 +253,7 @@ export function validateDeliveryActuals(draft, project, today = nowMonth()) {
         issues.push(field + '的收汇比例须大于 0 且不超过 100%。');
       }
       if (managed) {
-        if (!receiptHasMoney(row)) issues.push(field + '须填写大于 0 的原币实收金额和有效币种。');
+        if (!receiptHasMoney(row)) issues.push(field + '须填写大于 0 的实收金额和有效币种。');
         const allocations = validateReceiptAllocations(row, project, field, issues);
         deliveryActuals[kind].push({
           id: id || crypto.randomUUID(),
@@ -407,7 +407,7 @@ export function validateDeliveryPlan(draft) {
         )
           issues.push(entry + '须填写计价基数名称、金额和大于 0 且不超过 100% 的比例。');
         if (!receiptHasMoney({ amount: value, currency }))
-          issues.push(entry + '须填写大于 0 的原币应收金额和有效币种。');
+          issues.push(entry + '须填写大于 0 的应收金额和有效币种。');
         deliveryPlan[kind].push({
           id: id || crypto.randomUUID(),
           name,

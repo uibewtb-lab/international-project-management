@@ -12,6 +12,7 @@ import {
 } from './model.mjs';
 import {
   field,
+  conversionField,
   input,
   moneyInput,
   choose,
@@ -40,7 +41,7 @@ export function adjustmentFields(p, key, editing = false) {
     <label class="check"><input type="checkbox" name="${prefix}enabled" data-financial-adjustment="${key}"${active ? ' checked' : ''}>已办理${nodeNames[key]}调整</label>
     <fieldset class="form-grid history-stage" data-adjustment-fields${active ? '' : ' hidden disabled'}>
       ${field('OA 调整年月', input(prefix + 'month', 'month', record?.month, 'required max="' + nowMonth() + '"'))}
-      ${field('调整后金额（原币）', moneyInput(prefix + 'amount', record?.amount, 'required min="0" step="any"'))}
+      ${field('调整后金额', moneyInput(prefix + 'amount', record?.amount, 'required min="0" step="any"'))}
       ${field('币种', choose(prefix + 'currency', currencies, record?.currency, true))}
       ${field('调整后毛利率（%）', input(prefix + 'profitRate', 'number', record?.profitRate, 'required step="any"'))}
     </fieldset>
@@ -71,7 +72,7 @@ export function lifecycleFields(p, key, correcting = false, historyEntry = false
   const baseline = p.reviews?.approved?.expectedAmountUsd;
   const estimateHint =
     key === 'estimate' && !inactiveNode(p, 'approved') && !importedAfterEstimate(p)
-      ? `<p>${Number.isFinite(baseline) ? '当前立项预计签约金额：' + dashboardMoney(baseline) + '。' : '当前暂无可显示的立项折合美元金额。'}概算金额可在立项金额上下 20% 内浮动。有可比金额时系统核查浮动比例。折合美元金额选填。</p>`
+      ? `<p>${Number.isFinite(baseline) ? '当前立项预计签约金额：' + dashboardMoney(baseline) + '。' : '当前暂无可显示的立项折合美元金额。'}概算金额可在立项金额上下 20% 内浮动。有可比金额时系统核查浮动比例。非美元金额可补充折合美元金额。</p>`
       : '';
   const estimateRate = p.reviews?.estimate?.profitRate;
   const budgetHint =
@@ -83,7 +84,7 @@ export function lifecycleFields(p, key, correcting = false, historyEntry = false
         }预算毛利率原则上不得低于概算，低于时须说明差异原因。</p><p>请确认以下两项计划均已提交至战略运营部（《国际项目管理办法》第三十五条第（一）项）。</p>`
       : '';
   return `<section class="fieldset"><h3>${escape(nodeNames[key])} · 条件核验</h3>${date}<p${key === 'approved' ? ' data-approval-route' : ''}>${escape(review.hint)}</p>${estimateHint}${budgetHint}
-    ${historyEntry ? '<p>已立项、尚未完成概算时须填写立项预计签约金额。已完成概算的历史项目可留空。</p>' : ''}
+    ${historyEntry ? '<p>已立项、尚未完成概算时须填写立项预计签约金额。首次录入时已完成概算的项目可留空。</p>' : ''}
     <div class="form-grid">
     ${key === 'estimate' ? reviewMoneyControls(key, moneyPrefix, record, !correcting || Number.isFinite(record.contractAmount)) : ''}
     ${reviewFields(p, key)
@@ -128,17 +129,18 @@ export function lifecycleFields(p, key, correcting = false, historyEntry = false
     ${key === 'budget' ? field('毛利率差异原因（低于概算时必填）', textArea('review-budget-profitRateReason', record.profitRateReason), true) : ''}
     ${
       ['terminate', 'close'].includes(key)
-        ? field('合同叫停或终止原因（选填）', textArea('review-' + key + '-closureNote', record.closureNote), true)
+        ? field('合同叫停或终止原因', textArea('review-' + key + '-closureNote', record.closureNote), true)
         : ''
     }
-    ${field('审批或材料索引（选填）', input('review-' + key + '-reference', 'text', record.reference, 'maxlength="200"'), true)}
+    ${field('审批或材料索引', input('review-' + key + '-reference', 'text', record.reference, 'maxlength="200"'), true)}
   </div>${!correcting && historyFinancialNodes.includes(key) ? adjustmentFields(p, key) : ''}</section>`;
 }
 function reviewMoneyControls(key, prefix, record, required) {
   return financialAmountFields(key)
     .map(([name, label, rules]) => {
       const fieldName = prefix + '-' + key + '-' + name;
-      const value = name === 'contractAmountUsd' && record.contractCurrency === '美元' ? '' : record[name];
+      const value = record[name];
+      if (name === 'contractAmountUsd') return conversionField(fieldName, record.contractCurrency, value);
       return field(
         label,
         Array.isArray(rules)
@@ -172,9 +174,9 @@ export function financialInfo(key, prefix, record = {}, required = false, profit
 }
 export function approvalMoneyFields(record, required = true) {
   const currency = record.expectedCurrency ?? (Number.isFinite(record.expectedAmountUsd) ? '美元' : '');
-  return `${field('预计签约金额（原币）', moneyInput('approvalAmount', record.expectedAmount ?? record.expectedAmountUsd, (required ? 'required ' : '') + 'min="0.01" step="any"'))}
+  return `${field('预计签约金额', moneyInput('approvalAmount', record.expectedAmount ?? record.expectedAmountUsd, (required ? 'required ' : '') + 'min="0.01" step="any"'))}
     ${field('币种', choose('approvalCurrency', currencies, currency, required))}
-    <fieldset class="field" data-approval-usd ${currency && currency !== '美元' ? '' : 'hidden disabled'}>${field('折合美元金额（非美元）', moneyInput('approvalUsd', currency === '美元' ? '' : record.expectedAmountUsd, 'min="0.01" step="any"' + (required ? ' required' : '')))}</fieldset>`;
+    <fieldset class="field" data-approval-usd ${currency && currency !== '美元' ? '' : 'hidden disabled'}>${field('折合美元金额', moneyInput('approvalUsd', currency === '美元' ? '' : record.expectedAmountUsd, 'min="0.01" step="any"' + (required ? ' required' : '')))}</fieldset>`;
 }
 export function readApprovalMoney(data) {
   const amount = moneyValue(data, 'approvalAmount'),
@@ -277,7 +279,7 @@ export function reviewSummary(p, editable = false) {
 }
 export function effectiveMoneyFields(money = {}) {
   return `<div class="form-grid">
-    ${field('实际生效金额（原币）', moneyInput('effectiveActualAmount', money.amount, 'min="0"'))}
+    ${field('实际生效金额', moneyInput('effectiveActualAmount', money.amount, 'min="0"'))}
     ${field('实际生效币种', choose('effectiveActualCurrency', currencies, money.currency))}
   </div>`;
 }

@@ -25,7 +25,7 @@ fs.mkdirSync(out,{recursive:true});
    await p.locator('#editor').screenshot({path:out+'/'+index+'-'+name+'.png'});
  };
  const state=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k))[0],key);
- await p.goto(url+'#projects');await act('new');
+ await p.goto(url+'#projects');await act('history'); await act('new');
  await field('level').selectOption(level);
  for(const [k,v] of Object.entries({filed:'2021-01',name:level+'测试',country:'示例国',owner:'业主',manager:'负责人'})) await field(k).fill(v);
  if(index===2)for(const n of ['estimate','signed','effective']) await field('plan-'+n).fill('2024-02');

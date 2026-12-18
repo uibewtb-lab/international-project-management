@@ -132,7 +132,7 @@ export function renderMatrix({
        ? `<div class="table-wrap matrix-timeline" id="matrix-table" tabindex="0" role="region" aria-label="计划矩阵时间轴，可左右滚动或拖动"><table class="table matrix" style="--matrix-month-count:${months.length}"><thead><tr><th>项目与偏差概况</th>${months.map((m) => `<th data-matrix-month="${m}"${m === current ? ' class="today"' : ''}>${m}</th>`).join('')}</tr></thead>${rows}</table></div><div id="matrix-hover-detail" class="matrix-hover-detail" hidden></div>`
        : empty(
            projects.length || matrixProjectId ? '没有符合条件的项目' : '暂无计划或实际记录',
-           projects.length || matrixProjectId ? '请调整或清除筛选条件。' : '新项目备案后可在矩阵中查看。'
+           projects.length || matrixProjectId ? '请调整或清除筛选条件。' : '项目录入后可在矩阵中查看。'
          )
    }</section>`
   );

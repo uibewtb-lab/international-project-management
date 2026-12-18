@@ -62,12 +62,12 @@ export function submitNode({
     if (
       !stored ||
       (front
-        ? !(stored.history || stored.level === '小额纯贸易' || nodeRecorded(stored, 'approved'))
+        ? !(stored.level === '小额纯贸易' || nodeRecorded(stored, 'approved'))
         : !canEditDeliveryActuals(stored))
     )
       return;
     const result = front ? updatePlanMonths(stored, readMilestoneMonths(data)) : saveExecutionPlan(stored, data);
-    if (front && !stored.history && Object.keys(readMilestoneMonths(data)).length)
+    if (front && Object.keys(readMilestoneMonths(data)).length)
       result.issues.push(...planErrors(stored, result.project.plan));
     if (result.issues.length) {
       errors(form, result.issues);

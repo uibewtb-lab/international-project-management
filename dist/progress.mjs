@@ -95,7 +95,7 @@ export function applyProgress(project, changes, plan, contract, today = nowMonth
       if (project.level === '小额纯贸易' || !['重点项目', '一般项目'].includes(approvalLevel))
         issues.push('请选择重点项目或一般项目。小额纯贸易项目无须立项。');
       if (!validApprovalAmount(approval) || !Number.isFinite(approval.expectedAmountUsd))
-        issues.push('请填写有效的预计签约原币金额和币种，非美元金额须填写折合美元金额。');
+        issues.push('请填写有效的预计签约金额和币种，非美元金额须填写折合美元金额。');
       if (typeof approval.tender !== 'boolean') issues.push('请选择是否为投标项目。');
       if (approval.tender && !isDate(approval.bidDeadline)) issues.push('投标项目须填写有效的截标日期。');
       if (!approval.tender) approval.bidDeadline = '';

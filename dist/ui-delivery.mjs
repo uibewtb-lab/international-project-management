@@ -193,7 +193,7 @@ export function deliveryPlanFields(
     ${
       overall
         ? `<div class="section-gap">${field(
-            '整项完成年月或年份（选填）',
+            '整项完成年月或年份',
             input('actual-' + key, 'text', p?.nodes?.[key], 'placeholder="YYYY-MM 或 YYYY" maxlength="7"')
           )}</div>`
         : ''
@@ -330,7 +330,7 @@ export function executionPlanFields(p, { approval = false, disabled = false, mir
     <div class="delivery-plan-group section-gap" data-delivery-plan-group>
       ${executionPlanOrder.map((kind) => deliveryPlanFields(p, kind, { hidden: (kind === 'factory' && status === 'notApplicable') || (kind === 'training' && p?.optionalExecution?.training === 'notApplicable') })).join('')}
     </div>
-    <details class="section-gap"><summary>补充节点计划（选填）</summary>${milestoneMonthFields(p, supplements)}</details>
+    <details class="section-gap"><summary>补充节点计划</summary>${milestoneMonthFields(p, supplements)}</details>
   </fieldset>`;
 }
 export function readMilestoneMonths(data) {
@@ -412,13 +412,13 @@ export function deliveryPlanSummary(p, editable = false) {
     .sort(([a], [b]) => projectNodeOrder.indexOf(a) - projectNodeOrder.indexOf(b))
     .map(([key, month]) => line(key, month))
     .join('');
-  const frontWritable = editable && !p.history && (p.level === '小额纯贸易' || nodeRecorded(p, 'approved'));
+  const frontWritable = editable && (p.level === '小额纯贸易' || nodeRecorded(p, 'approved'));
   return `<section class="fieldset" data-project-milestone-plan><h3>项目里程碑计划</h3>
     <section class="fieldset delivery-detail-card" data-plan-stage="front"><div class="team-heading"><h4>推销计划（至生效）</h4>
     ${frontWritable ? action('编辑推销计划', 'front-plan-edit', p.id) : ''}</div>
     ${front ? `<ul class="timeline">${front}</ul>` : '<p>尚未录入推销计划。</p>'}</section>
     <section class="fieldset delivery-detail-card" data-plan-stage="execution"><div class="team-heading"><h4>执行计划（至最终验收）</h4>
-    ${editable && !p.history && canEditDeliveryActuals(p) ? action('编辑执行计划', 'delivery-plan-edit', p.id) : ''}</div>
+    ${editable && canEditDeliveryActuals(p) ? action('编辑执行计划', 'delivery-plan-edit', p.id) : ''}</div>
     ${groups
       .map(
         ([kind, rows]) =>
@@ -487,7 +487,7 @@ export function receiptStatus(p) {
   return badge('按合同分期') + badge(status, complete ? 'good' : '');
 }
 export function deliveryNodeStatus(p, key) {
-  if (!inactiveNode(p, key) && historicalExecutionGap(p, key)) return badge('历史记录不全');
+  if (!inactiveNode(p, key) && historicalExecutionGap(p, key)) return badge('记录不全');
   return p.nodes[key]
     ? badge(p.nodes[key], 'good')
     : inactiveNode(p, key)

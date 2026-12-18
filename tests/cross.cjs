@@ -52,6 +52,7 @@ async function verify(b, url, mode) {
       await input.fill(initial);
     }
     if (furthest === 'new') {
+      if (route !== 'legacy') await act('history');
       await act('new');
       await select('level', level);
       for (const [n, v] of Object.entries({

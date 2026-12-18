@@ -32,7 +32,7 @@ async function verify(b, url, mode) {
   const fill = (n, value) => f.locator('[name=' + n + ']:visible').fill(value);
   try {
     await p.goto(url + '#projects');
-    await act('new');
+    await act('history'); await act('new');
     await fill('filed','2020-01');
     for (const [n, v] of Object.entries({ name: '验收样例', country: '示例国', owner: '业主', manager: '甲' }))
       await fill(n, v);
@@ -195,7 +195,7 @@ async function verify(b, url, mode) {
           if (furthest === "forecast") {
             const detail = await p.locator("#editor").innerText();
             assert.match(detail, /下一待办\s*最终验收/);
-            assert.ok(detail.includes("历史记录不全"));
+            assert.ok(detail.includes("记录不全"));
             await shot("forecast");
           }
           await act('edit');

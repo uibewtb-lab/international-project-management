@@ -1,5 +1,5 @@
 import { FIRST_ACTUAL_YEAR, isActualPeriod } from './catalog.mjs';
-import { importedAfterEstimate, financialLabel, correctedFinancialIssues } from './finance.mjs';
+import { firstRecordedNode, importedAfterEstimate, financialLabel, correctedFinancialIssues } from './finance.mjs';
 import { readFinancialAmount, reviewFields } from './lifecycle.mjs';
 import {
   departments,
@@ -228,7 +228,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
   if (!levels.includes(level)) mark('项目级别', '请选择有效的项目级别。');
   if (businessCategory && !businessCategories.includes(businessCategory))
     mark('项目主业类别', '请选择有效的项目主业类别。');
-  if (!Object.hasOwn(historyKinds, kind)) mark('补录时项目阶段', '请选择补录时的实际项目阶段。');
+  if (!Object.hasOwn(historyKinds, kind)) mark('录入时项目阶段', '请选择补录时的实际项目阶段。');
   if (!chain.includes(furthest)) mark('当前最远已达节点', '请选择已达节点。');
   if (name && existingProject(draft, existing)) mark('项目名称', '同一地区部已有同名项目，请核对台账。');
   if (existingOA(draft, existing)) mark('OA 备案编号', '同一地区部已登记此备案编号，请核对原项目。');
@@ -293,7 +293,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
         !Number.isFinite(record.contractAmount) &&
         !draftReview.contractCurrency
       ) {
-        warnings.push('预算原币金额和币种待补。');
+        warnings.push('预算金额和币种待补。');
       }
       if (key === 'budget' && Object.hasOwn(draftReview, 'profitRateReason'))
         record.profitRateReason = draftReview.profitRateReason;
@@ -374,10 +374,10 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
   }
   if ((terminated && furthest !== 'terminate') || (completed && furthest !== 'close'))
     mark('当前最远已达节点', '请选择对应的关闭节点。');
-  if (kind === 'C' && !ended) mark('补录时项目阶段', '归档项目须达成营销终止或履约关闭。');
+  if (kind === 'C' && !ended) mark('录入时项目阶段', '归档项目须达成营销终止或履约关闭。');
   if (ended && kind !== 'C') warnings.push('检测到关闭节点，项目阶段将按关闭节点显示。');
   if (!ended && ((kind === 'A' && signed) || (kind === 'B' && position(furthest) < position('signed'))))
-    mark('补录时项目阶段', '请选择与签约状态一致的项目阶段。');
+    mark('录入时项目阶段', '请选择与签约状态一致的项目阶段。');
   if (!signed && deliveryNodes.some((key) => nodes[key])) mark('实际交付进度', '请先补录签约信息。');
 
   if (!preserveContract) {
@@ -391,7 +391,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
     if (manual && signed && actual === null && draft.previous?.contract)
       mark('实际签约金额', '请填写有效的实际签约金额及币种。');
     if (manual && signed && actual === null) warnings.push('签约金额待补。金额补齐后才进入签约统计。');
-    if (usd !== null && actual === null) mark('约合美元金额', '请先填写原币签约金额。');
+    if (usd !== null && actual === null) mark('约合美元金额', '请先填写签约金额。');
     if (usd !== null && !validMoney(usd)) mark('约合美元金额', '请填写有效的非负金额。');
     if (signed && currencies.includes(currency) && currency !== '美元' && usd === null)
       mark('约合美元金额', '非美元合同须填写实际签约的约合美元金额。');
@@ -403,7 +403,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
   }
   for (const node of incomplete) {
     if (!knownGaps.includes(node) || nodes[node] || furthest === node)
-      mark(nodeNames[node] ?? '历史节点', '已达成与明确未办理不能同时登记。');
+      mark(nodeNames[node] ?? '已达节点', '已达成与明确未办理不能同时登记。');
   }
   if (draft.next && draft.next !== 'domestic' && !historicalNodes.includes(draft.next))
     mark('下一待办节点', '请选择有效的节点。');
@@ -609,7 +609,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
       : signed && actual !== null
         ? { ...previous?.contract, amount: actual, currency, usd }
         : null,
-    ...(previous && !previous.history ? { entrySource: 'filing' } : {}),
+    intakeNode: previous ? firstRecordedNode(previous) : furthest,
     plan: {
       ...optional.plan,
       ...Object.fromEntries(

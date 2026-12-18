@@ -48,7 +48,7 @@ export function mountFormIndex(form, dialog) {
     select.replaceChildren();
     cards.forEach((card,i) => {
       const title = card.querySelector(':scope > :is(h3,summary), :scope > .team-heading h3');
-      const name = title ? title.textContent.trim().replace(/（选填）$/,'') : '项目基本信息';
+      const name = title ? title.textContent.trim() : '项目基本信息';
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = name;

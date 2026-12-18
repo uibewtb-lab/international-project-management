@@ -107,6 +107,6 @@ export function renderProjectPage({
       </details>
       <p class="validation" role="alert"></p>
     </form>
-    ${rows ? `<div class="table-wrap ledger-table"><table class="table"><thead><tr>${names}</tr></thead><tbody>${rows}</tbody></table></div>` : empty(projects.length ? '没有符合条件的项目' : '台账为空', projects.length ? '调整筛选条件后再查看。' : '新项目备案后会在这里显示。')}</section>`
+    ${rows ? `<div class="table-wrap ledger-table"><table class="table"><thead><tr>${names}</tr></thead><tbody>${rows}</tbody></table></div>` : empty(projects.length ? '没有符合条件的项目' : '台账为空', projects.length ? '调整筛选条件后再查看。' : '项目录入后会在这里显示。')}</section>`
   );
 }

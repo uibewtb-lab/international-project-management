@@ -1,3 +1,4 @@
+import { firstRecordedNode } from './finance.mjs';
 import { isActualPeriod } from './catalog.mjs';
 import {
   batchDeliveryNodes,
@@ -64,9 +65,9 @@ export function executionPlanIssues(project) {
     : [];
 }
 export const historicalOptionalMilestones = ['signed', 'effective'];
-export const isHistoricalEntry = (project) => Boolean(project.history) && project.entrySource !== 'filing';
+export const startedAfterFiling = (project) => firstRecordedNode(project) !== 'filed';
 export const requiresMilestoneMonth = (project, key) =>
-  !isHistoricalEntry(project) || !historicalOptionalMilestones.includes(key);
+  !startedAfterFiling(project) || !historicalOptionalMilestones.includes(key);
 export const lifecycleEntries = (data) => Object.entries(data).filter(([key]) => Object.hasOwn(nodeNames, key));
 export function normalizeHistoricalFurthest(furthest, nodes, level) {
   if (furthest === 'domestic') return 'budget';
@@ -136,7 +137,7 @@ export function pending(p) {
 }
 // 补录时未登记的执行节点仍可追加实绩，不能据此推断已完成或把主待办倒退。
 export function historicalExecutionGap(p, key) {
-  if (!p.history || p.entrySource === 'filing' || (!deliveryNodes.includes(key) && key !== 'deliveryTeam') ||
+  if (!p.history || !startedAfterFiling(p) || (!deliveryNodes.includes(key) && key !== 'deliveryTeam') ||
       p.history.incomplete?.includes(key) || nodeRecorded(p, key)) return false;
   const baseline = normalizeHistoricalFurthest(p.history.furthest, p.nodes, p.level);
   const reached = projectNodeOrder.findLast(

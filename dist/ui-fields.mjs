@@ -1,4 +1,4 @@
-import { originalAmountLabel, closed, trackingStage, isHistoricalEntry, nodeNames } from './model.mjs';
+import { originalAmountLabel, closed, trackingStage, nodeNames } from './model.mjs';
 
 export const escape = (value) =>
   String(value ?? '').replace(
@@ -26,7 +26,13 @@ export const heading = (title, description, controls = '') =>
 export const empty = (title, copy = '', controls = '') =>
   `<div class="empty"><div class="empty-icon" aria-hidden="true">▤</div><h3>${title}</h3>${copy ? '<p>' + copy + '</p>' : ''}${controls}</div>`;
 export const displayStage = (p) => badge(trackingStage(p), closed(p) ? '' : 'good');
-export const sourceLabel = (p) => (isHistoricalEntry(p) ? '历史补录' : '新项目备案');
+// Only the paired currency controls this amount. Disabled inputs are omitted from FormData.
+export function conversionField(name, currency, value, required = false) {
+  const visible = Boolean(currency && currency !== '美元');
+  return `<label class="field" data-conversion${visible ? '' : ' hidden'}><span>折合美元金额</span>${
+    moneyInput(name, visible ? value : '', 'min="0" step="any"' + (visible ? (required ? ' required' : '') : ' disabled'))
+  }</label>`;
+}
 export const field = (title, control, wide = false) =>
   `<label class="field${wide ? ' wide' : ''}"><span>${title}</span>${control}</label>`;
 export const input = (name, type, value = '', extra = '') =>

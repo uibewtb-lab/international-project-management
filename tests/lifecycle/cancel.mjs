@@ -20,7 +20,7 @@ try {
     const act=a=>p.locator('[data-action="'+a+'"]:visible').first().click();
     for(const action of ['new','edit','progress']){
       await p.reload();
-      if(action!=='new')await act('detail');
+      if(action!=='new')await act('detail'); else await act('history');
       await act(action);
       if(action==='new')await p.selectOption('#editor [name=level]',level);
       const field=p.locator('#editor '+(action==='progress'?'textarea:visible':'[name=manager]:visible')).first();

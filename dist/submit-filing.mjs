@@ -40,6 +40,7 @@ export function submitFiling({
     }
     const initial = corrected.project ?? {
       id: crypto.randomUUID(),
+      intakeNode: 'filed',
       level: val(data, 'level'),
       nodes: { filed: val(data, 'filed') },
       plan: extractPlan(data),

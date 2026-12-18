@@ -13,7 +13,7 @@ import {
   rollbackNode,
   workFinished
 } from './model.mjs';
-import { escape, badge, action, sourceLabel } from './ui-fields.mjs';
+import { escape, badge, action } from './ui-fields.mjs';
 import { reviewSummary, effectivenessSummary } from './ui-finance.mjs';
 import {
   deliveryActualSummary,
@@ -49,7 +49,6 @@ export function renderDetails({ p, usdText, show, subcontractDetails }) {
     ['约合美元', nodeRecorded(p, 'signed') ? usdText(signedAmountUSD(p)) : '—'],
     ['项目阶段', trackingStage(p)],
     ['项目主业类别', p.businessCategory || '—'],
-    ['录入来源', sourceLabel(p)],
     ['OA 备案编号', p.oaReference || '—'],
     ...historicalNodes
       .slice(chain.length)
@@ -95,6 +94,6 @@ export function renderDetails({ p, usdText, show, subcontractDetails }) {
             .join('')}</ul></details>`
         : ''
     }
-    ${followUp.length ? `<section class="fieldset"><h3>项目跟进事项</h3><dl class="facts follow-up-facts">${followUp.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>` : ''}`
+    ${followUp.length ? `<section class="fieldset"><h3>备注</h3><dl class="facts follow-up-facts">${followUp.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>` : ''}`
   );
 }

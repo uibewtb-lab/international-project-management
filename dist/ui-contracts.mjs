@@ -23,7 +23,7 @@ export function contractCard(p, month, vendor = '', record) {
     <div data-vendor-input ${selected ? 'hidden' : ''}>${field(record ? '分包商' : '新分包商名称', input('vendor', 'text', record?.vendor ?? (selected ? '' : vendor), `required maxlength="120" ${selected ? 'disabled' : ''}`))}</div>
     ${field('合同名称／编号', input('title', 'text', record?.title, 'required maxlength="150"'))}
     ${field('签约年月', input('contractMonth', 'month', month, `required max="${nowMonth()}"`))}
-    ${field('合同金额（原币）', moneyInput('amount', record?.amount, 'required min="0" step="0.01"'))}
+    ${field('合同金额', moneyInput('amount', record?.amount, 'required min="0" step="0.01"'))}
     ${field('币种', `<select name="currency" required>${option('', '请选择币种')}${options(currencies, record?.currency)}</select>`)}
     ${field('供应设备／服务内容', input('content', 'text', record?.content, 'required maxlength="200"'), true)}
     ${field('竣工结算适用性', `<select name="settlementMode">${option('required', '需要竣工结算', exempt ? 'exempt' : 'required')}${option('exempt', '制度规定免办', exempt ? 'exempt' : 'required')}</select>`)}
@@ -45,8 +45,8 @@ export function settlementCard(contract, month, p, historical, record) {
     ${dateField('验收日期', 'accepted', record?.accepted)}
     ${field('结算年月', input('settlementMonth', 'month', month, `required max="${nowMonth()}"`))}
     ${field('结算币种', `<select name="settlementCurrency" required>${option('', '请选择币种')}${options(currencies, record?.currency ?? contract.currency)}</select>`)}
-    ${field('结算金额（原币）', moneyInput('settlementAmount', record?.amount, 'required min="0" step="0.01"'))}
-    ${field('尾款金额（原币）', moneyInput('balance', record?.balance ?? '0', 'required min="0" step="0.01"'))}
+    ${field('结算金额', moneyInput('settlementAmount', record?.amount, 'required min="0" step="0.01"'))}
+    ${field('尾款金额', moneyInput('balance', record?.balance ?? '0', 'required min="0" step="0.01"'))}
     ${field('尾款是否已付', select('paid', ['否', '是'], record?.paid ? '是' : '否'))}
     ${
       historical
@@ -181,7 +181,7 @@ export function refreshSettlementChoices(p, form) {
     } else if (exemptCount) {
       statusEl.textContent = `全部 ${exemptCount} 份分包合同按制度免办竣工结算，无需填写完成年月。`;
     } else {
-      statusEl.textContent = '已结算 0 / 0 份。未登记分包明细时，可补录历史结算年月。办理预决算无需先完成分包结算；登记分包后将自动按最晚分包结算年月同步。';
+      statusEl.textContent = '已结算 0 / 0 份。未登记分包明细时，可补录结算年月。办理预决算无需先完成分包结算；登记分包后将自动按最晚分包结算年月同步。';
     }
   }
   const dateInput = form.elements?.['actual-settlement'];

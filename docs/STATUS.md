@@ -1,3 +1,7 @@
+# V138.14.0-beta.1 试用版
+
+统一项目录入、备注风险告警、金额标签及折算框显示。仅供试用，正式版仍为 V138.13.4。
+
 # 当前交接
 
 - 主版 V138.13.4。合并 V138.13.3 收汇计划候选版。详见 [更新说明](releases/v138.13.4.md)。
@@ -17,3 +21,7 @@
   3. 优化「收汇计划」卡片化视觉分隔与编号（`第 N 笔收汇计划`），并将「按计价基数和比例计算（可选）」内嵌为卡片内浅蓝子区（`dist/theme.css`、`docs/UI_GUIDELINES.md`）。
   4. 优化分包竣工结算逻辑与币种：存在分包合同时，「竣工结算完成年月」改为系统只读自动同步（全部应结分包完成结算后自动取最晚结算年月，存在未结分包或后续新增分包时显示「待完成（已结算 X / Y 份）」并自动回退节点待完成；无分包明细的历史项目与已归档关闭项目向后兼容）；同时「按分包合同办理竣工结算」与「更正竣工结算」全入口支持独立选择「结算币种」（美元/欧元/人民币），不再锁定与分包合同币种一致（`dist/ui-contracts.mjs`、`dist/contracts.mjs`、`dist/app.mjs`、`dist/history.mjs`、`dist/submit-history.mjs`、`dist/theme.css`、`tests/rules.test.mjs`、`docs/DATA_DICTIONARY.md`）。
 - **已验证范围**：`python3 tools/check.py`、`node tests/static.cjs`、`node tests/cross-model.mjs`、`node tests/boundaries.mjs`、`tests/lifecycle/{orders,dates,relations,cancel}.mjs`、`tests/lifecycle/browser.mjs`（156/156 路径全通过）、`tests/visual-cross.cjs`（72/72 组合全通过）、`tests/vendors.cjs`、新功能专项 Chromium 端到端及 1440/1024/390 多宽度截图核对均通过；`tests/browser.cjs`、`tests/receipts.cjs`、`tests/plan-first.cjs`、`tests/smart.cjs` 离线包模式全通过（网页模式受本地沙箱 Python HTTP 服务超时限制，需在合并前由 GitHub Actions Ubuntu 24.04 + Node 24 完整跑通 `npm test` 门禁）。
+
+## 试用分支 V138.14.0-beta.1
+
+项目按阶段管理。统一项目录入入口，隐藏来源分类。备注仅按非空卡点或中高风险告警。折算框仅在非美元币种下显示，保留原有必填规则。 详见[试用说明](releases/v138.14.0-beta.1.md)。

@@ -35,6 +35,7 @@ import {
   nodeNames,
   milestones,
   requiresMilestoneMonth,
+  startedAfterFiling,
   effectiveProjectPlan,
   batchDeliveryNodes,
   originalAmountLabel,
@@ -83,6 +84,7 @@ import {
   moneyInput,
   action,
   field,
+  conversionField,
   val,
   textArea,
   choose,
@@ -272,7 +274,7 @@ async function exportProjects(button) {
       data = Uint8Array.from(atob(historicalTemplateURL.split(',')[1]), (char) => char.charCodeAt(0));
     } else {
       const response = await fetch(historicalTemplateURL);
-      if (!response.ok) throw Error('无法读取历史项目 Excel 模板。');
+      if (!response.ok) throw Error('无法读取项目 Excel 模板。');
       data = await response.arrayBuffer();
     }
     const file = await writeHistoricalWorkbook(new File([data], 'historical-import-template.xlsx'), records);
@@ -375,7 +377,7 @@ function alertPage() {
     })
     .join('');
   return (
-    heading('告警中心', '跟踪计划逾期和管理人员登记的项目跟进事项。') +
+    heading('告警中心', '跟踪计划逾期、当前卡点及中高风险。') +
     `<section class="panel"><div class="panel-head"><h2>项目告警</h2>${badge(alerts.filter((a) => a.active).length + ' 条活动告警')}</div>
     ${rows ? `<div class="table-wrap"><table class="table"><thead><tr><th>项目</th><th>告警类型</th><th>事项</th><th>触发依据</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty('暂无项目告警')}</section>`
   );
@@ -501,10 +503,11 @@ function historyPicker() {
     ['C', '已完成履约关闭', '录入履约关闭或营销终止事实，归档供查询。', '录入已关闭项目']
   ];
   show(
-    '历史项目录入',
-    `补录自 ${FIRST_ACTUAL_YEAR} 年起已在 OA 备案的项目。`,
+    '项目录入',
+    `按项目当前阶段选择录入方式，支持 ${FIRST_ACTUAL_YEAR} 年起的项目。`,
     `
     <div class="team-grid history-modes">
+      <section class="team-card"><h3>新备案项目</h3><p>登记备案信息，后续按实际进度逐项推进。</p><div class="actions">${action('录入新备案项目', 'new', '', 'primary')}</div></section>
       ${routes.map(([kind, label, description, button]) => `<section class="team-card"><h3>${label}</h3><p>${description}</p><div class="actions">${action(button, 'history-manual', kind, 'primary')}</div></section>`).join('')}
     </div>
     <div class="actions section-gap">${action('Excel 批量导入', 'history-xlsx')}</div>`
@@ -723,11 +726,11 @@ function saveProjectBasicEdit(data, stored, changed) {
 function historyUpload() {
   stagedHistory = undefined;
   showEditor(
-    'Excel 批量导入历史项目',
+    'Excel 批量导入项目',
     '先下载模板，再预检并确认导入。',
     `
     <div class="actions history-back"><a class="button" href="${historicalTemplateURL}" download="historical-import-template.xlsx">下载 Excel 模板</a></div>
-    <div class="notice-block">在「历史项目导入」工作表中一行填写一个项目。有实际签约金额时必须填签约币种。非美元合同的实际签约折算金额必填。已立项但尚未完成概算的历史项目须填写立项预计签约金额和美元口径。已完成概算的历史项目可留空；概算和预算自身的折合美元金额选填。新版模板支持立项、概算、预算的原币金额和币种，生效计划和实绩，以及分批交付和分期收汇。填写概算或预算时按表内说明登记毛利率。毛利率请按百分数填写，如 10.63%。人员名单按项目级别和已达节点填写，每行一人，格式为「姓名 | 角色」。履约工作已完成但尚未关闭的项目请选择「B-已签约或正在执行」。项目主业类别可在模板下拉选择。</div>
+    <div class="notice-block">在「项目导入」工作表中一行填写一个项目。有实际签约金额时必须填签约币种。非美元合同的实际签约折算金额必填。已立项但尚未完成概算的项目须填写立项预计签约金额和美元口径。首次录入时已完成概算的项目可留空；概算和预算如使用其他币种，可补充折合美元金额。新版模板支持立项、概算、预算的金额和币种，生效计划和实绩，以及分批交付和分期收汇。填写概算或预算时按表内说明登记毛利率。毛利率请按百分数填写，如 10.63%。人员名单按项目级别和已达节点填写，每行一人，格式为「姓名 | 角色」。履约工作已完成但尚未关闭的项目请选择「B-已签约或正在执行」。项目主业类别可在模板下拉选择。</div>
     <form id="history-upload">${editorValidation}${field('上传已填写的 .xlsx 文件', `<input name="workbook" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>`)}</form>
     <div id="history-preview" aria-live="polite"></div>`,
     historyPicker,
@@ -761,9 +764,9 @@ function historyPreview(rows) {
 }
 function contractFields(contract = null, required = false) {
   return `<div class="fieldset" data-signing-card><h3>对外合同信息</h3><div class="form-grid">
-    ${field('实际签约金额（原币）', moneyInput('contractAmount', contract?.amount, `min="0" step="any" ${required ? 'required' : ''}`))}
+    ${field('实际签约金额', moneyInput('contractAmount', contract?.amount, `min="0" step="any" ${required ? 'required' : ''}`))}
     ${field('签约币种', `<select name="contractCurrency" ${required ? 'required' : ''}>${option('', '请选择', contract?.currency)}${options(currencies, contract?.currency)}</select>`)}
-    ${field('约合美元金额（非美元合同必填）', moneyInput('contractUsd', contract?.currency === '美元' ? '' : contract?.usd, 'min="0" step="any"' + (contract?.currency && contract.currency !== '美元' ? ' required' : '')))}
+    ${conversionField('contractUsd', contract?.currency, contract?.usd, true)}
   </div></div>`;
 }
 function editableProjectRosters(p) {
@@ -786,7 +789,7 @@ function newForm() {
     plan: {}
   };
   showEditor(
-    '新项目备案',
+    '新备案项目',
     '备案保存后可进入项目台账和节点链。',
     `<form id="new-project">${editorValidation}<div class="form-grid">
     ${field('项目名称', input('name', 'text', p.name, 'required maxlength="120"'), true)}
@@ -798,9 +801,9 @@ function newForm() {
     </div><div id="entry-plan">${p.level === '小额纯贸易' ? planFields(p) : ''}</div>
     ${followUpFields(p)}
     </form>`,
-    undefined,
+    historyPicker,
     'new-project',
-    '提交备案'
+    '保存项目'
   );
 }
 function pullTeamMembers(button) {
@@ -859,7 +862,7 @@ function teamEditor(p, key, skip = false) {
         : [];
   const fields = skip
     ? field(
-        '不成立原因' + (p.level === '重点项目' ? '（必填）' : '（选填）'),
+        '不成立原因' + (p.level === '重点项目' ? '（必填）' : ''),
         `<textarea name="reason" maxlength="500" ${p.level === '重点项目' ? 'required' : ''}>${escape(team.reason)}</textarea>`
       )
     : `${established ? '' : field('成立年月', input('month', 'month', nowMonth(), `required min="${isMonth(p.nodes.filed) ? p.nodes.filed : ''}" max="${nowMonth()}"`))}
@@ -1048,7 +1051,7 @@ function editProject(p) {
 }
 function followUpFields(p, prefix = 'edit-') {
   const notes = projectFollowUp(p);
-  return `<section class="fieldset" data-project-follow-up><h3>跟进事项</h3><div class="form-grid">
+  return `<section class="fieldset" data-project-follow-up><h3>备注</h3><div class="form-grid">
     ${field('风险等级', select(prefix + 'risk', ['低', '中', '高'], notes.risk), true)}
     ${field('当前卡点/风险', textArea(prefix + 'blocker', notes.blocker))}
     ${field('特殊事项或需协调事项', textArea(prefix + 'issue', notes.issue))}
@@ -1098,7 +1101,7 @@ function rollbackForm(p, key) {
     `<form id="rollback-progress" data-id="${escape(p.id)}" data-node="${key}" data-completed="${escape(p.nodes[key])}">${editorValidation}
     <p>确认将「${escape(nodeNames[key])}」（${escape(p.nodes[key])}）恢复为待推进？原完成记录会保留，退回后可重新推进。</p>
     ${effects[key] ? `<p class="section-gap">${effects[key]}</p>` : ''}
-    <div class="section-gap">${field('退回原因（选填）', input('reason', 'text', '', 'maxlength="200"'), true)}</div>
+    <div class="section-gap">${field('退回原因', input('reason', 'text', '', 'maxlength="200"'), true)}</div>
     </form>`,
     () => details(p),
     'rollback-progress',
@@ -1274,7 +1277,7 @@ function handleProjectAction(button) {
       showEditor(
         '删除项目',
         p.name,
-        `<p>删除后，该项目及其节点、计划、跟进事项和分包记录将从当前浏览器移除，无法恢复。</p>
+        `<p>删除后，该项目及其节点、计划、备注和分包记录将从当前浏览器移除，无法恢复。</p>
         <div class="dialog-actions">${cancelButton()}${action('确认删除', 'confirm-delete-project', p.id, 'danger')}</div>`,
         () => details(p)
       );
@@ -1339,7 +1342,7 @@ function handleProjectAction(button) {
       break;
     }
     case 'front-plan-edit':
-      if (p && (p.history || p.level === '小额纯贸易' || nodeRecorded(p, 'approved'))) milestonePlanEditor(p, true);
+      if (p && (p.level === '小额纯贸易' || nodeRecorded(p, 'approved'))) milestonePlanEditor(p, true);
       break;
     case 'delivery-plan-edit':
       if (p && canEditDeliveryActuals(p)) milestonePlanEditor(p);
@@ -1475,14 +1478,17 @@ dialog.addEventListener('change', (event) => {
     fields.hidden = fields.disabled = !inputElement.checked;
   }
   const formProject = projects.find((item) => item.id === form.dataset.id) ?? {};
-  const signedUsdField =
-    inputElement.name === 'contractCurrency'
-      ? 'contractUsd'
-      : form.id === 'history-manual' && inputElement.matches('[data-history-signing] select[name="currency"]')
-        ? 'usd'
-        : '';
-  const signedUsd = signedUsdField && form.elements[signedUsdField];
-  if (signedUsd) signedUsd.required = Boolean(inputElement.value && inputElement.value !== '美元');
+  const currencyName = inputElement.name;
+  const conversionName = currencyName === 'contractCurrency' ? 'contractUsd'
+    : currencyName === 'currency' && inputElement.matches('[data-history-signing] select[name="currency"]') ? 'usd'
+    : /-contractCurrency$/.test(currencyName) ? currencyName.replace(/Currency$/, 'AmountUsd') : '';
+  const conversion = conversionName && form.elements[conversionName];
+  if (conversion) {
+    const visible = Boolean(inputElement.value && inputElement.value !== '美元');
+    conversion.closest('[data-conversion]').hidden = conversion.disabled = !visible;
+    conversion.required = visible && ['usd', 'contractUsd'].includes(conversionName);
+    if (!visible) conversion.value = '';
+  }
   if (inputElement.name === 'approvalCurrency' || inputElement.name === 'approvalTender') {
     const currency = inputElement.name === 'approvalCurrency';
     const group = form.querySelector(currency ? '[data-approval-usd]' : '[data-approval-deadline]');
@@ -1490,6 +1496,7 @@ dialog.addEventListener('change', (event) => {
       ? Boolean(inputElement.value && inputElement.value !== '美元')
       : inputElement.value === '是';
     group.hidden = group.disabled = !show;
+    if (currency && !show) form.elements.approvalUsd.value = '';
   }
   if (['approvalLevel', 'approvalTeam'].includes(inputElement.name)) {
     const major = form.elements.approvalLevel.value === '重点项目';
@@ -1580,7 +1587,7 @@ dialog.addEventListener('change', (event) => {
     if (key === 'budget') {
       const executionPlan = form.querySelector('#progress-execution-plan');
       if (executionPlan)
-        executionPlan.innerHTML = inputElement.checked ? executionPlanFields(p, { approval: !p.history }) : '';
+        executionPlan.innerHTML = inputElement.checked ? executionPlanFields(p, { approval: !startedAfterFiling(p) }) : '';
       const section = form.querySelector('#progress-subcontracts');
       const visible = canEnterDomestic(p) || inputElement.checked;
       section.hidden = section.disabled = !visible;

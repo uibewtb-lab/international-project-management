@@ -145,7 +145,7 @@ export function updateApprovalAmount(
     expectedAmountUsd: currency === '美元' ? amount : usd
   };
   if (!validApprovalAmount(money) || !Number.isFinite(money.expectedAmountUsd))
-    issues.push('请填写有效的预计签约原币金额和币种，非美元金额须填写折合美元金额。');
+    issues.push('请填写有效的预计签约金额和币种，非美元金额须填写折合美元金额。');
   const earliest = record.amountApprovalMonth || project.nodes.approved || project.nodes.filed;
   if (!isActualPeriod(month, today) || (earliest && month < earliest))
     issues.push('OA 批准年月应在原立项或上次批准之后（可同月），且不得晚于当前月。');
@@ -363,7 +363,7 @@ function applyNodeCorrection(p, key, draft, today) {
       if (review.tender && !isDate(review.bidDeadline)) issues.push('投标项目须填写有效的截标日期。');
       if (review.tender === false) review.bidDeadline = '';
       if (draft.hasApprovalMoney && !validApprovalAmount(review))
-        issues.push('请填写有效的预计签约原币金额和币种，并核对已填写的折合美元金额。');
+        issues.push('请填写有效的预计签约金额和币种，并核对已填写的折合美元金额。');
       if (
         Object.hasOwn(draft.review, 'amountApprovalMonth') &&
         (!isMonth(review.amountApprovalMonth) ||
