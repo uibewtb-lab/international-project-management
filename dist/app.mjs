@@ -1029,7 +1029,7 @@ function subcontractDetails(p, editable = false, inlineEntry = false) {
   );
   return `<section class="fieldset" id="project-subcontracts"><div class="team-heading"><h3>国内分包</h3><div class="actions">
     ${total ? badge('已结算 ' + settled + ' / ' + total + ' 份', settled === total ? 'good' : 'warn') : ''}
-    ${editable && settled < total ? action('按合同结算', 'settlement-detail', p.id) : ''}</div></div>
+    ${editable && settled < total ? action('选择多份合同结算', 'settlement-detail', p.id) : ''}</div></div>
     ${details || '<p>尚未录入分包合同明细。</p>'}
     ${editable && !inlineEntry ? `<div class="actions">${action('录入分包合同', 'contract-detail', p.id)}</div>` : ''}</section>`;
 }
