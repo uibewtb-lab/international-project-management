@@ -18,6 +18,8 @@ const {pathToFileURL}=require('node:url');
    await page.click('.topbar [data-action=history]');
    const cards=page.locator('.history-modes .team-card');
    assert.deepEqual(await cards.locator('h3').allTextContents(),['项目备案','OA已备案未签约','已签约或正在执行','已完成履约关闭','转平台项目']);
+   const sizes=await cards.locator("button").evaluateAll(buttons=>buttons.map(b=>[b.offsetWidth,b.offsetHeight]));
+   assert.deepEqual(sizes,Array(5).fill(sizes[0]),"项目录入按钮应等宽等高 "+width);
    await page.screenshot({path:'build/entry-'+width+'.png'});
    await cards.nth(2).locator('button').click();
    await control('level').selectOption('一般项目');

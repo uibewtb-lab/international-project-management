@@ -40,6 +40,7 @@ dialog{color:var(--ink);padding:0;max-height:calc(100dvh - 32px);width:min(780px
 .currency-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:12px;margin-top:10px}
 .currency-totals strong{margin-top:3px;font-size:calc(clamp(1.2rem,1.7vw,1.55rem) + var(--font-size-offset));font-weight:750}
 .history-modes .team-card{padding:17px;background:#f3f7fd}
+.history-modes .team-card button{inline-size:calc(7em + 18px);max-inline-size:100%}
 .history-back{margin-bottom:14px}
 .history-section summary{cursor:pointer;font-weight:700;margin-bottom:9px}
 .history-section:not([open]) summary{margin-bottom:0}
