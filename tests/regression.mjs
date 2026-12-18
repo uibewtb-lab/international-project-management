@@ -269,7 +269,7 @@ const money={contractAmount:10,contractCurrency:'美元',profitRate:10};
 const project={...base,level:'一般项目',teams:{},subcontracts:[],reviews:{estimate:money,budget:money}};
 const draftAdjustments={estimate:{month:'2025-01',amount:'12',currency:'美元',profitRate:'12.5'},
  budget:{month:'2025-04',amount:'18',currency:'美元',profitRate:'10'}};
-const adjusted=M.validateFinancialAdjustments(project,draftAdjustments);
+const adjusted=M.validateFinancialAdjustments(project,{...draftAdjustments,estimate:[{...draftAdjustments.estimate,amount:8},draftAdjustments.estimate]});
 assert.equal(adjusted.issues.length,0);
 assert.equal(adjusted.project.reviews.estimate.contractAmount,10);
 assert.ok(M.validateFinancialAdjustments(project,{budget:{...draftAdjustments.budget,month:'2025-01'}}).issues.length);
@@ -282,6 +282,7 @@ const roundtrip=preflightHistory(rows,[]);
 assert.equal(roundtrip.accepted.length,1,JSON.stringify(roundtrip.results));
 assert.equal(roundtrip.accepted[0].financialAdjustments.budget.amount,18);
 assert.equal(roundtrip.accepted[0].financialAdjustments.estimate.profitRate,12.5);
+assert.equal(roundtrip.accepted[0].financialAdjustments.estimate.earlier[0].amount,8);
 console.log('Three intake routes, unified markup, progress defaults, adjustment validation, and workbook export/re-import passed.');
 const legacyFollowUp={...base,history:{furthest:'budget',signed:true,baseline:'部分缺失',blocker:'旧卡点',note:'旧备注'},progressNotes:{risk:'中',blocker:'现卡点',issue:'现事项'}};
 const forms=[()=>render.newForm(),...['A','B','C'].map(kind=>()=>render.historyManual(null,kind)),()=>render.editProject(legacyFollowUp),()=>render.progressForm(legacyFollowUp)];

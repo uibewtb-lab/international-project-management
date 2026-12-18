@@ -152,7 +152,7 @@ export const isProject = (p) =>
           object(entry) &&
           hasText(entry.id) &&
           validMonth(entry.month) &&
-          hasText(entry.reason) &&
+          typeof entry.reason === 'string' &&
           [entry.before, entry.after].every(
             (rows) => Array.isArray(rows) && rows.every((row) => object(row) && hasText(row.name))
           )

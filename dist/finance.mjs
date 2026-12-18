@@ -52,3 +52,10 @@ export function correctedFinancialIssues(previous, project) {
 export function financialLabel(node, label) {
   return label.startsWith(node) ? label : node + label;
 }
+
+// Legacy records contain only the latest adjustment. Earlier revisions are flat, oldest first.
+export function adjustmentRows(record) {
+  if (!record) return [];
+  const { earlier = [], ...latest } = record;
+  return [...earlier, latest];
+}

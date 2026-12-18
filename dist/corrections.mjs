@@ -190,25 +190,32 @@ export function validateFinancialAdjustments(project, draft, today = nowMonth())
       delete financialAdjustments[key];
       continue;
     }
-    const { month, currency, amount, profitRate } = value;
-    const baseline = project.nodes[key];
-    if (
-      !baseline ||
-      !isActualPeriod(month, today) ||
-      precedesKnownDate(month, baseline) ||
-      amount == null ||
-      amount === '' ||
-      !Number.isFinite(Number(amount)) ||
-      Number(amount) < 0 ||
-      !currencies.includes(currency) ||
-      profitRate == null ||
-      profitRate === '' ||
-      !Number.isFinite(Number(profitRate))
-    ) {
-      issues.push(nodeNames[key] + '调整须填写有效的年月、金额、币种和毛利率，年月须在原审批与当前月份之间。');
-      continue;
+    const records = [];
+    for (const [index, row] of (Array.isArray(value) ? value : [value]).entries()) {
+      const { month, currency, amount, profitRate } = row;
+      const baseline = project.nodes[key];
+      if (
+        !baseline ||
+        !isActualPeriod(month, today) ||
+        precedesKnownDate(month, baseline) ||
+        amount == null ||
+        amount === '' ||
+        !Number.isFinite(Number(amount)) ||
+        Number(amount) < 0 ||
+        !currencies.includes(currency) ||
+        profitRate == null ||
+        profitRate === '' ||
+        !Number.isFinite(Number(profitRate))
+      ) {
+        issues.push(nodeNames[key] + '第 ' + (index + 1) + ' 次调整须填写有效的年月、金额、币种和毛利率，年月须在原审批与当前月份之间。');
+        continue;
+      }
+      records.push({ month, amount: Number(amount), currency, profitRate: Number(profitRate) });
     }
-    financialAdjustments[key] = { month, amount: Number(amount), currency, profitRate: Number(profitRate) };
+    records.sort((a, b) => a.month.localeCompare(b.month));
+    const latest = records.pop();
+    if (latest) financialAdjustments[key] = records.length ? { ...latest, earlier: records } : latest;
+    else if (Array.isArray(value) && !value.length) delete financialAdjustments[key];
   }
   return {
     issues,

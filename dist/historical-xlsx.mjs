@@ -1,3 +1,4 @@
+import { adjustmentRows } from './finance.mjs';
 import { projectFollowUp } from './follow-up.mjs';
 import {
   validateFinancialAdjustments,
@@ -635,7 +636,15 @@ export async function readHistoricalWorkbook(file) {
           ])
         );
         if (!Object.values(record).some(Boolean)) return [];
-        return [[key, { ...record, month: excelDate(record.month, false, mac) }]];
+        const columns = Object.entries(record).map(([name, cell]) => [name, cell.split(/\r?\n/).map(clean)]);
+        const count = Math.max(...columns.map(([, lines]) => lines.length));
+        const revisions = Array.from({length: count}, (_, i) => {
+          const row = Object.fromEntries(columns.map(([name, lines]) => [name, lines[i] ?? '']));
+          row.month = excelDate(row.month, false, mac);
+          row.profitRate = row.profitRate.replace(/[%％]$/, '');
+          return row;
+        });
+        return [[key, revisions]];
       })
     );
     result.push({
@@ -717,7 +726,10 @@ function exportProjectCells(p, fixed, nodeCols) {
   const values = {
     ...Object.fromEntries(
       Object.entries(p.financialAdjustments ?? {}).flatMap(([key, record]) =>
-        Object.entries(record).map(([field, value]) => [key + 'Adjustment-' + field, value])
+        ['month', 'amount', 'currency', 'profitRate'].map(field => [
+          key + 'Adjustment-' + field,
+          record.earlier?.length ? adjustmentRows(record).map(row => row[field]).join('\n') : record[field]
+        ])
       )
     ),
     ...Object.fromEntries(

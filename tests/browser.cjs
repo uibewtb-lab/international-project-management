@@ -210,6 +210,19 @@ async function verify(b, url, mode) {
               await fill(prefix + 'amount', '110');
               await select(prefix + 'currency', '美元');
               await fill(prefix + 'profitRate', '9');
+              const group = f.locator('[data-adjustment-fields="'+k+'"]');
+              const add = group.locator('[data-action=add-adjustment]');
+              await add.click();
+              const row = group.locator('.adjustment-row').last();
+              await row.locator('[name$="-month"]').fill('2021-01');
+              await row.locator('[name$="-amount"]').fill('115');
+              await row.locator('select').selectOption('欧元');
+              await row.locator('[name$="-profitRate"]').fill('8');
+              await add.click();
+              await row.locator('[data-action=remove-adjustment]').click();
+              assert.equal(await group.locator('.adjustment-row').count(),2);
+              await group.evaluate(el=>el.scrollIntoView({block:'center'}));
+              await group.screenshot({path:path.join(out,mode+'-'+k+'-revisions.png')});
             }
             await shot('adjustment');
           }
@@ -281,7 +294,29 @@ async function verify(b, url, mode) {
           assert.equal(edited.manager, '丙');
           assert.deepEqual(edited.nodes, stored.nodes);
           if (level === '重点项目' && furthest === 'budget') {
-            for (const k of ['estimate', 'budget']) assert.equal(edited.financialAdjustments[k].amount, 110);
+            for (const k of ['estimate', 'budget']) {
+              assert.equal(edited.financialAdjustments[k].amount, 115);
+              assert.equal(edited.financialAdjustments[k].earlier[0].amount, 110);
+            }
+            const summary = await p.locator('#editor .fieldset').filter({hasText:'审批与条件核验记录'}).last().innerText();
+            assert.match(summary,/第 2 次概算调整[\s\S]*签约年月[\s\S]*第 2 次预算调整/);
+            await act('progress');
+            await f.locator('[name=adjustment-budget-enabled]').check();
+            const group = f.locator('[data-adjustment-fields=budget]');
+            await group.locator('[data-action=add-adjustment]').click();
+            const last = group.locator('.adjustment-row').last();
+            await last.locator('input[type=month]').fill('2021-02');
+            await last.locator('[name$="-amount"]').fill('120');
+            await last.locator('select').selectOption('美元');
+            await last.locator('[name$="-profitRate"]').fill('10');
+            await save();
+            assert.equal((await state()).financialAdjustments.budget.amount,120);
+            await act('edit');
+            await group.locator('[name$="-amount"]').nth(1).fill('116');
+            await save();
+            const revised = (await state()).financialAdjustments.budget;
+            assert.deepEqual(revised.earlier.map(row=>row.amount),[110,116]);
+            assert.equal(revised.amount,120);
             console.log(mode, 'adjustments PASS');
           }
           if (kind === 'C') {

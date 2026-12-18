@@ -172,7 +172,7 @@ export function deliveryPlanFields(
     ${receipt && actual ? '<small data-allocation-message role="status"></small>' : ''}
     ${
       receipt && !actual
-        ? `<div class="section-gap" data-plan-reason${rows.length ? '' : ' hidden'}>${field('收汇计划调整原因（修改、删除已登记款项或确认后追加时填写）', input('receipt-plan-reason', 'text', '', 'maxlength="500"'))}</div>
+        ? `<div class="section-gap" data-plan-reason${rows.length ? '' : ' hidden'}>${field('收汇计划调整原因（可留空）', input('receipt-plan-reason', 'text', '', 'maxlength="500"'))}</div>
       <p data-plan-total role="status"></p>
       <label class="check section-gap"><input type="checkbox" name="receipt-plan-confirmed"${receiptProgress(p).confirmed ? ' checked' : ''}>已录全合同约定的所有应收款项</label>
       <small>分批录入时可先不勾选。全部录完后勾选并保存整张表，所有款项分配收齐后才显示收汇完成。</small>`

@@ -168,8 +168,6 @@ export function updateReceiptPlan(project, plans, settings = {}, today = nowMont
   const reason = typeof settings.reason === 'string' ? settings.reason.trim() : '';
   const added = plans.filter((row) => !prior.some((item) => item.id === row.id));
   const amendments = changed.length || (added.length && receiptProgress(project).confirmed);
-  if ((changed.some((row) => row.managed) || (added.length && receiptProgress(project).confirmed)) && !reason)
-    issues.push('修改或移除已登记的应收款项时，请填写收汇计划调整原因。');
   if (reason.length > 500) issues.push('收汇计划调整原因最多 500 字。');
   const next = {
     ...project,
@@ -177,7 +175,7 @@ export function updateReceiptPlan(project, plans, settings = {}, today = nowMont
   };
   if (settings.confirmed && (!plans.length || plans.some((row) => !row.managed || !receiptHasMoney(row))))
     issues.push('请先补齐各项应收金额和币种，再确认应收计划完整。');
-  if (amendments && reason) {
+  if (amendments) {
     next.receiptPlanChanges = [
       ...(project.receiptPlanChanges ?? []),
       {

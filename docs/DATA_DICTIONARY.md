@@ -61,3 +61,7 @@ intakeNode 保存首次录入节点，编辑不变。旧数据缺失时由 first
 ## 转平台项目
 
 history.platformTransfer 为布尔值，仅旧平台转入时写入 true。允许地区部、国别和级别为空字符串。
+
+## V138.14.0-beta.5
+
+financialAdjustments.estimate与budget沿用原来的最新记录结构。earlier数组按年月升序保留此前调整，同月按登记顺序。receiptPlanChanges的reason允许空字符串。

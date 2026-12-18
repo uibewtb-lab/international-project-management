@@ -406,3 +406,14 @@ test('备注仅按卡点或中高风险告警，不显示协调事项', () => {
   assert.ok(listAlerts([old]).some(a=>a.detail==='需跟进'));
   assert.ok(!listAlerts([{...old,progressNotes:{mergedLegacyNotes:true}}]).some(a=>a.detail==='需跟进'));
 });
+
+test('收汇计划改字和移除可不填原因，仍有修改前后记录', () => {
+  const row = {id:'r',managed:true,name:'预付宽',currency:'美元',amount:100};
+  const project = {deliveryPlan:{receipts:[row]}};
+  for (const next of [[{...row,name:'预付款'}], []]) {
+    const result = updateReceiptPlan(project,next);
+    assert.deepEqual(result.issues,[]);
+    assert.deepEqual(result.project.receiptPlanChanges[0].before,[row]);
+    assert.deepEqual(result.project.receiptPlanChanges[0].after,next);
+  }
+});

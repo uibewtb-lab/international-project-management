@@ -94,6 +94,7 @@ import {
 import { writeHistoricalWorkbook, preflightHistory, readHistoricalWorkbook } from './historical-xlsx.mjs';
 import {
   approvalMoneyFields,
+  changeAdjustmentRows,
   lifecycleFields,
   reviewSummary,
   effectivenessRow,
@@ -508,7 +509,7 @@ function historyPicker() {
     `按项目当前阶段选择录入方式，支持 ${FIRST_ACTUAL_YEAR} 年起的项目。`,
     `
     <div class="team-grid history-modes">
-      <section class="team-card"><h3>新备案项目</h3><p>登记备案信息，后续按实际进度逐项推进。</p><div class="actions">${action('录入新备案项目', 'new', '', 'primary')}</div></section>
+      <section class="team-card"><h3>项目备案</h3><p>登记备案信息，后续按实际进度逐项推进。</p><div class="actions">${action('项目备案', 'new', '', 'primary')}</div></section>
       ${routes.map(([kind, label, description, button]) => `<section class="team-card"><h3>${label}</h3><p>${description}</p><div class="actions">${action(button, 'history-manual', kind, 'primary')}</div></section>`).join('')}
     </div>
     <div class="actions section-gap">${action('Excel 批量导入', 'history-xlsx')}</div>`
@@ -791,7 +792,7 @@ function newForm() {
     plan: {}
   };
   showEditor(
-    '新备案项目',
+    '项目备案',
     '备案保存后可进入项目台账和节点链。',
     `<form id="new-project">${editorValidation}<div class="form-grid">
     ${field('项目名称', input('name', 'text', p.name, 'required maxlength="120"'), true)}
@@ -1183,6 +1184,10 @@ function handleProjectAction(button) {
   )
     return;
   switch (button.dataset.action) {
+    case 'add-adjustment':
+    case 'remove-adjustment':
+      changeAdjustmentRows(button);
+      break;
     case 'pick-date': {
       const field = button.closest('[data-date-field]');
       const value = field.querySelector('input[type="text"]').value;

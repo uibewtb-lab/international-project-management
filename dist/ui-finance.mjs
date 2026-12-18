@@ -1,7 +1,8 @@
-import { importedAfterEstimate } from './finance.mjs';
+import { adjustmentRows, importedAfterEstimate } from './finance.mjs';
 import {
   currencies,
   nodeNames,
+  nodeRecorded,
   nowMonth,
   validateFinancialAdjustments,
   inactiveNode,
@@ -18,6 +19,7 @@ import {
   choose,
   val,
   moneyValue,
+  ungroupMoney,
   escape,
   dashboardMoney,
   dateField,
@@ -29,21 +31,43 @@ import { historyFinancialNodes } from './history.mjs';
 import { lifecycleReview, reviewFields, reviewFieldValue, financialAmountFields } from './lifecycle.mjs';
 import { rosterFields } from './ui-teams.mjs';
 
+function adjustmentRow(key, record = {}) {
+  const prefix = 'adjustment-' + key + '-';
+  return `<div class="adjustment-row">
+    <div class="team-heading"><strong>${nodeNames[key]}调整</strong>${action('移除本次调整', 'remove-adjustment')}</div>
+    <div class="form-grid">
+      ${field('OA 调整年月', input(prefix + 'month', 'month', record.month, 'required max="' + nowMonth() + '"'), true)}
+      ${field('调整后金额', moneyInput(prefix + 'amount', record.amount, 'required min="0" step="any"'))}
+      ${field('币种', choose(prefix + 'currency', currencies, record.currency, true))}
+      ${field('调整后毛利率（%）', input(prefix + 'profitRate', 'number', record.profitRate, 'required step="any"'), true)}
+    </div>
+  </div>`;
+}
+
+export function changeAdjustmentRows(button) {
+  const group = button.closest('[data-adjustment-fields]');
+  const list = group.querySelector('[data-adjustment-list]');
+  if (button.dataset.action === 'add-adjustment') {
+    list.insertAdjacentHTML('beforeend', adjustmentRow(group.dataset.adjustmentFields));
+    list.lastElementChild.querySelector('input').focus();
+  } else {
+    button.closest('.adjustment-row').remove();
+  }
+}
+
 export function adjustmentFields(p, key, editing = false) {
-  const record =
-    p?.financialAdjustments?.[key] ??
+  const record = p?.financialAdjustments?.[key] ??
     (!editing ? p?.nodeRollbacks?.findLast((row) => row.key === key)?.financialAdjustment : undefined);
   const active = editing && Boolean(record);
   const prefix = 'adjustment-' + key + '-';
+  const rows = record ? adjustmentRows(record) : [{}];
   return `<div class="fieldset history-section">
     <h3>${nodeNames[key]}调整</h3>
     ${editing ? input(prefix + 'editable', 'hidden', 'yes') : ''}
     <label class="check"><input type="checkbox" name="${prefix}enabled" data-financial-adjustment="${key}"${active ? ' checked' : ''}>已办理${nodeNames[key]}调整</label>
-    <fieldset class="form-grid history-stage" data-adjustment-fields${active ? '' : ' hidden disabled'}>
-      ${field('OA 调整年月', input(prefix + 'month', 'month', record?.month, 'required max="' + nowMonth() + '"'))}
-      ${field('调整后金额', moneyInput(prefix + 'amount', record?.amount, 'required min="0" step="any"'))}
-      ${field('币种', choose(prefix + 'currency', currencies, record?.currency, true))}
-      ${field('调整后毛利率（%）', input(prefix + 'profitRate', 'number', record?.profitRate, 'required step="any"'))}
+    <fieldset class="history-stage" data-adjustment-fields="${key}"${active ? '' : ' hidden disabled'}>
+      <div data-adjustment-list>${rows.map(row => adjustmentRow(key, row)).join('')}</div>
+      ${action('添加一次' + nodeNames[key] + '调整', 'add-adjustment')}
     </fieldset>
   </div>`;
 }
@@ -51,14 +75,13 @@ export function saveFinancialAdjustments(project, data, today = nowMonth()) {
   const draft = {};
   for (const key of historyFinancialNodes) {
     const prefix = 'adjustment-' + key + '-';
-    if (data.has(prefix + 'enabled'))
-      draft[key] = {
-        month: val(data, prefix + 'month'),
-        currency: val(data, prefix + 'currency'),
-        amount: moneyValue(data, prefix + 'amount'),
-        profitRate: val(data, prefix + 'profitRate')
-      };
-    else if (data.has(prefix + 'editable')) draft[key] = null;
+    if (data.has(prefix + 'enabled')) {
+      const values = field => data.getAll(prefix + field);
+      const currency = values('currency'), amount = values('amount'), rate = values('profitRate');
+      draft[key] = values('month').map((month, i) => ({
+        month, currency: currency[i], amount: ungroupMoney(amount[i]), profitRate: rate[i]
+      }));
+    } else if (data.has(prefix + 'editable')) draft[key] = null;
   }
   return validateFinancialAdjustments(project, draft, today);
 }
@@ -226,10 +249,23 @@ function profitRateText(value) {
   return value == null || value === '' ? '' : '毛利率：' + escape(value) + '%';
 }
 
+function externalContractSummary(p) {
+  const contract = p.contract ?? {};
+  const details = [
+    '签约年月：' + escape(p.nodes.signed || '待补录'),
+    '实际签约金额：' + (originalAmountLabel(contract) || '待补录'),
+    '签约币种：' + escape(contract.currency || '待补录'),
+    contract.currency !== '美元' && Number.isFinite(contract.usd) ? '折合美元金额：' + dashboardMoney(contract.usd) : '',
+    p.nodes.effective ? '生效年月：' + escape(p.nodes.effective) : ''
+  ];
+  return `<li><div><strong>对外合同（签约）</strong><small>${details.filter(Boolean).join(' · ')}</small></div></li>`;
+}
+
 export function reviewSummary(p, editable = false) {
   const entries = projectNodeOrder
-    .filter((key) => Object.hasOwn(p.reviews ?? {}, key) && lifecycleReview(p, key))
-    .map((key) => [key, p.reviews[key]]);
+    .filter((key) => key === 'signed' ? nodeRecorded(p, key) || Boolean(p.contract)
+      : (Object.hasOwn(p.reviews ?? {}, key) || p.financialAdjustments?.[key]) && lifecycleReview(p, key))
+    .map((key) => [key, p.reviews?.[key] ?? {}]);
   const update =
     editable && canUpdateApprovalAmount(p)
       ? action(
@@ -241,7 +277,7 @@ export function reviewSummary(p, editable = false) {
   if (!entries.length && !update) return '';
   return `<section class="fieldset"><div class="team-heading"><h3>审批与条件核验记录</h3>${update}</div><ul class="list">${entries
     .map(
-      ([key, record]) => `<li><div><strong>${escape(nodeNames[key])}</strong>
+      ([key, record]) => key === 'signed' ? externalContractSummary(p) : `<li><div><strong>${escape(nodeNames[key])}</strong>
     ${
       historyFinancialNodes.includes(key)
         ? `<small>${[
@@ -269,7 +305,9 @@ export function reviewSummary(p, editable = false) {
       .filter(Boolean)
       .join(' · ')}</small>
     ${key === 'budget' && record.profitRateReason ? `<small>毛利率差异原因：${escape(record.profitRateReason)}</small>` : ''}
-    ${p.financialAdjustments?.[key] ? ((adjustment) => `<small>${nodeNames[key]}调整 · ${escape(adjustment.month)} · ${originalAmountLabel(adjustment)} · ${profitRateText(adjustment.profitRate)}</small>`)(p.financialAdjustments[key]) : ''}
+    ${adjustmentRows(p.financialAdjustments?.[key]).map((row, i) =>
+      `<small>第 ${i + 1} 次${nodeNames[key]}调整 · ${escape(row.month)} · ${originalAmountLabel(row)} · ${profitRateText(row.profitRate)}</small>`
+    ).join('')}
     ${record.closureNote ? `<small>终止说明：${escape(record.closureNote)}</small>` : ''}
     ${record.reference ? `<small>材料索引：${escape(record.reference)}</small>` : ''}
     ${key === 'approved' && Number.isFinite(record.expectedAmountUsd) ? `<small>预计签约金额：${dashboardMoney(record.expectedAmount ?? record.expectedAmountUsd, record.expectedCurrency ?? '美元')}${record.expectedCurrency && record.expectedCurrency !== '美元' ? ' · 折合 ' + dashboardMoney(record.expectedAmountUsd) : ''}</small>` : ''}

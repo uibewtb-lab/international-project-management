@@ -125,7 +125,6 @@ async function verify(b, url, mode) {
     assert.ok(await plan.locator('[name=receipt-plan-confirmed]').isChecked());
     const prior=await state();
     await plan.locator('[name=receipts-amount]').first().fill('10');
-    await plan.locator('[name=receipt-plan-reason]').fill('测试分配保护');
     await plan.locator('[data-action=save-receipt-plan]').first().click();
     assert.match(await plan.locator('.plan-save small').first().innerText(), /超过应收金额/);
     assert.deepEqual(await state(),prior);
