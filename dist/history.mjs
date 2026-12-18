@@ -168,6 +168,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
     warnings = [];
   const mark = (field, message) => errors.push({ field, message });
   const { name, department, country, level, currency } = draft;
+  const platform = draft.manual && (draft.previous ? draft.previous.history?.platformTransfer === true : draft.platformTransfer === true);
   const kind = draft.kind === 'W' ? 'B' : draft.kind;
   const workState =
     draft.kind === 'W' ? 'finished' : kind === 'B' ? historicalExecutionState(draft.executionKnown) : '';
@@ -223,9 +224,9 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
   const actual = money(draft.actual),
     usd = money(draft.usd);
   if (!name) mark('项目名称', '请填写项目名称。');
-  if (!departments.includes(department)) mark('地区部', '请选择有效的地区部。');
-  if (!country) mark('国别', '请填写国别。');
-  if (!levels.includes(level)) mark('项目级别', '请选择有效的项目级别。');
+  if ((!platform || department) && !departments.includes(department)) mark('地区部', '请选择有效的地区部。');
+  if (!platform && !country) mark('国别', '请填写国别。');
+  if ((!platform || level) && !levels.includes(level)) mark('项目级别', '请选择有效的项目级别。');
   if (businessCategory && !businessCategories.includes(businessCategory))
     mark('项目主业类别', '请选择有效的项目主业类别。');
   if (!Object.hasOwn(historyKinds, kind)) mark('录入时项目阶段', '请选择补录时的实际项目阶段。');
@@ -279,12 +280,12 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
       )
         continue;
       const draftReview = draft.financials?.[key] ?? {};
-      const required = manual ? !wasReached || Number.isFinite(reviews[key]?.contractAmount) : key === 'estimate';
+      const required = manual ? (!platform && !wasReached) || Number.isFinite(reviews[key]?.contractAmount) : key === 'estimate';
       const { record, issues } = readFinancialAmount(key, draftReview, reviews[key], { required });
       for (const [label, message] of issues) mark(financialLabel(nodeNames[key], label), message);
       const profitRate = money(draftReview.profitRate);
       if (Number.isFinite(profitRate)) record.profitRate = profitRate;
-      else if (!wasReached || Number.isFinite(reviews[key]?.profitRate) || draftReview.profitRate) {
+      else if ((!platform && !wasReached) || Number.isFinite(reviews[key]?.profitRate) || draftReview.profitRate) {
         mark(nodeNames[key] + '毛利率（%）', '请填写有效的毛利率。');
       }
       if (
@@ -302,13 +303,14 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
   }
   if (manual) {
     if (
-      furthest === 'terminate' &&
+      furthest === 'terminate' && (!platform || draft.beforeTermination) &&
       (!historyMarketingNodes.includes(draft.beforeTermination) ||
         !historyApplicableNodes(level).includes(draft.beforeTermination))
     ) {
       mark('终止前最远已达节点', '请选择终止前实际完成的最远节点。');
     }
     for (const key of reached) {
+      if (platform && !nodes[key]) continue;
       if (
         key !== furthest &&
         key !== draft.beforeTermination &&
@@ -418,7 +420,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
   const estimateAtIntake = previous ? importedAfterEstimate(previous) : reached.includes('estimate');
   const crossingEstimate = reached.includes('estimate') && !priorReached.includes('estimate');
   const requiresApprovalMoney =
-    reachedApproval &&
+    !platform && reachedApproval &&
     !estimateAtIntake &&
     (!priorReached.includes('approved') || crossingEstimate ||
       (!priorReached.includes('estimate') && changed('approvalAmount', 'approvalCurrency', 'approvalUsd')));
@@ -502,7 +504,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
     }
   }
   const effectiveActual = draft.effectiveActual ?? draft.supplemental?.effectiveActual;
-  if (draft.effectiveActual || (effectiveActual && (effectiveActual.amount || effectiveActual.currency))) {
+  if ((!platform && draft.effectiveActual) || (effectiveActual && (effectiveActual.amount || effectiveActual.currency))) {
     if (!signed || !nodes.effective) mark('实际生效金额', '请先填写签约信息和实际生效时间。');
     const moneyIssues = [];
     effectiveActualMoney = readEffectivenessMoney(effectiveActual, '实际生效金额', moneyIssues);
@@ -625,6 +627,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
     workState: !ended ? workState : '',
     history: {
       ...previous?.history,
+      ...(platform ? { platformTransfer: true } : {}),
       estimateAtIntake,
       signed,
       incomplete,

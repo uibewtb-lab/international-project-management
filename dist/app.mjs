@@ -500,7 +500,8 @@ function historyPicker() {
   const routes = [
     ['A', 'OA已备案未签约', '可以只有备案记录；未立项、未概算、未关闭的事项按实登记。', '录入未签约项目'],
     ['B', '已签约或正在执行', '含履约工作已完成但尚未关闭的项目。按实际情况选择最远已达节点。', '录入已签约项目'],
-    ['C', '已完成履约关闭', '录入履约关闭或营销终止事实，归档供查询。', '录入已关闭项目']
+    ['C', '已完成履约关闭', '录入履约关闭或营销终止事实，归档供查询。', '录入已关闭项目'],
+    ['platform', '转平台项目', '从旧 OA 转入，先登记项目名称和最远已达节点，其余资料可后补。', '录入转平台项目']
   ];
   show(
     '项目录入',
@@ -713,7 +714,8 @@ function saveProjectBasicEdit(data, stored, changed) {
     ...Object.fromEntries(projectIdentityFields.filter((key) => changed.has(key)).map((key) => [key, val(data, key)]))
   };
   const issues = [];
-  if (!project.name || !project.country || !departments.includes(project.department))
+  if (project.history?.platformTransfer && !project.name) issues.push('请填写项目名称。');
+  if (!project.history?.platformTransfer && (!project.name || !project.country || !departments.includes(project.department)))
     issues.push('请填写项目名称、国别和有效地区部。');
   if (project.businessCategory && !businessCategories.includes(project.businessCategory))
     issues.push('请选择有效的项目主业类别。');

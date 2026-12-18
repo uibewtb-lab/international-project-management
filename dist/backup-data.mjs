@@ -118,7 +118,8 @@ const isDeliverySchedule = (data, actual) =>
 
 export const isProject = (p) =>
   object(p) &&
-  [p.id, p.name, p.department, p.country, p.level].every(hasText) &&
+  [p.id, p.name].every(hasText) &&
+  [p.department, p.country, p.level].every(value => hasText(value) || (p.history?.platformTransfer === true && value === '')) &&
   object(p.nodes) &&
   Object.values(p.nodes).every(knownDate) &&
   object(p.plan) &&

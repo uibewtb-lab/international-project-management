@@ -18,6 +18,7 @@ import { receiptPlanSettings, readDeliveryPlans, readMilestoneMonths } from './u
 import { readNamedRoster } from './ui-teams.mjs';
 
 export function syncHistoryReachedForm(form, levelChanged = false) {
+  const platform = form.dataset?.platform === 'true';
   const { kind, level, furthest, beforeTermination } = form.elements;
   if (levelChanged) {
     const applicable = historyApplicableNodes(level.value);
@@ -31,15 +32,15 @@ export function syncHistoryReachedForm(form, levelChanged = false) {
   const terminated = furthest.value === 'terminate';
   form.querySelector('[data-history-termination]').hidden = !terminated;
   beforeTermination.disabled = !terminated;
-  beforeTermination.required = terminated;
+  beforeTermination.required = terminated && !platform;
   const stage = historyFormStage(level.value, furthest.value, beforeTermination.value);
   const { reached } = stage;
   kind.value = stage.kind;
   form.querySelector('[data-stage-label]').value = stage.label;
   const approval = form.querySelector('[data-history-approval]');
   if (approval) {
-    approval.hidden = approval.disabled = !level.value || !reached.includes('approved');
-    const required = !form.dataset.id && !approval.disabled && !reached.includes('estimate');
+    approval.hidden = approval.disabled = (!level.value && !platform) || !reached.includes('approved');
+    const required = !platform && !form.dataset.id && !approval.disabled && !reached.includes('estimate');
     for (const key of ['approvalAmount', 'approvalCurrency', 'approvalUsd']) {
       const control = form.elements[key];
       if (control) control.required = required;
@@ -81,6 +82,7 @@ export function syncHistoryReachedForm(form, levelChanged = false) {
     row.querySelector('[data-history-date]').hidden = Boolean(skipped);
     month.disabled = !visible || Boolean(skipped);
     month.required =
+      !platform &&
       !month.disabled &&
       !row.hasAttribute?.('data-legacy-undated') &&
       key !== 'deliveryTeam' &&

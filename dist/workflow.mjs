@@ -87,7 +87,7 @@ export function historyCovered(p, key) {
   if (
     !p.history ||
     (key === 'transfer' && historicalTransferPending(p)) ||
-    ['effective', 'deliveryTeam', 'terminate', 'close'].includes(key) ||
+    ((key === 'effective' && !p.history.platformTransfer) || ['deliveryTeam', 'terminate', 'close'].includes(key)) ||
     usesContractSettlement(p, key) ||
     p.history.incomplete?.includes(key) ||
     (teamKeys.includes(key) && !hasProjectTeams(p.level))

@@ -84,7 +84,7 @@ export function lifecycleFields(p, key, correcting = false, historyEntry = false
         }预算毛利率原则上不得低于概算，低于时须说明差异原因。</p><p>请确认以下两项计划均已提交至战略运营部（《国际项目管理办法》第三十五条第（一）项）。</p>`
       : '';
   return `<section class="fieldset"><h3>${escape(nodeNames[key])} · 条件核验</h3>${date}<p${key === 'approved' ? ' data-approval-route' : ''}>${escape(review.hint)}</p>${estimateHint}${budgetHint}
-    ${historyEntry ? '<p>已立项、尚未完成概算时须填写立项预计签约金额。首次录入时已完成概算的项目可留空。</p>' : ''}
+    ${historyEntry && !p.history?.platformTransfer ? '<p>已立项、尚未完成概算时须填写立项预计签约金额。首次录入时已完成概算的项目可留空。</p>' : ''}
     <div class="form-grid">
     ${reviewFields(p, key)
       .filter(([name]) => name !== 'profitRate')

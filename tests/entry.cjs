@@ -17,7 +17,7 @@ const {pathToFileURL}=require('node:url');
    assert.equal(await page.locator('.topbar [data-action=new]').count(),0);
    await page.click('.topbar [data-action=history]');
    const cards=page.locator('.history-modes .team-card');
-   assert.deepEqual(await cards.locator('h3').allTextContents(),['新备案项目','OA已备案未签约','已签约或正在执行','已完成履约关闭']);
+   assert.deepEqual(await cards.locator('h3').allTextContents(),['新备案项目','OA已备案未签约','已签约或正在执行','已完成履约关闭','转平台项目']);
    await page.screenshot({path:'build/entry-'+width+'.png'});
    await cards.nth(2).locator('button').click();
    await control('level').selectOption('一般项目');

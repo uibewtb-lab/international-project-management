@@ -57,3 +57,7 @@ storage.mjs 读取时检查集合及每项的 id、nodes、plan。规范化会�
 ## 试用分支 V138.14.0-beta.1
 
 intakeNode 保存首次录入节点，编辑不变。旧数据缺失时由 firstRecordedNode 读取兼容字段。history 用于保留已有节点和计划信息。原有 Excel 列名继续接受。 详见[试用说明](releases/v138.14.0-beta.1.md)。
+
+## 转平台项目
+
+history.platformTransfer 为布尔值，仅旧平台转入时写入 true。允许地区部、国别和级别为空字符串。

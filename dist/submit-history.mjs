@@ -79,7 +79,7 @@ export function submitHistory({
     stored?.subcontracts?.length || (stage.subcontracts && contracts.length)
   );
   const result = validateHistorical(
-    { ...draft, editChanges: changed, subcontractManagedSettlement },
+    { ...draft, platformTransfer: form.dataset.platform === 'true', editChanges: changed, subcontractManagedSettlement },
     projects
   );
   if (result.errors.length) {

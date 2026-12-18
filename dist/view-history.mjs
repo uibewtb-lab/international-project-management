@@ -53,6 +53,7 @@ export function renderHistoryManual({
   projectEditSections,
   details
 }) {
+  const platform = p ? p.history?.platformTransfer === true : preset === 'platform';
   const nodes = p?.nodes ?? {};
   const furthest = p ? recordedHistoryFurthest(p) : ({ A: 'filed', B: 'signed', C: 'close' }[preset] ?? '');
   const inlineActuals = !p || !nodeRecorded(p, 'signed');
@@ -97,8 +98,8 @@ export function renderHistoryManual({
             key,
             'history',
             record,
-            !wasReached || Number.isFinite(record?.contractAmount),
-            !wasReached || Number.isFinite(record?.profitRate)
+            (!platform && !wasReached) || Number.isFinite(record?.contractAmount),
+            (!platform && !wasReached) || Number.isFinite(record?.profitRate)
           )}
           ${key === 'budget' ? field('毛利率差异原因', textArea('review-budget-profitRateReason', record?.profitRateReason), true) : ''}
         </div>
@@ -114,7 +115,7 @@ export function renderHistoryManual({
   const historyNodeDate = (key) => {
     const team = teamKeys.includes(key);
     return `<div data-history-node="${key}"${p && reached.includes(key) && !nodes[key] ? ' data-legacy-undated' : ''}${team ? ' class="history-team-node"' : ''}>
-            <div data-history-date>${field(nodeNames[key] + '完成年月' + (key === 'forecast' ? '（最远节点为预决算时必填）' : ''), input('actual-' + key, 'text', nodes[key], years + ' pattern="[0-9]{4}(-(0[1-9]|1[0-2]))?"'))}</div>
+            <div data-history-date>${field(nodeNames[key] + '完成年月' + (!platform && key === 'forecast' ? '（最远节点为预决算时必填）' : ''), input('actual-' + key, 'text', nodes[key], years + ' pattern="[0-9]{4}(-(0[1-9]|1[0-2]))?"'))}</div>
             ${
               team
                 ? `<div data-history-reason>${field('不成立原因（必填）', input('reason-' + key, 'text', p?.teams?.[key]?.reason, 'maxlength="500"'))}</div>
@@ -126,7 +127,7 @@ export function renderHistoryManual({
   const approvalSection = (
     date
   ) => `<fieldset class="history-stage" data-history-approval${level && reached.includes('approved') ? '' : ' hidden disabled'}>
-        ${lifecycleFields({ ...p, level: level === '重点项目' ? '重点项目' : '一般项目' }, 'approved', true, true, 'review', date)}
+        ${lifecycleFields({ ...p, history: { ...p?.history, platformTransfer: platform }, level: level === '重点项目' ? '重点项目' : '一般项目' }, 'approved', true, true, 'review', date)}
       </fieldset>`;
   const signingSection = (
     date = ''
@@ -167,16 +168,16 @@ export function renderHistoryManual({
     </section>`;
   };
   showEditor(
-    p ? '编辑项目信息' : '逐条录入项目',
-    p ? p.name : '已达节点按实际完成年月登记。签约金额可后续补录。',
+    p ? '编辑项目信息' : platform ? '录入转平台项目' : '逐条录入项目',
+    p ? p.name : platform ? '填写项目名称并选择最远已达节点即可保存。缺失资料可在编辑信息中补充。' : '已达节点按实际完成年月登记。签约金额可后续补录。',
     `
-    <form id="history-manual" data-id="${escape(p?.id)}">
+    <form id="history-manual" ${platform ? 'data-platform="true"' : ''} data-id="${escape(p?.id)}">
       ${editorValidation}
       <div class="form-grid">
         ${field('项目名称', input('name', 'text', p?.name, 'required maxlength="120"'), true)}
-        ${field('地区部', choose('department', departments, p?.department, true))}
-        ${field('国别', input('country', 'text', p?.country, 'required maxlength="60"'))}
-        ${field('项目级别', choose('level', levels, p?.level, true))}
+        ${field('地区部', choose('department', departments, p?.department, !platform))}
+        ${field('国别', input('country', 'text', p?.country, (platform ? '' : 'required ') + 'maxlength="60"'))}
+        ${field('项目级别', choose('level', levels, p?.level, !platform))}
         ${field('项目主业类别', choose('businessCategory', businessCategories, p?.businessCategory))}
         ${field(
           (p ? '当前项目阶段' : '录入时项目阶段') + '（随最远已达节点更新）',

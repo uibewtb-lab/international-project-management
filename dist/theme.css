@@ -480,3 +480,4 @@ input[name="actual-settlement"][readonly] {background:#f4f7fb;color:#123769;font
 #editor [data-conversion][hidden] { display: none; }
 
 [data-history-financial] > .form-grid > [data-history-node] {grid-column:1/-1}
+.history-modes .team-card:last-child:nth-child(odd){grid-column:1/-1}
