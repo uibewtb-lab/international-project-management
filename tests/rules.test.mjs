@@ -417,3 +417,47 @@ test('收汇计划改字和移除可不填原因，仍有修改前后记录', ()
     assert.deepEqual(result.project.receiptPlanChanges[0].after,next);
   }
 });
+
+import { levels, deliveryActualKinds } from '../dist/catalog.mjs';
+import { validateDeliveryActuals } from '../dist/delivery.mjs';
+
+const closeReview = {
+  completion: '与业主、分包等责任方已签署权利义务终止协议',
+  finalDone: '否', cashDone: '已确认', archive: '已确认'
+};
+const closeAt = (p, close) => applyProgress(p, { close }, {}, null, '2025-12', { reviews: { close: closeReview } });
+for (const level of levels) {
+  for (const kind of Object.keys(deliveryActualKinds)) {
+    test(level + ' 履约关闭校验所有实绩批次 ' + kind, () => {
+      const rows = ['2025-06', '2025-05'].map(month => ({ month }));
+      const p = { ...project, level, deliveryActuals: { [kind]: rows } };
+      assert.deepEqual(closeAt(p, '2025-06').issues, []);
+      assert.match(closeAt(p, '2025-05').issues.join(), /履约关闭/);
+      assert.equal(p.nodes.close, undefined);
+    });
+  }
+}
+const subcontract = { id:'sc', vendor:'甲', title:'合同', content:'服务', status:'履约中',
+  currency:'人民币', amount:100, month:'2025-06' };
+const archived = { ...project, nodes:{ ...project.nodes, close:'2025-05' } };
+test('分包签约与履约关闭双向校验，允许同月及同年未知月份', () => {
+  const add = month => updateSubcontracts(archived, [{ ...subcontract, month }], [], '2025-12', true);
+  assert.match(add('2025-06').issues.join(), /履约关闭/);
+  assert.deepEqual(add('2025-05').issues, []);
+  assert.match(closeAt({ ...project, subcontracts:[subcontract] }, '2025-05').issues.join(), /履约关闭/);
+  assert.deepEqual(nodeDateConflicts(project, { nodes:{close:'2025'}, subcontracts:[subcontract] }), []);
+});
+test('已关闭项目补录实际收汇不得晚于关闭', () => {
+  const receipts = [{ name:'尾款', month:'2025-06', ratio:100 }];
+  assert.match(validateDeliveryActuals({ receipts }, archived, '2025-12').issues.join(), /履约关闭/);
+});
+
+test('已关闭项目更正分包合同和新增结算均受关闭年月限制', () => {
+  const row = { ...subcontract, month:'2025-05' };
+  const p = { ...archived, subcontracts:[row] };
+  assert.match(correctSubcontract(p, row.id, { month:'2025-06' }, false, '2025-12').issues.join(), /履约关闭/);
+  const settlement = { accepted:'2025-05-01', month:'2025-06', amount:100, balance:0 };
+  const result = updateSubcontracts(p, [], [{ id:row.id, settlement }], '2025-12', true);
+  assert.match(result.issues.join(), /履约关闭/);
+  assert.equal(result.contracts[0].settlement, undefined);
+});

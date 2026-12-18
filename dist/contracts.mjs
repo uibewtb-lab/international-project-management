@@ -30,6 +30,10 @@ export function updateSubcontracts(p, added = [], settlements = [], today = nowM
       issues.push('请完整填写分包商、合同信息、金额及有效的签约年月。');
       continue;
     }
+    if (p.nodes.close && precedesKnownDate(p.nodes.close, contract.month)) {
+      issues.push('分包合同签约年月不能晚于已登记的履约关闭时间。');
+      continue;
+    }
     if (contract.settlementMode === 'exempt' && !contract.settlementExemption) {
       issues.push('免办竣工结算须注明对应制度依据：' + contract.title);
       continue;
@@ -76,6 +80,10 @@ export function updateSubcontracts(p, added = [], settlements = [], today = nowM
       issues.push('请填写有效的验收日期、结算年月、结算币种、结算金额和尾款金额。');
       continue;
     }
+    if (p.nodes.close && precedesKnownDate(p.nodes.close, settlement.month)) {
+      issues.push('结算年月不能晚于已登记的履约关闭时间。');
+      continue;
+    }
     contracts[index] = { ...contract, settlement: { ...settlement, currency: settlementCurrency } };
   }
   return { issues, contracts };
@@ -108,14 +116,6 @@ export function correctSubcontract(p, id, draft, isSettlement, today = nowMonth(
     today,
     true
   );
-  if (
-    settlement?.month !== original.settlement?.month &&
-    settlement?.month &&
-    p.nodes.close &&
-    precedesKnownDate(p.nodes.close, settlement.month)
-  ) {
-    issues.push('结算年月不能晚于已登记的履约关闭时间。');
-  }
   const corrected = contracts.find((c) => c.id === id);
   if (issues.length) return { issues };
   const project = { ...p, subcontracts: rows.map((c) => (c.id === id ? corrected : c)) };

@@ -342,6 +342,8 @@ async function verify(b, url, mode) {
                     }
                 }, i);
             }
+            if (next === 'receipts' && furthest === 'new')
+              await c.locator('.delivery-plan-row [name$="-month"]:visible').last().fill('2022-05');
             let whole = c.locator('[name=node]');
             if (await whole.count()) await whole.check();
           }
@@ -394,6 +396,10 @@ async function verify(b, url, mode) {
         if (['signed','budget','effective'].includes(next) && furthest==='new') {
           const label={signed:'对外合同（签约）',budget:'预算',effective:'生效'}[next];
           await rejectDate('completed-'+next,'2021-01',label+'须在');
+        }
+        if (next === 'close' && furthest === 'new') {
+          assert.ok(a.deliveryActuals.receipts.some(row => row.month === '2022-05'));
+          await rejectDate('completed-close', '2022-04', '履约关闭不能早于实际收汇');
         }
         if (next === 'forecast' && a.nodes.budget === '2021-08')
           await rejectDate('completed-forecast','2021-07','预决算不能早于预算');

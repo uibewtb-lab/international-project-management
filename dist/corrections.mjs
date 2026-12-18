@@ -257,6 +257,19 @@ export function nodeDateConflicts(previous, project) {
     if (precedesKnownDate(nodes[later], nodes[before]))
       issues.add(nodeNames[later] + '不能早于' + nodeNames[before] + '。');
   }
+  if (nodes.close && changed('close')) {
+    const afterClose = month => month && precedesKnownDate(nodes.close, month);
+    for (const [kind, rows] of Object.entries(project.deliveryActuals ?? {})) {
+      if (rows.some(row => afterClose(row.month))) {
+        const label = kind === 'receipts' ? '实际收汇' : nodeNames[batchDeliveryNodes[kind]];
+        issues.add('履约关闭不能早于' + label + '记录。');
+      }
+    }
+    for (const contract of subcontractList(project)) {
+      if (afterClose(contract.month)) issues.add('履约关闭不能早于分包合同签约年月。');
+      if (afterClose(contract.settlement?.month)) issues.add('履约关闭不能早于分包竣工结算年月。');
+    }
+  }
   return [...issues];
 }
 export function correctedDateIssues(previous, project, today = nowMonth()) {
@@ -270,30 +283,17 @@ export function correctedDateIssues(previous, project, today = nowMonth()) {
       issues.push(nodeNames[key] + `：请填写 ${FIRST_ACTUAL_YEAR} 年起且不晚于当前的有效完成时间。`);
       continue;
     }
-    const laterClosure = nodes.close;
     for (const [kind, rows] of Object.entries(project.deliveryActuals ?? {})) {
       const lower = key === 'filed' || (key === 'signed' && kind !== 'training');
-      if (
-        rows.some(
-          (row) =>
-            row.month &&
-            ((lower && precedesKnownDate(row.month, month)) ||
-              (key === 'close' && precedesKnownDate(laterClosure, row.month)))
-        )
-      ) {
+      if (lower && rows.some(row => row.month && precedesKnownDate(row.month, month))) {
         issues.push(
           '所填时间与已有' + (kind === 'receipts' ? '实际收汇' : nodeNames[batchDeliveryNodes[kind]]) + '记录冲突。'
         );
       }
     }
-    if (
-      subcontractList(project).some(
-        (c) =>
-          ((key === 'budget' || key === 'filed') && precedesKnownDate(c.month, month)) ||
-          (key === 'close' && c.settlement?.month && precedesKnownDate(month, c.settlement.month))
-      )
-    ) {
-      issues.push('所填时间与已有分包签约或结算记录冲突。');
+    if ((key === 'budget' || key === 'filed') &&
+        subcontractList(project).some(c => c.month && precedesKnownDate(c.month, month))) {
+      issues.push('所填时间与已有分包签约记录冲突。');
     }
   }
   return [...new Set(issues)];

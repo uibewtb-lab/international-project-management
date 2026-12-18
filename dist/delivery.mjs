@@ -246,6 +246,8 @@ export function validateDeliveryActuals(draft, project, today = nowMonth()) {
         issues.push(field + (kind === 'training' ? '早于备案时间。' : '早于签约时间。'));
       if (complete && compare(month.slice(0, complete.length), complete) > 0)
         issues.push(field + '晚于整项完成时间。请核对整项完成年月。');
+      if (project.nodes.close && knownDateBefore(project.nodes.close, month))
+        issues.push(field + '晚于履约关闭时间。');
       const percentage = ratio == null || ratio === '' ? NaN : Number(ratio);
       if (receipt && !managed && (!Number.isFinite(percentage) || percentage <= 0 || percentage > 100)) {
         issues.push(field + '的收汇比例须大于 0 且不超过 100%。');
@@ -267,8 +269,6 @@ export function validateDeliveryActuals(draft, project, today = nowMonth()) {
       if (kind === 'training') {
         if (!trainingVenues.includes(venue) && !(id?.startsWith('legacy-') && !venue))
           issues.push(field + '请选择在华培训或现场培训。');
-        if (project.nodes.close && knownDateBefore(project.nodes.close, month))
-          issues.push(field + '晚于履约关闭时间。');
       }
       const plan = plannedDeliveryRow(project, kind, { name, planId, planReference, venue });
       if (kind === 'training' && plan?.venue && plan.venue !== venue)
