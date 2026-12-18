@@ -86,15 +86,15 @@ export function lifecycleFields(p, key, correcting = false, historyEntry = false
   return `<section class="fieldset"><h3>${escape(nodeNames[key])} · 条件核验</h3>${date}<p${key === 'approved' ? ' data-approval-route' : ''}>${escape(review.hint)}</p>${estimateHint}${budgetHint}
     ${historyEntry ? '<p>已立项、尚未完成概算时须填写立项预计签约金额。首次录入时已完成概算的项目可留空。</p>' : ''}
     <div class="form-grid">
-    ${key === 'estimate' ? reviewMoneyControls(key, moneyPrefix, record, !correcting || Number.isFinite(record.contractAmount)) : ''}
     ${reviewFields(p, key)
+      .filter(([name]) => name !== 'profitRate')
       .map(([name, label, values]) => {
-        const fieldName = (name === 'profitRate' ? moneyPrefix : 'review') + '-' + key + '-' + name;
+        const fieldName = 'review-' + key + '-' + name;
         const value = reviewFieldValue(record, name);
         const control = Array.isArray(values)
           ? choose(fieldName, values, value, !correcting)
           : input(fieldName, 'number', value, (correcting ? '' : 'required ') + 'step="any"');
-        return field(escape(label), control, key === 'approved' || (key === 'budget' && name === 'detailedTech'));
+        return field(escape(label), control, key === 'approved' || name === 'partnerCostReport' || name === 'detailedTech');
       })
       .join('')}
     ${
@@ -125,7 +125,9 @@ export function lifecycleFields(p, key, correcting = false, historyEntry = false
     <fieldset class="field" data-approval-deadline ${record.tender ? '' : 'hidden disabled'}>${dateField('截标日期', 'approvalBidDeadline', record.bidDeadline)}</fieldset>`
         : ''
     }
-    ${key === 'budget' ? reviewMoneyControls(key, moneyPrefix, record, !correcting || Number.isFinite(record.contractAmount)) : ''}
+    ${key === 'estimate' || key === 'budget'
+      ? financialInfo(key, moneyPrefix, record, !correcting || Number.isFinite(record.contractAmount), !correcting)
+      : ''}
     ${key === 'budget' ? field('毛利率差异原因（低于概算时必填）', textArea('review-budget-profitRateReason', record.profitRateReason), true) : ''}
     ${
       ['terminate', 'close'].includes(key)
@@ -140,7 +142,7 @@ function reviewMoneyControls(key, prefix, record, required) {
     .map(([name, label, rules]) => {
       const fieldName = prefix + '-' + key + '-' + name;
       const value = record[name];
-      if (name === 'contractAmountUsd') return conversionField(fieldName, record.contractCurrency, value);
+      if (name === 'contractAmountUsd') return conversionField(fieldName, record.contractCurrency, value, false, true);
       return field(
         label,
         Array.isArray(rules)
@@ -168,7 +170,8 @@ export function financialInfo(key, prefix, record = {}, required = false, profit
         'number',
         record.profitRate,
         'step="any"' + (profitRequired ? ' required' : '')
-      )
+      ),
+      true
     )
   );
 }

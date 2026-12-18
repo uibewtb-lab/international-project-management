@@ -29,6 +29,33 @@ async function verify(b, url, mode) {
   const state = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k) || '[]').at(-1), key);
   const f = p.locator('#editor form');
   const select = (n, value) => f.locator('[name=' + n + ']').selectOption(value);
+  async function checkFinance(prefix, node, route) {
+    const byName = name => f.locator('[name="' + name + '"]:visible').first();
+    const name = prefix + '-' + node + '-';
+    const currency = byName(name + 'contractCurrency');
+    const original = await currency.inputValue();
+    for (const value of ['欧元', '美元']) {
+      await currency.selectOption(value);
+      const box = suffix => byName(name + suffix).boundingBox();
+      const amount = await box('contractAmount');
+      const unit = await currency.boundingBox();
+      const rate = await box('profitRate');
+      assert.equal(amount.y, unit.y);
+      assert.ok(amount.x < unit.x && rate.y > amount.y && rate.width > amount.width * 1.9);
+      if (node === 'estimate' && route !== 'entry') {
+        const report = await byName('review-estimate-partnerCostReport').boundingBox();
+        assert.ok(report.y < amount.y && report.width === rate.width);
+      }
+      assert.equal(await byName(name + 'contractAmountUsd').count(), Number(value !== '美元'));
+      if (value !== '美元') {
+        const usd = await box('contractAmountUsd');
+        assert.ok(usd.y > amount.y && usd.y < rate.y && usd.width === rate.width);
+      }
+      await currency.evaluate(el => el.scrollIntoView({block:'center'}));
+      await shot(route + '-' + node + '-' + value);
+    }
+    await currency.selectOption(original);
+  }
   const fill = (n, value) => f.locator('[name=' + n + ']:visible').fill(value);
   try {
     await p.goto(url + '#projects');
@@ -45,6 +72,12 @@ async function verify(b, url, mode) {
     await act('progress');
     await f.locator('[name=node][value=approved]').check();
     await shot('progress');
+    for (const node of ['estimate','budget']) {
+      const checkbox = f.locator('[name=node][value=' + node + ']');
+      await checkbox.check();
+      await checkFinance('review', node, 'progress');
+      await checkbox.uncheck();
+    }
     const defaultMonth = await f.locator('[name=completed-approved]').inputValue();
     assert.equal(
       defaultMonth,
@@ -169,6 +202,7 @@ async function verify(b, url, mode) {
           if (level === '重点项目' && furthest === 'budget') {
             await f.locator('[name=adjustment-budget-enabled]').scrollIntoViewIfNeeded();
             await shot('budget');
+            for (const node of ['estimate','budget']) await checkFinance('history', node, 'entry');
             for (const k of ['estimate', 'budget']) {
               const prefix = 'adjustment-' + k + '-';
               await f.locator('[name=' + prefix + 'enabled]').check();
@@ -200,6 +234,7 @@ async function verify(b, url, mode) {
           }
           await act('edit');
           if (level === '一般项目' && furthest === 'budget') {
+            for (const node of ['estimate','budget']) await checkFinance('history', node, 'edit');
             for (let i = 1; i <= 5; i++) {
               await act('add-contract');
               const card = f.locator('.contract-draft').last();

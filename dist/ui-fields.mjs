@@ -27,9 +27,9 @@ export const empty = (title, copy = '', controls = '') =>
   `<div class="empty"><div class="empty-icon" aria-hidden="true">▤</div><h3>${title}</h3>${copy ? '<p>' + copy + '</p>' : ''}${controls}</div>`;
 export const displayStage = (p) => badge(trackingStage(p), closed(p) ? '' : 'good');
 // Only the paired currency controls this amount. Disabled inputs are omitted from FormData.
-export function conversionField(name, currency, value, required = false) {
+export function conversionField(name, currency, value, required = false, wide = false) {
   const visible = Boolean(currency && currency !== '美元');
-  return `<label class="field" data-conversion${visible ? '' : ' hidden'}><span>折合美元金额</span>${
+  return `<label class="field${wide ? ' wide' : ''}" data-conversion${visible ? '' : ' hidden'}><span>折合美元金额</span>${
     moneyInput(name, visible ? value : '', 'min="0" step="any"' + (visible ? (required ? ' required' : '') : ' disabled'))
   }</label>`;
 }
