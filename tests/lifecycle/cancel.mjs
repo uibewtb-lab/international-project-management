@@ -3,7 +3,7 @@ import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 import {levels} from '../../dist/catalog.mjs';
 const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--disable-gpu']});
-const key='intl-project-desk-v1';
+const key='intl-external-contracts-v1';
 let count=0;
 try {
   for(const level of levels){

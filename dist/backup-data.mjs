@@ -2,6 +2,7 @@ const validMonth = (value) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(value);
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 function itemKey(item, path) {
   if (!object(item)) return undefined;
+  if(path.endsWith('.changes')&&item.no)return item.no;
   if (path === 'subcontracts' && hasText(item.vendor) && hasText(item.title))
     return JSON.stringify([normalizeBackupName(item.vendor), normalizeBackupName(item.title)]);
   if (path === 'deliveryPlan.receipts' && item.managed) return undefined;
@@ -18,6 +19,11 @@ function itemKey(item, path) {
 }
 export function mergeFields(existing, incoming, path = '', contractIds = new Map()) {
   if (existing === undefined) return incoming;
+  if(path==='external'&&existing&&incoming){
+    const combined=mergeFields(existing,incoming,'contractBundle',contractIds);
+    combined.alerts=incoming.alerts||[];
+    return combined;
+  }
   if (path === 'effectiveEvents') return incoming;
   if (path === 'receiptPlanConfirmation') return incoming;
   if (incoming == null || (typeof incoming === 'string' && !incoming.trim())) return existing;

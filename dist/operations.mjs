@@ -1,3 +1,4 @@
+import { signingRows, activeEvents } from './external.mjs';
 import { FIRST_TREND_YEAR, isActualPeriod } from './catalog.mjs';
 import { currencies, isBusinessDepartment, nowMonth, isMonth, isDate } from './catalog.mjs';
 import { nodeRecorded } from './project-state.mjs';
@@ -12,6 +13,7 @@ export const validSignedContract = (contract) =>
   );
 export function signedAmountUSD(p) {
   if (!nodeRecorded(p, 'signed')) return 0;
+  if(p.external)return signingRows(p).reduce((n,r)=>n+signedAmountUSD(r),0);
   const contract = p.contract;
   if (
     !contract ||
@@ -27,7 +29,7 @@ export function signedTotals(projects) {
   const totals = { 美元: 0, 欧元: 0, 人民币: 0 };
   let signedUSD = 0,
     pendingUSD = 0;
-  for (const p of projects) {
+  for (const p of projects.flatMap(signingRows)) {
     if (!isBusinessDepartment(p.department) || !nodeRecorded(p, 'signed')) continue;
     const contract = p.contract;
     if (
@@ -51,7 +53,7 @@ export function annualSignedTotals(projects, currentYear = Number(nowMonth().sli
     pending: 0
   }));
   let missingYear = 0;
-  for (const project of projects) {
+  for (const project of projects.flatMap(signingRows)) {
     if (!isBusinessDepartment(project.department) || project.sample || !nodeRecorded(project, 'signed')) continue;
     const date = project.nodes.signed ?? '';
     if (!/^20\d{2}$/.test(date) && !isMonth(date) && !isDate(date)) {
@@ -146,14 +148,17 @@ export function annualActualTotals(projects, metric, currentYear = Number(nowMon
         : nodeRecorded(project, 'signed')
           ? (project.deliveryActuals?.receipts ?? [])
           : [];
-    for (const { month = '', amount, currency } of entries) {
+    const contractEntries=(project.external?.contracts||[]).flatMap(c=>activeEvents(c)
+      .filter(e=>!e.plan&&e.step===(metric==='effective'?'生效':'收汇'))
+      .map(e=>({month:e.date,amount:e.amount,currency:c.currency,external:true})));
+    for (const { month = '', amount, currency, external } of [...entries,...contractEntries]) {
       if (!/^20[0-9]{2}$/.test(month) && !isMonth(month) && !isDate(month)) {
         missingYear++;
         continue;
       }
       const annual = years[Number(month.slice(0, 4)) - firstYear];
       if (!annual) continue;
-      if (!currencies.includes(currency) || !Number.isFinite(amount) || (amount < 0 && metric !== 'effective'))
+      if (!currencies.includes(currency) || !Number.isFinite(amount) || (amount < 0 && metric !== 'effective' && !external))
         annual.pending++;
       else annual.totals[currency] = (annual.totals[currency] ?? 0) + amount;
     }

@@ -44,3 +44,7 @@
 ## V138.14.0-beta.5
 
 项目备案入口名称统一，核验记录展示对外合同。允许多次概预算调整，允许无原因修改应收计划。
+
+## 对外合同测试分支
+
+[试用范围、规则及限制](EXTERNAL_CONTRACTS.md)。仅在 feature/external-contracts 生效。

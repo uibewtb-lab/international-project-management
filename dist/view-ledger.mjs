@@ -1,3 +1,4 @@
+import { contractSummary } from './ui-external.mjs';
 import {
   nodeRecorded,
   trackingStage,
@@ -45,7 +46,7 @@ export function renderProjectPage({
         (!f.amountState || amountState === f.amountState) &&
         (!f.minUSD || (usd !== null && usd >= Number(f.minUSD))) &&
         (!f.maxUSD || (usd !== null && usd <= Number(f.maxUSD))) &&
-        [p.name, p.country, p.owner, p.manager, p.oaReference].join(' ').toLowerCase().includes(f.query.toLowerCase())
+        [p.name, p.country, p.owner, p.manager, p.oaReference,...(p.external?.contracts||[]).map(c=>c.no)].join(' ').toLowerCase().includes(f.query.toLowerCase())
       );
     });
   const [, value] = projectColumns[projectSort.key];
@@ -75,7 +76,7 @@ export function renderProjectPage({
         .filter(Boolean)
         .join(' · ');
       return `<tr><td>${projectLink(p)}${subtitle ? `<small>${escape(subtitle)}</small>` : ''}
-    <a class="link-button project-matrix-link" href="#matrix?project=${encodeURIComponent(p.id)}" aria-label="查看${escape(p.name)}的计划矩阵">查看计划矩阵</a></td><td>${escape(p.department)}</td><td>${escape(p.level)}</td><td>${displayStage(p)}</td><td>${escape(p.nodes.filed || '备案月份未记录')}</td><td class="ledger-amount">${usdText(usd)}</td><td>${escape(next)}</td><td>${escape(p.manager)}</td></tr>`;
+    <a class="link-button project-matrix-link" href="#matrix?project=${encodeURIComponent(p.id)}" aria-label="查看${escape(p.name)}的计划矩阵">查看计划矩阵</a></td><td>${escape(p.department)}</td><td>${escape(p.level)}</td><td>${displayStage(p)}</td><td>${escape(p.nodes.filed || '备案月份未记录')}</td><td class="ledger-amount">${usdText(usd)}<small>${contractSummary(p)}</small></td><td>${escape(next)}</td><td>${escape(p.manager)}</td></tr>`;
     })
     .join('');
   return (

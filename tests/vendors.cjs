@@ -18,7 +18,7 @@ const rows=[
  p.on('pageerror',e=>errors.push(e.message));
  const target=process.argv[2]||pathToFileURL('build/package/Open-Offline.html').href;
  const trial=process.env.TRIAL_HTML;
- const key=trial ? process.env.TRIAL_KEY : 'intl-project-desk-v1';
+ const key=trial ? process.env.TRIAL_KEY : 'intl-external-contracts-v1';
  await p.goto(trial ? pathToFileURL(trial).href+'#projects' : target);
  await p.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),[key,rows]);
  await p.reload();
@@ -31,7 +31,7 @@ const rows=[
    await p.setInputFiles('#backup-file',{name:'trial.json',mimeType:'application/json',buffer});
    p.once('dialog',d=>d.accept());
    await p.click('#import-backup');
-   await waitState(p, ()=>JSON.parse(localStorage.getItem('intl-project-desk-v1')||'[]').length===2);
+   await waitState(p, ()=>JSON.parse(localStorage.getItem('intl-external-contracts-v1')||'[]').length===2);
    await p.goto(target); await p.reload();
  }
  const panel=p.locator('.vendor-panel');

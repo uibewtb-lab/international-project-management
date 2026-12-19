@@ -78,8 +78,8 @@ for(const p of [base,{...base,history:{furthest:'budget',signed:true}}, {...base
  assert.match(markup,/data-unified-history-plan/);
 }
 console.log('Passed read-only detail cards and edit placement by source, level and stage.');
-stored.set('intl-project-desk-v1',JSON.stringify([base]));
-handlers['window:storage']({key:'intl-project-desk-v1',newValue:stored.get('intl-project-desk-v1')});
+stored.set('intl-external-contracts-v1',JSON.stringify([base]));
+handlers['window:storage']({key:'intl-external-contracts-v1',newValue:stored.get('intl-external-contracts-v1')});
 const rendered=element('#dialog-content');
 const normalQuery=rendered.querySelector;
 rendered.querySelector=selector=>selector==='[data-project-edit-hub]'?(rendered.innerHTML.includes('data-project-edit-hub="test"')?{dataset:{projectEditHub:'test'}}:null):normalQuery(selector);
@@ -96,7 +96,7 @@ await handlers.submit({preventDefault(){},target:{id:'edit-project',dataset:{id:
  name:base.name,department:base.department,country:base.country,owner:base.owner,manager:base.manager,
  'edit-risk':'高','edit-issue':'测试跟进'
 }}});
-assert.equal(JSON.parse(stored.get('intl-project-desk-v1'))[0].progressNotes.issue,'测试跟进');
+assert.equal(JSON.parse(stored.get('intl-external-contracts-v1'))[0].progressNotes.issue,'测试跟进');
 console.log('Passed contract subeditor cancel back to edit page and saving follow-up notes.');
 for(const [project,id] of [[base,'history-manual'],[{...base,history:{furthest:'budget',signed:true}},'history-manual']]){
  render.editProject(project);
@@ -310,3 +310,17 @@ const combinedRows=await readHistoricalWorkbook(new File([combinedExport],'combi
 assert.match(JSON.stringify(combinedRows),/新卡点/);
 assert.match(JSON.stringify(combinedRows),/旧卡点/);
 console.log('Legacy and current blockers both survive Excel export.');
+
+const {changeExternal}=await import('../dist/external.mjs');
+for(const kind of ['总体合同','无金额框架']){
+ const source={...adjusted.project,contract:kind==='总体合同'?base.contract:null};
+ const registered=changeExternal(source,{action:'签约',kind,no:'P1',amount:10,currency:'美元',signed:'2025-02-01',scope:'一致',estimate:'原概算',budget:'B1',batch:'批1'});
+ const split=changeExternal(registered,{action:'签约',parent:registered.external.legacy,lines:'A|4\nB|6',currency:'美元',signed:'2025-03-01',scope:'一致',estimate:'原概算',budget:'B1',batch:'批2'});
+ const revised=changeExternal(split,{action:'变更',id:split.external.contracts[1].id,no:'协议一',reason:'减量',signed:'2025-04-01',date:'2025-04-02',delta:-1,terms:{质保:'一年'}});
+ const book=await writeHistoricalWorkbook(template,[revised]);
+ const records=await readHistoricalWorkbook(new File([book],'external.xlsx'));
+ const imported=preflightHistory(records,[]);
+ assert.equal(imported.accepted.length,1,JSON.stringify(imported.results));
+ assert.equal(JSON.stringify(imported.accepted[0].external),JSON.stringify(revised.external));
+}
+console.log('PASS Excel contract hierarchy, no-amount framework, amendment history');

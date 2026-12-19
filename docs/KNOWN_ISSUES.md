@@ -9,3 +9,7 @@
 |环境|当前验证依赖 python3 命令，部分 Windows 环境仅有 python|使用 WSL 或提供 python3 命令后再执行 npm test|
 
 新问题记录格式：版本、级别、录入入口、最远节点、操作顺序、预期、实际、脱敏复现、回归用例、修复提交。仅登记有依据的问题。
+
+## 对外合同测试分支
+
+[试用范围、规则及限制](EXTERNAL_CONTRACTS.md)。仅在 feature/external-contracts 生效。

@@ -9,7 +9,7 @@ const {pathToFileURL}=require('node:url');
  const page=await b.newPage({viewport:{width:1440,height:900}});
  page.setDefaultTimeout(3500);
  const errors=[]; page.on('pageerror',e=>errors.push(e.message));
- const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('intl-project-desk-v1')||'[]').at(-1));
+ const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('intl-external-contracts-v1')||'[]').at(-1));
  const act=a=>page.locator('[data-action="'+a+'"]:visible').first().click();
  const form=page.locator('#history-manual');
  const field=k=>form.locator('[name="'+k+'"]').first();

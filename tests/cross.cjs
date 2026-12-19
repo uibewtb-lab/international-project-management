@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const fs = require('node:fs');
 const path = require('node:path');
-const key = 'intl-project-desk-v1';
+const key = 'intl-external-contracts-v1';
 async function verify(b, url, mode) {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' });
   p.setDefaultTimeout(9000);
@@ -130,7 +130,7 @@ async function verify(b, url, mode) {
     }
     await save();
     if (route) {
-      const source = await state();
+      const source = route === 'legacy' ? await p.evaluate(() => JSON.parse(localStorage.getItem('intl-project-desk-v1')).at(-1)) : await state();
       step = route;
       await p.reload();
       const download = async (locator) => {

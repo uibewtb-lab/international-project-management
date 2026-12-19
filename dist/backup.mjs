@@ -33,7 +33,7 @@ export function installProjectBackup({ getProjects, save, refresh, notice, confi
     const url = URL.createObjectURL(backup);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'project-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    link.download = 'external-trial-project-backup-' + new Date().toISOString().slice(0, 10) + '.json';
     document.body.append(link);
     link.click();
     link.remove();
@@ -117,6 +117,9 @@ export function installProjectBackup({ getProjects, save, refresh, notice, confi
         if (receiptAllocationIssues(replacement).length) {
           conflicted++;
           continue;
+        }
+        if(contractIds.size&&replacement.external){
+          replacement.external.links=Object.fromEntries(Object.entries(replacement.external.links).map(([id,value])=>[contractIds.get(id)||id,value]));
         }
         if (contractIds.size && Array.isArray(replacement.reviews?.forecast?.contractIds)) {
           replacement.reviews = {

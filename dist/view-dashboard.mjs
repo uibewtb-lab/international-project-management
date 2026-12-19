@@ -1,3 +1,4 @@
+import { contractSummary } from './ui-external.mjs';
 import { vendorPanel } from './view-vendors.mjs';
 import {
   nowMonth,
@@ -30,6 +31,7 @@ export function renderOverview({
     const projectRows = allSorted()
       .slice(0, 5)
       .map((p) => {
+        if(p.external)return `<li><div>${projectLink(p)}<small>${contractSummary(p)}</small></div></li>`;
         const { amount, currency } = p.contract ?? {};
         const signingAmount =
           nodeRecorded(p, 'signed') && currencies.includes(currency) && Number.isFinite(amount) && amount >= 0
@@ -65,6 +67,7 @@ export function renderOverview({
       <div><h2>已签约合同总额（约合美元）</h2><strong>${dashboardMoney(signedUSD)}</strong><small>${pendingUSD ? '有 ' + pendingUSD + ' 个已签约项目待补美元金额' : '美元合同计原币，其他币种计已填折算金额'}</small></div>
       <div><h2>实际签约额</h2><div class="currency-totals">${currencies.map((currency) => `<div><small>${currency}</small><strong>${dashboardMoney(totals[currency], currency)}</strong></div>`).join('')}</div></div>
     </section>
+    ${projects.some(p=>p.external)?'<section class="panel section-gap"><h2>在手合同与变更</h2>'+projects.filter(p=>p.external&&!p.nodes.close&&!p.nodes.terminate).map(p=>'<p>'+projectLink(p)+' · '+contractSummary(p)+'</p>').join('')+'</section>':''}
     ${annualOperatingData(projects)}
     ${vendorPanel(projects, vendorFilters)}
     <div class="split section-gap"><section class="panel dashboard-ledger"><div class="panel-head"><h2>项目台账</h2><a class="link-button" href="#projects">查看全部</a></div>

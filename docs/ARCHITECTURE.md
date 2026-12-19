@@ -27,3 +27,8 @@
 ## 试用分支 V138.14.0-beta.1
 
 intakeNode 保存首次录入节点，编辑不变。旧数据缺失时由 firstRecordedNode 读取兼容字段。history 用于保留已有节点和计划信息。原有 Excel 列名继续接受。 详见[试用说明](releases/v138.14.0-beta.1.md)。
+
+## 对外合同测试分支
+
+[试用范围、规则及限制](EXTERNAL_CONTRACTS.md)。仅在 feature/external-contracts 生效。
+dist/external.mjs 管理金额、关联、时序和关闭校验，ui-external.mjs 提供合同卡片、编辑器及矩阵，app.mjs 在统一保存入口执行 guardExternal。

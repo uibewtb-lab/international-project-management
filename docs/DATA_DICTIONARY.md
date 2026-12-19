@@ -65,3 +65,8 @@ history.platformTransfer 为布尔值，仅旧平台转入时写入 true。允�
 ## V138.14.0-beta.5
 
 financialAdjustments.estimate与budget沿用原来的最新记录结构。earlier数组按年月升序保留此前调整，同月按登记顺序。receiptPlanChanges的reason允许空字符串。
+
+## 对外合同测试分支
+
+[试用范围、规则及限制](EXTERNAL_CONTRACTS.md)。仅在 feature/external-contracts 生效。
+project.external 包含 contracts、estimates、links、audit、alerts 和 legacy。每份合同以 id 关联 parent，changes 为协议，events 为计划、实绩与退回，legacy 指向沿用旧项目业务记录的合同。

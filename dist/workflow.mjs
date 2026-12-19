@@ -1,3 +1,4 @@
+import { outstanding } from './external.mjs';
 import { firstRecordedNode } from './finance.mjs';
 import { isActualPeriod } from './catalog.mjs';
 import {
@@ -101,7 +102,7 @@ export const execution = (p) => nodeRecorded(p, 'transfer') || historicalTransfe
 export const closed = (p) => nodeRecorded(p, 'terminate') || nodeRecorded(p, 'close');
 export const phase = (p) =>
   closed(p) ? '已归档' : execution(p) || ['running', 'finished'].includes(p.workState) ? '执行' : '推销';
-export const workFinished = (p) => p.workState === 'finished' || nodeRecorded(p, 'final');
+export const workFinished = (p) => !outstanding(p).length && (p.workState === 'finished' || nodeRecorded(p, 'final'));
 export const trackingStages = ['备案后未签约', '已签待转执行', '执行中', '履约已关闭', '营销已终止'];
 export function trackingStage(p) {
   if (nodeRecorded(p, 'close')) return trackingStages[3];
@@ -147,6 +148,10 @@ export function historicalExecutionGap(p, key) {
 }
 
 export function nextStep(p) {
+  if(p.external&&!closed(p)){
+    const pendingContracts=outstanding(p);
+    if(pendingContracts.length)return '合同待履约 '+pendingContracts.length+' 份';
+  }
   const stage = trackingStage(p);
   const steps = pending(p).filter(
     (key) =>

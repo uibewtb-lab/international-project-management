@@ -1,3 +1,5 @@
+import { contractCard } from './ui-external.mjs';
+import { signingRows } from './external.mjs';
 import {
   nodeRecorded,
   trackingStage,
@@ -45,7 +47,7 @@ export function renderDetails({ p, usdText, show, subcontractDetails }) {
     ['负责人', p.manager],
     ['备案月份', p.nodes.filed || '备案月份未记录'],
     ['下一待办', nextStep(p)],
-    ['实际签约金额', p.contract ? originalAmountLabel(p.contract) : nodeRecorded(p, 'signed') ? '待补' : '—'],
+    ['实际签约金额', p.external ? signingRows(p).map(r=>originalAmountLabel(r.contract)).join(' + ')||'暂无计额合同' : p.contract ? originalAmountLabel(p.contract) : nodeRecorded(p, 'signed') ? '待补' : '—'],
     ['约合美元', nodeRecorded(p, 'signed') ? usdText(signedAmountUSD(p)) : '—'],
     ['项目阶段', trackingStage(p)],
     ['项目主业类别', p.businessCategory || '—'],
@@ -66,6 +68,7 @@ export function renderDetails({ p, usdText, show, subcontractDetails }) {
     p.sample ? '演示项目' : p.department,
     `
     <div class="actions">${closed(p) && !canEditDeliveryActuals(p) ? '' : action(closed(p) ? '补录交付记录' : '推进节点', 'progress', p.id, 'primary')}${rollbackNode(p) ? action('退回上一节点', 'rollback-progress', p.id) : ''}${!closed(p) && trackingStage(p) === '执行中' && !workFinished(p) ? action('标记履约工作已完成', 'mark-work-finished', p.id) : p.workState === 'finished' && !closed(p) && !nodeRecorded(p, 'final') ? action('恢复履约工作跟踪', 'resume-work', p.id) : ''}${action('编辑信息', 'edit', p.id)}${action('删除项目', 'delete-project', p.id, 'danger-outline')}</div>
+    ${contractCard(p)}
     <dl class="facts">${entries.map(([k, v]) => `<div><dt>${k}</dt><dd>${escape(v)}</dd></div>`).join('')}</dl>
     ${deliveryPlanSummary(p)}
     ${effectivenessSummary(p)}

@@ -1,3 +1,5 @@
+import { changeExternal, guardExternal } from './external.mjs';
+import { externalForm, contractMatrix } from './ui-external.mjs';
 import { bindVendorPanel } from './view-vendors.mjs';
 import { mountFormIndex } from "./form-index.mjs";
 import { updateAllocationView } from './ui-allocation.mjs';
@@ -139,7 +141,7 @@ import { canEnterDomestic, syncProgressJump, toggleProgressBatch } from './ui-pr
 import { projectFollowUp, reportedIssue } from './follow-up.mjs';
 import { lifecycleReview } from './lifecycle.mjs';
 import { installProjectBackup } from './backup.mjs';
-const storageKey = 'intl-project-desk-v1';
+const storageKey = 'intl-external-contracts-v1';
 const historicalTemplateURL = './historical-import-template.xlsx';
 const pages = { overview: '驾驶舱', projects: '项目台账', matrix: '计划矩阵', alerts: '告警中心' };
 const main = document.querySelector('#content');
@@ -199,6 +201,15 @@ function commit(next) {
     return false;
   }
   try {
+    try {
+      const prior = new Map(projects.map(p=>[p.id,p]));
+      next = next.map(p=>guardExternal(prior.get(p.id),p));
+    } catch(error) {
+      notify(error.message,true);
+      const box=dialogContent.querySelector('.validation');
+      if(box)box.textContent=error.message;
+      return false;
+    }
     projects = saveProjects(localStorage, storageKey, next);
     return true;
   } catch {
@@ -345,7 +356,9 @@ function matrix() {
     matrixDepartment,
     matrixProjectId,
     allSorted
-  });
+  }) + contractMatrix(projects.filter(p=>(!matrixProjectId||p.id===matrixProjectId)
+    &&(!matrixDepartment||p.department===matrixDepartment)
+    &&p.name.normalize('NFKC').toLowerCase().includes(matrixQuery.normalize('NFKC').toLowerCase())),matrixOnlyDeviations);
 }
 
 function matrixComparison(p) {
@@ -1184,6 +1197,9 @@ function handleProjectAction(button) {
   )
     return;
   switch (button.dataset.action) {
+    case 'external':
+      if(p)showEditor('对外合同 · '+button.dataset.mode,p.name,externalForm(p,button.dataset.mode,button.dataset.contract),()=>details(p),'external-form','保存记录');
+      break;
     case 'add-adjustment':
     case 'remove-adjustment':
       changeAdjustmentRows(button);
@@ -1671,6 +1687,25 @@ document.addEventListener('submit', async (event) => {
   const form = event.target;
   event.preventDefault();
   const data = new FormData(form);
+  if(form.id==='external-form'){
+    try {
+      let p=projects.find(r=>r.id===form.dataset.id);
+      const d=Object.fromEntries([...data].map(([k,v])=>[k,v.trim()]));
+      d.id=d.contractId;
+      d.terms=Object.fromEntries(Object.entries(d).filter(([k,v])=>k.startsWith('term-')&&v).map(([k,v])=>[k.slice(5),v]));
+      if(d.action==='执行'){d.action='签约';d.parent=d.id;}
+      if(!p.nodes.signed&&d.action==='签约'){
+        const free=d.kind==='无金额框架';
+        const contract={amount:free?0:Number(d.amount),currency:d.currency,usd:d.currency==='美元'?null:free?0:d.usd?Number(d.usd):null};
+        const result=applyProgress(p,{signed:d.signed.slice(0,7)},{},contract);
+        if(result.issues.length)throw Error(result.issues.join(' '));
+        p=free?{...result.project,contract:null}:result.project;
+      }
+      const updated=changeExternal(p,d);
+      if(commit(projects.map(r=>r.id===updated.id?updated:r)))refreshProject(updated.id);
+    } catch(error){errors(form,[error.message]);}
+    return;
+  }
   if (form.id === 'project-filter') {
     const filters = Object.fromEntries(
       projectFilterKeys.map((key) => [key, (['minUSD', 'maxUSD'].includes(key) ? moneyValue : val)(data, key)])

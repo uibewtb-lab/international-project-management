@@ -1,3 +1,4 @@
+import { validateExternal } from './external.mjs';
 import { adjustmentRows } from './finance.mjs';
 import { projectFollowUp } from './follow-up.mjs';
 import {
@@ -232,6 +233,7 @@ const adjustmentColumns = Object.fromEntries(
 const fields = {
   ...adjustmentColumns,
   ...rosterColumns,
+  external: ['对外合同明细JSON'],
   effectiveEvents: ['生效与撤销明细'],
   closureNote: ['合同叫停或终止原因'],
   ...financialFields,
@@ -755,6 +757,7 @@ function exportProjectCells(p, fixed, nodeCols) {
     effectivePlanAmount: p.effectivePlanMoney?.amount,
     effectivePlanCurrency: p.effectivePlanMoney?.currency,
     closureNote: p.reviews?.[p.nodes.terminate ? 'terminate' : 'close']?.closureNote,
+    external:p.external?JSON.stringify({...p.external,domestic:p.subcontracts||[]}):'',
     effectiveEvents: formatEffectivenessEvents(p.effectiveEvents ?? []),
     effectiveActualAmount: p.effectiveActualMoney?.amount,
     effectiveActualCurrency: p.effectiveActualMoney?.currency,
@@ -804,7 +807,7 @@ function exportProjectCells(p, fixed, nodeCols) {
     oaReference: p.oaReference,
     actual: signed ? p.contract?.amount : null,
     currency: signed ? p.contract?.currency : '',
-    usd: signed ? signedAmountUSD(p) : null,
+    usd: signed ? signedAmountUSD({...p,external:undefined}) : null,
     blocker: followUp.blocker,
     next: next ? templateNodeLabel(next) : '',
     nextDate: isMonth(nextDate) || isDate(nextDate) ? nextDate : '',
@@ -889,6 +892,11 @@ export async function writeHistoricalWorkbook(template, projects) {
     fixed[key] = col;
     newHeaders.set(col, label);
   }
+  if(projects.some(p=>p.external&&JSON.stringify({...p.external,domestic:p.subcontracts||[]}).length>32000))throw Error('合同明细超过 Excel 单元格容量，请使用 JSON 备份。');
+  if(!fixed.external&&projects.some(p=>p.external)){
+    fixed.external=columnName(++rightmost);
+    newHeaders.set(fixed.external,fields.external[0]);
+  }
   if (!fixed.effectiveEvents && projects.some((project) => project.effectiveEvents?.length)) {
     fixed.effectiveEvents = columnName(++rightmost);
     newHeaders.set(fixed.effectiveEvents, fields.effectiveEvents[0]);
@@ -942,12 +950,28 @@ export async function writeHistoricalWorkbook(template, projects) {
 export function preflightHistory(rows, projects) {
   const accepted = [];
   const results = rows.map(({ row, draft, formulas }) => {
-    const { errors, warnings, project } = validateHistorical(draft, [...projects, ...accepted]);
+    let external;
+    try { if(draft.external) external=JSON.parse(draft.external); } catch { external=null; }
+    const free=external?.contracts?.[0]?.kind==='无金额框架'&&!draft.actual;
+    const { errors, warnings, project } = validateHistorical(free?{...draft,actual:'0',currency:'美元'}:draft, [...projects, ...accepted]);
     if (formulas.length)
       errors.push({ field: '业务数据', message: '请将公式粘贴为值后重导，涉及列 ' + formulas.join('、') + '。' });
     if (!errors.length) {
       const adjusted = validateFinancialAdjustments(project, draft.adjustments ?? {});
       errors.push(...adjusted.issues.map((message) => ({ field: '概预算调整', message })));
+      if(!errors.length&&draft.external){
+        try{
+          if(!external)throw Error('合同明细格式错误');
+          if(free)adjusted.project.contract=null;
+          const {domestic,...bundle}=external;
+          if(domestic){
+            if(!Array.isArray(domestic)||!domestic.every(r=>r?.id&&r.title&&r.vendor))throw Error('国内分包数据无效');
+            adjusted.project.subcontracts=domestic;
+          }
+          adjusted.project.external=bundle;
+          validateExternal(adjusted.project);
+        }catch(error){errors.push({field:'对外合同',message:error.message});}
+      }
       if (!errors.length) accepted.push(adjusted.project);
     }
     return { row, name: draft.name, businessCategory: draft.businessCategory, errors, warnings };

@@ -1,3 +1,4 @@
+import { externalAlerts } from './external.mjs';
 import {
   isMonth,
   monthNumber,
@@ -153,6 +154,7 @@ export function listAlerts(projects, today = asDate()) {
   const alerts = [];
   const current = today.slice(0, 7);
   for (const p of projects) {
+    alerts.push(...externalAlerts(p,today));
     if (closed(p)) continue;
     if (historicalTransferPending(p))
       alerts.push({

@@ -487,3 +487,13 @@ input[name="actual-settlement"][readonly] {background:#f4f7fb;color:#123769;font
 .adjustment-row>.team-heading{margin-bottom:12px}
 .adjustment-row>.team-heading strong::before{content:"第 " counter(revision) " 次 ";color:#234f90}
 .adjustment-row:only-child [data-action="remove-adjustment"]{display:none}
+.ext-grid {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:16px}
+.ext-grid .wide {grid-column:1/-1}
+.ext-grid label {display:grid;gap:6px;font-size:14px;color:#34506b}
+.ext-grid input:not([type=checkbox]),.ext-grid textarea,.ext-grid select {width:100%;border:1px solid #b7cadc;border-radius:7px;padding:10px;background:white;font:inherit}
+.ext-row {margin:12px 0;border-left:3px solid #3271b7;background:#f5f9fe;padding:14px;overflow-wrap:anywhere}
+.ext-row .ext-row {background:white;border-color:#229486}
+.ext summary {cursor:pointer;font-weight:600;color:#154675}
+.ext p,.ext li {font-size:14px;line-height:1.65;margin:8px 0}
+.ext .actions {flex-wrap:wrap}
+.ext-scroll {overflow:auto}

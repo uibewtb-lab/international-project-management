@@ -6,7 +6,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const out = process.env.OUT || 'build/visual72';
 fs.mkdirSync(out, { recursive: true });
-const key = 'intl-project-desk-v1';
+const key = 'intl-external-contracts-v1';
 async function verify(b, url, mode) {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 }, locale: 'zh-CN' });
   p.setDefaultTimeout(7500);

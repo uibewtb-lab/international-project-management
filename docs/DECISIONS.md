@@ -27,3 +27,7 @@
 ## V138.14.0-beta.5
 
 保留单次调整的原有字段，新增较早记录列表以兼容旧数据，Excel四列内换行对应各次调整。
+
+## 对外合同测试分支
+
+[试用范围、规则及限制](EXTERNAL_CONTRACTS.md)。仅在 feature/external-contracts 生效。

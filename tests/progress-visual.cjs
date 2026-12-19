@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const {chromium}=require('playwright-core');
 const {pathToFileURL}=require('node:url');
 const url=pathToFileURL(require('node:path').resolve(process.argv[2]||'build/package/Open-Offline.html')).href;
-const key='intl-project-desk-v1';
+const key='intl-external-contracts-v1';
 const out=process.env.OUT||'build/visual';
 fs.mkdirSync(out,{recursive:true});
 (async()=>{
