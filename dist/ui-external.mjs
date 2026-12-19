@@ -15,7 +15,7 @@ import { escape, options, option, projectLink } from './ui-fields.mjs';
 import { currencies, asDate } from './catalog.mjs';
 
 const list = (rows, fn) => rows.map(fn).join('');
-const fmt = (n) => (n == null ? '—' : n.toLocaleString('zh-CN', { maximumFractionDigits: 2 }));
+const fmt = (n) => (Number.isFinite(n) ? n.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) : '—');
 const textTerms = (obj) =>
   Object.entries(obj)
     .map(([k, v]) => escape(k) + ' ' + escape(v))

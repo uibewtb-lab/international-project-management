@@ -93,7 +93,7 @@ export function exposure(p, c, step) {
   return sum(rows.concat(legacyRows(p, c, step)), (e) =>
     e.currency && e.currency !== c.currency
       ? Number(e.contractAmount ?? e.allocations?.reduce((s, a) => s + (a.credit ?? 0), 0) ?? 0)
-      : Number(e.amount || 0)
+      : Number(e.amount ?? (e.ratio ? round((c.amount * e.ratio) / 100) : 0))
   );
 }
 export function exceptions(p, today = asDate()) {
@@ -166,18 +166,23 @@ export function externalAlerts(p, today) {
     }
   return rows.map((r) => ({ active: true, ...r, id: p.id }));
 }
-function validateTimeline(c, today) {
+function validateTimeline(c, today, p) {
   const actual = activeEvents(c)
     .filter((e) => !e.plan)
     .sort(compare);
-  const order = ['生效', 'T0', '发货', '临验', '终验'];
+  const inherited = c.id === p.external.legacy ? p.nodes.effective : '';
+  const order = ['T0', '发货', '临验', '终验'];
+  const firstEffective = [
+    inherited,
+    ...actual.filter((e) => e.step === '生效' && e.amount > 0).map((e) => e.date)
+  ]
+    .filter(Boolean)
+    .sort()[0];
   for (const e of actual) {
     check(!before(e.date, c.signed) && !before(today, e.date), '实绩须在签约后且不能晚于今天');
+    if (e.step === '生效' && e.amount < 0) continue;
     if (!['生效', '收汇'].includes(e.step))
-      check(
-        actual.some((r) => r.step === '生效' && !before(e.date, r.date)),
-        '请先登记合同生效'
-      );
+      check(firstEffective && !before(e.date, firstEffective), '请先登记合同生效');
     const i = order.indexOf(e.step);
     if (i > 0)
       check(
@@ -276,12 +281,45 @@ export function validateExternal(p, today = asDate()) {
               (!['生效', '收汇', '应收'].includes(e.step) || (money(e.amount) && e.amount !== 0)))),
         '履约记录无效'
       );
-    validateTimeline(c, today);
+    validateTimeline(c, today, p);
+    for (const step of ['生效', '收汇']) {
+      const prior = legacyRows(p, c, step).map((r) => ({
+        ...r,
+        date: r.month || p.nodes.effective || c.signed
+      }));
+      const records = activeEvents(c).filter((r) => !r.plan && r.step === step);
+      let balance = 0;
+      for (const r of [...prior, ...records].sort(compare)) {
+        balance = round(balance + Number(r.amount || 0));
+        check(balance >= 0, '撤销或退款不得早于原业务或超过累计金额');
+      }
+    }
   }
 }
 export function guardExternal(old, p, today = asDate()) {
   if (old?.external) {
     check(p.external, '不能丢弃合同历史');
+    for (const original of old.external.contracts) {
+      const incoming = p.external.contracts.find((c) => c.id === original.id);
+      check(
+        incoming &&
+          ['no', 'signed', 'parent', 'kind', 'currency', 'amount', 'usd', 'batch', 'estimate'].every(
+            (k) => incoming[k] === original[k]
+          ),
+        '不能覆盖原合同，请核对备份'
+      );
+      for (const event of original.events) {
+        const record = incoming.events.find((e) => e.id === event.id);
+        check(record && Object.keys(event).every((k) => record[k] === event[k]), '不能覆盖履约记录');
+      }
+      for (const change of original.changes) {
+        const record = incoming.changes.find((a) => a.no === change.no);
+        check(
+          record && Object.keys(change).every((k) => JSON.stringify(record[k]) === JSON.stringify(change[k])),
+          '不能覆盖变更历史'
+        );
+      }
+    }
     check(
       old.nodes.signed === p.nodes.signed &&
         ['amount', 'currency', 'usd'].every((k) => old.contract?.[k] === p.contract?.[k]),
@@ -328,11 +366,23 @@ export function guardExternal(old, p, today = asDate()) {
       }
       const a = allocation(p, c, today),
         b = allocation(old, prev, today);
-      if (a.left < 0 && a.used > b.used) check(false, '执行合同分配超额');
+      // A revocation can restore an earlier, now over-allocated amount.
+      const revoked = p.external.contracts.some(
+        (r) =>
+          r.parent === c.id &&
+          r.changes.some(
+            (a) =>
+              a.revoked &&
+              old.external.contracts
+                .find((o) => o.id === r.id)
+                ?.changes.some((o) => o.no === a.no && !o.revoked)
+          )
+      );
+      if (a.left < 0 && a.used > b.used && !revoked) check(false, '执行合同分配超额');
     }
   }
   const ext = { ...p.external, audit: [...p.external.audit] };
-  const last = ext.alerts || prior;
+  const last = [...(ext.alerts || []), ...prior.filter((a) => !ext.alerts?.some((r) => r.key === a.key))];
   for (const row of last)
     if (!next.some((r) => r.key === row.key)) ext.audit.push({ date: today, action: '解除', ...row });
   for (const row of next)
@@ -391,13 +441,14 @@ export function changeExternal(p, d, today = asDate()) {
     const match = Number.isFinite(target) && total === target && d.scope === '一致';
     const covered =
       parent?.kind === kinds[1] && parent.covered && parent.estimate === d.estimate && d.scope === '既定分期';
+    if (estimate?.date) check(!before(d.signed, estimate.date), '概算审批晚于签约');
     if (parent) {
       check(estimate, '请选择已批准概算');
       check(
         covered || (match && d.partial !== '是'),
         '部分签约、金额不符或交付范围改变，请先重新概算并按新范围核验'
       );
-      check(!estimate.date || !before(d.signed, estimate.date), '概算审批晚于签约');
+
       if (!covered)
         check(
           !rows.some((r) => r.parent === d.parent && r.estimate === d.estimate),
@@ -435,7 +486,14 @@ export function changeExternal(p, d, today = asDate()) {
         budget: d.budget,
         scope: d.scope,
         covered: match,
-        comparison: { total, target, currency: same ? d.currency : '美元' },
+        comparison: {
+          total,
+          target,
+          currency: same ? d.currency : '美元',
+          partial: d.partial === '是',
+          approval: p.reviews?.approved,
+          estimate: review
+        },
         terms: d.terms || {},
         events: [],
         changes: []
@@ -454,6 +512,8 @@ export function changeExternal(p, d, today = asDate()) {
       '请核对概算编号、审批日期和依据'
     );
     const value = amountOf(d);
+    check(value.amount > 0 && currencies.includes(d.currency) && usd(value) > 0, '概算须填写有效金额及币种');
+    check(!before(d.date, p.nodes.filed), '概算不得早于备案');
     if (
       d.full &&
       p.level !== '小额纯贸易' &&
@@ -507,6 +567,15 @@ export function changeExternal(p, d, today = asDate()) {
       if (!plan && amount > 0 && ['生效', '收汇'].includes(d.step)) {
         const cap = current(c, today).amount;
         if (cap != null) check(round(exposure(p, c, d.step) + amount) <= cap, '新增业务超过现行合同额');
+      }
+      if (!plan && ['生效', '收汇'].includes(d.step)) {
+        check(
+          !activeEvents(c).some(
+            (e) =>
+              !e.plan && e.step === d.step && e.batch === d.batch && e.date === d.date && e.amount === amount
+          ),
+          '疑似重复记录，请区分批次'
+        );
       }
       if (d.step === '应收') {
         const prior = activeEvents(c).find((e) => e.step === '应收' && e.batch === d.batch);

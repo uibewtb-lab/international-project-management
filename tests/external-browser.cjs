@@ -78,6 +78,29 @@ const assert = require('node:assert/strict');
     await submit('撤销', { reason: '复核撤销' });
     assert.equal((await state()).external.alerts.length, 0);
     assert.equal(await page.evaluate(() => localStorage.getItem('intl-project-desk-v1')), 'KEEP');
+    delete base.nodes.signed;
+    base.contract = null;
+    await page.evaluate(([k, p]) => localStorage.setItem(k, JSON.stringify([p])), [key, base]);
+    await page.reload();
+    await open();
+    await submit('签约', {
+      kind: '无金额框架',
+      no: 'F',
+      signed: '2024-05-11',
+      batch: '框架批次',
+      scope: '一致'
+    });
+    assert.equal((await state()).nodes.signed, '2024-05');
+    assert.equal((await state()).external.contracts[0].amount, null);
+    await submit('概算', { no: '二次审批', date: '2024-06-01', amount: '50', reason: '一期先签' });
+    await submit('执行', {
+      lines: '一期|50',
+      estimate: '二次审批',
+      batch: '一期批次',
+      signed: '2024-07-01',
+      scope: '一致'
+    });
+    assert.equal((await state()).external.contracts[1].estimate, '二次审批');
     assert.deepEqual(errors, []);
     console.log('PASS external browser, storage isolation, contract alert and cancellation');
   } finally {

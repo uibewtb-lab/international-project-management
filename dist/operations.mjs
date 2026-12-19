@@ -142,7 +142,7 @@ export function annualActualTotals(projects, metric, currentYear = Number(nowMon
       metric === 'effective'
         ? project.effectiveEvents?.length
           ? project.effectiveEvents.map((row) => ({ ...row, currency: project.contract?.currency }))
-          : nodeRecorded(project, 'effective')
+          : nodeRecorded(project, 'effective') && (!project.external || project.effectiveActualMoney)
             ? [{ ...project.effectiveActualMoney, month: project.nodes.effective }]
             : []
         : nodeRecorded(project, 'signed')

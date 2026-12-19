@@ -1,4 +1,4 @@
-import { validateExternal } from './external.mjs';
+import { guardExternal } from './external.mjs';
 import { adjustmentRows } from './finance.mjs';
 import { projectFollowUp } from './follow-up.mjs';
 import {
@@ -969,7 +969,7 @@ export function preflightHistory(rows, projects) {
             adjusted.project.subcontracts=domestic;
           }
           adjusted.project.external=bundle;
-          validateExternal(adjusted.project);
+          guardExternal(undefined,adjusted.project);
         }catch(error){errors.push({field:'对外合同',message:error.message});}
       }
       if (!errors.length) accepted.push(adjusted.project);

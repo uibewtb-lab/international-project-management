@@ -151,3 +151,47 @@ test('旧数据保留，JSON 备份合并幂等，跨币种按折美元比较', 
   assert.deepEqual(mergeFields(restored, restored).external, restored.external);
   assert.deepEqual(decodeProjects(JSON.stringify([base]))[0].contract, base.contract);
 });
+
+test('旧合同生效及收汇直接参与调减复核，备份不能改写原始事实', () => {
+  const p = {
+    ...root('独立合同'),
+    nodes: { ...base.nodes, effective: '2024-05' },
+    effectiveEvents: [
+      { month: '2024-05', amount: 80 },
+      { month: '2024-06', amount: -10 }
+    ],
+    deliveryActuals: { receipts: [{ amount: 85, currency: '美元' }] },
+    deliveryPlan: { receipts: [{ amount: 95, currency: '美元' }] }
+  };
+  const q = amend(fact(p, 0, 'T0'), -40);
+  assert.deepEqual(
+    exceptions(q, today).map((a) => a.diff),
+    [10, 25, 35]
+  );
+  assert.deepEqual(q.effectiveEvents, p.effectiveEvents);
+  const altered = structuredClone(q);
+  row(altered).events[0].date = '2025-06-01';
+  assert.throws(() => guardExternal(q, altered, today), /覆盖履约/);
+  assert.throws(() => fact(q, 0, '生效', -60, '2024-02-01', { reason: '误录' }), /撤销/);
+});
+test('执行合同调减撤销后保留原分配并自动复核，禁止新增超额', () => {
+  const p = amend(batch(root()), -10, 1);
+  const q = amend(p, -10);
+  assert.equal(exceptions(q, today).length, 0);
+  const r = add(q, { action: '撤销', id: row(q, 1).id, no: '协议', reason: '恢复原额' });
+  assert.equal(exceptions(r, today)[0].diff, 10);
+  assert.throws(() => amend(r, 1, 2), /超额/);
+});
+test('未来协议按期重算，自动解除时保留原因和原差额', () => {
+  const p = amend(fact(root(), 0, '收汇', 90), -30, 0, { date: '2026-10-01' });
+  assert.equal(exceptions(p, today).length, 0);
+  const day = '2026-10-05';
+  assert.equal(exceptions(p, day)[0].diff, 20);
+  const q = changeExternal(
+    p,
+    { id: row(p).id, action: '履约', step: '收汇', date: day, batch: '退款', amount: -20, reason: '退还' },
+    day
+  );
+  assert.equal(exceptions(q, day).length, 0);
+  assert.equal(q.external.audit.at(-1).action, '解除');
+});

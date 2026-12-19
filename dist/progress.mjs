@@ -1,3 +1,4 @@
+import { activeEvents } from './external.mjs';
 import { isActualPeriod } from './catalog.mjs';
 import { importedAfterEstimate, financialLabel, estimateExceedsApproval } from './finance.mjs';
 import { lifecycleReview, validateReview, readFinancialAmount } from './lifecycle.mjs';
@@ -161,7 +162,11 @@ export function applyProgress(project, changes, plan, contract, today = nowMonth
     issues.push('终止月份不能早于已记录的签约月份。');
   if (keys.includes('approved')) issues.push(...planErrors(project, plan));
   let effectiveActualMoney = project.effectiveActualMoney;
-  if (keys.includes('effective') && additions.effectiveActualMoney) {
+  const recordedByContract = project.external?.contracts.some(c=>activeEvents(c).some(e=>!e.plan&&e.step==='生效'));
+  if(keys.includes('effective')&&recordedByContract&&
+    (additions.effectiveActualMoney?.amount||additions.effectiveEvents))
+    issues.push('已按合同登记生效，请仅确认项目生效年月，避免重复计额。');
+  if (keys.includes('effective') && additions.effectiveActualMoney && !recordedByContract) {
     effectiveActualMoney = readEffectivenessMoney(additions.effectiveActualMoney, '实际生效金额', issues);
     const signedContract = keys.includes('signed') ? contract : project.contract;
     if (
