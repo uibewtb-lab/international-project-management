@@ -53,6 +53,8 @@ npm test
 
 ## 正式发布
 
+后续正式版必须满足[主版正式发布四级验收标准](docs/RELEASE_ACCEPTANCE.md)，覆盖全部入口、全部适用操作、业务规则有限穷举及新增功能与全部既有功能交叉回归。逐级提交证据，缺项或失败暂停发布。
+
 [下载最新正式版](https://github.com/uibewtb-lab/international-project-management/releases/latest)。请在 Assets 中选择对应系统的 Offline.zip。完整解压后打开 Open-Offline.html。
 
 维护者在分支上更新 package.json 和 package-lock.json 的版本、dist/index.html 显示版本、状态文档和变更记录，并新增 docs/releases/v版本号.md。合入 main 后 Project regression 通过才会发布新版本。使用三段数字版本号，按递增顺序提交。每版包含两个离线包、Excel 模板、源码 ZIP 和 Release-Notes.md。GitHub 还会自动附带两个源码归档。
