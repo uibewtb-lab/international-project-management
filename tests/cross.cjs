@@ -143,11 +143,14 @@ async function verify(b, url, mode) {
       if (route === 'legacy' || route === 'json') {
         await p.click('#open-offline-backup');
         const json = await download(p.locator('#export-backup'));
-        if (route === 'json') {
-          await p.evaluate(k => localStorage.removeItem(k), key);
-          await p.reload();
+        if (route === 'legacy') {
+          await p.goto(url + '#projects');
+          assert.deepEqual((await state()).nodes, source.nodes);
         }
-        await p.goto(url + '#projects');
+        // Test import into an empty, isolated browser context even when file URLs share storage.
+        await p.evaluate(k => localStorage.removeItem(k), key);
+        await p.reload();
+        assert.equal(await state(), undefined);
         await p.click('#open-offline-backup');
         await p.setInputFiles('#backup-file', {
           name: 'old.json',
