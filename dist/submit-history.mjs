@@ -118,7 +118,11 @@ export function submitHistory({
     updated.contractRevisions=updated.contractRevisions.map(r=>r.id===review.id?
       {...r,budgetChecks:[...(r.budgetChecks||[]),record]}:r);
   }
-  if (stored && updated.nodes.settlement && updated.nodes.settlement !== stored.nodes.settlement) {
+  // Standalone historical settlement has no subcontract ledger to aggregate on re-entry.
+  const priorSettlement = stored?.nodeRollbacks?.findLast(row => row.key === 'settlement');
+  const restoringStandalone = stored?.history && !stored.nodes.settlement &&
+    priorSettlement?.completed && !priorSettlement.subcontracts?.length && !updated.subcontracts.length;
+  if (stored && !restoringStandalone && updated.nodes.settlement && updated.nodes.settlement !== stored.nodes.settlement) {
     const { month } = settlementProgress(updated);
     if (!month || month !== updated.nodes.settlement) {
       errors(form, ['竣工结算完成年月须与各应结分包合同的最晚结算年月一致。请先逐份登记结算。']);
