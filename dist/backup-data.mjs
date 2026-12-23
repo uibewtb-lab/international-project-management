@@ -1,3 +1,4 @@
+import { revisionIssues } from './revisions.mjs';
 const validMonth = (value) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(value);
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 function itemKey(item, path) {
@@ -118,6 +119,7 @@ const isDeliverySchedule = (data, actual) =>
 
 export const isProject = (p) =>
   object(p) &&
+  (!p.contractRevisions || (p.nodes && !revisionIssues(p).length)) &&
   [p.id, p.name].every(hasText) &&
   [p.department, p.country, p.level].every(value => hasText(value) || (p.history?.platformTransfer === true && value === '')) &&
   object(p.nodes) &&

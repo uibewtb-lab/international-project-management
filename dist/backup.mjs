@@ -114,7 +114,7 @@ export function installProjectBackup({ getProjects, save, refresh, notice, confi
         }
         const contractIds = new Map();
         const replacement = { ...mergeFields(existing, row, '', contractIds), id: existing.id };
-        if (receiptAllocationIssues(replacement).length) {
+        if (!isProject(replacement) || receiptAllocationIssues(replacement).length) {
           conflicted++;
           continue;
         }

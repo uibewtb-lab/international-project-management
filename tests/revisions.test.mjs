@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import { levels, currencies } from '../dist/catalog.mjs';
+import { contractAt, revisionIssues, revisionWarning } from '../dist/revisions.mjs';
+import { validateEffectivenessEvents, annualSignedTotals, annualActualTotals } from '../dist/operations.mjs';
+import { validateDeliveryActuals } from '../dist/delivery.mjs';
+import { applyProgress } from '../dist/progress.mjs';
+import { rollbackProgress, correctNodes } from '../dist/corrections.mjs';
+import { mergeFields, isProject } from '../dist/backup-data.mjs';
+import { listAlerts } from '../dist/comparison.mjs';
+
+const today = '2025-10';
+let cases = 0;
+for (const level of levels)
+  for (const currency of currencies) {
+    const sample = {
+      id: 'test',
+      name: '样例',
+      level,
+      department: '非洲一部',
+      country: '示例国',
+      plan: {},
+      teams: {},
+      nodes: { filed: '2024-02', signed: '2024-03', effective: '2024-04' },
+      contract: { currency, amount: 100, usd: currency === '美元' ? null : 70 },
+      effectiveActualMoney: { amount: 100, currency }
+    };
+    const rev = (month, delta, id = 'a') => ({ id, month, delta, currency, note: '修订条款' });
+    const events = (month, amount) => '2024-04 | 生效 | 100\n' + month + ' | 生效 | ' + amount;
+    for (const delta of [-100.01, -100, -10, 0, 0.01, 20]) {
+      const row = rev('2025-04', delta);
+      const r = applyProgress(sample, {}, {}, null, today, { contractRevisions: [row] });
+      assert.equal(!r.issues.length, delta >= -100, r.issues.join());
+      cases++;
+      if (!r.project) continue;
+      const p = r.project;
+      assert.equal(contractAt(p), 100 + delta);
+      assert.equal(!!revisionWarning(p), delta < 0);
+      assert.equal(
+        listAlerts([p], '2025-10-01').some((a) => a.type === '合同修订'),
+        delta < 0
+      );
+      assert.deepEqual(p.contract, sample.contract);
+      assert.deepEqual(annualSignedTotals([p], 2025), annualSignedTotals([sample], 2025));
+      assert.ok(isProject(p));
+      assert.deepEqual(mergeFields(p, JSON.parse(JSON.stringify(p))).contractRevisions, [row]);
+      for (const month of ['2025-03', '2025-04', '2025-05']) {
+        for (const amount of [0.01, 20, 20.01]) {
+          const result = validateEffectivenessEvents(p, events(month, amount), today);
+          assert.equal(!result.issues.length, month >= '2025-04' && amount <= delta);
+          cases++;
+        }
+        const actual = {
+          name: '到账',
+          id: 'r',
+          month,
+          currency,
+          amount: 120,
+          managed: true,
+          allocations: []
+        };
+        assert.deepEqual(validateDeliveryActuals({ receipts: [actual] }, p, today).issues, []);
+        assert.ok(
+          validateDeliveryActuals({ receipts: [{ ...actual, month: '2024-02' }] }, p, today).issues.length
+        );
+        cases += 2;
+      }
+    }
+    const records = [rev('2025-04', 20), rev('2025-05', 0, 'b'), rev('2025-06', -10, 'c')];
+    const result = applyProgress(sample, {}, {}, null, today, {
+      contractRevisions: records,
+      effectiveEvents: events('2025-04', 20)
+    });
+    assert.deepEqual(result.issues, []);
+    const p = result.project;
+    assert.equal(contractAt(p), 110);
+    assert.equal(annualActualTotals([p], 'effective', 2025).years.at(-1).totals[currency], 20);
+    assert.equal(annualActualTotals([p], 'effective', 2025).years.at(-2).totals[currency], 100);
+    assert.ok(revisionWarning(p));
+    const correction = applyProgress(p, {}, {}, null, today, {
+      effectiveEvents: events('2025-04', 20) + '\n2025-06 | 撤销 | 10'
+    });
+    assert.deepEqual(correction.issues, []);
+    assert.equal(revisionWarning(correction.project), '');
+    for (const invalid of [
+      rev('2024-02', 0),
+      rev('2025-11', 0),
+      rev('2025-03', 0.001),
+      { ...rev('2025-03', 0), note: ' ' }
+    ])
+      assert.ok(revisionIssues({ ...p, contractRevisions: [invalid] }, today).length);
+    assert.ok(revisionIssues({ ...p, nodes: { ...p.nodes, close: '2025-05' } }, today).length);
+    assert.ok(correctNodes(p, { signed: { month: '2025-07' } }, today).issues.length);
+    const signed = { ...p, nodes: { filed: '2024-02', signed: '2024-03' }, effectiveEvents: undefined };
+    const back = rollbackProgress(signed, 'signed', '日期更正').project;
+    assert.equal(back.contractRevisions, undefined);
+    assert.deepEqual(back.nodeRollbacks.at(-1).contractRevisions, records);
+  }
+console.log('PASS revision matrix', cases, 'combinations plus restoration, dates, amounts and annual totals');
+
+const { readRevisions } = await import('../dist/ui-revisions.mjs');
+const old = {
+  nodes: { signed: '2025-01', effective: '2025-02' },
+  contract: { amount: 100, currency: '美元' },
+  effectiveEvents: [{ month: '2025-02', amount: 100 }]
+};
+const data = new URLSearchParams({
+  reviseContract: 'on',
+  revisionId: 'x',
+  'revision-x-money': '是',
+  'revision-x-month': '2025-02',
+  'revision-x-direction': '调减',
+  'revision-x-amount': '10',
+  'revision-x-note': '减量'
+});
+const sameMonth = { ...old, contractRevisions: readRevisions(data, old) };
+assert.deepEqual(validateEffectivenessEvents(sameMonth, '2025-02 | 生效 | 100', today).issues, []);
+assert.ok(validateEffectivenessEvents(sameMonth, '2025-02 | 生效 | 99', today).issues.length);
+assert.ok(
+  validateEffectivenessEvents(sameMonth, '2025-02 | 生效 | 100\n2025-02 | 生效 | 1', today).issues.length
+);

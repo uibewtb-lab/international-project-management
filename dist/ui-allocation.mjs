@@ -71,7 +71,8 @@ function showPlanTotal(form, project) {
   if (!summary) return;
   const currency = form.querySelector('[name=currency]:enabled,[name=contractCurrency]:enabled')?.value ?? project?.contract?.currency;
   const amount = form.querySelector('[name=actual]:enabled,[name=contractAmount]:enabled')?.value ?? project?.contract?.amount;
-  const total = cents(ungroupMoney(String(amount ?? '')));
+  const total = cents(ungroupMoney(String(amount ?? ''))) +
+    (project?.contractRevisions ?? []).reduce((s,r)=>s+Math.round(r.delta*100),0);
   const plans = currentReceiptPlans(form, project);
   summary.textContent = '';
   if (!currency || !total || !plans.length) return;
@@ -81,7 +82,7 @@ function showPlanTotal(form, project) {
   }
   const sum = plans.reduce((n,p) => n + cents(p.amount), 0);
   const gap = total - sum;
-  summary.textContent = '已列应收 ' + money(sum) + ' ' + currency + ' · ' +
+  summary.textContent = (project?.contractRevisions?.length?'按修订后合同额核对 · ':'')+'已列应收 ' + money(sum) + ' ' + currency + ' · ' +
     (gap ? (gap > 0 ? '低于签约额 ' : '超过签约额 ') + money(Math.abs(gap)) + ' ' + currency : '与签约额一致');
 }
 

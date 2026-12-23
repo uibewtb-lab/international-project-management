@@ -1,3 +1,4 @@
+import { revisionFields } from './ui-revisions.mjs';
 import {
   nodeRecorded,
   nextStep,
@@ -40,7 +41,7 @@ export function renderProgressForm({
       .map((key) => {
         const kind = progressBatchKind[key];
         if (key === 'effective' && p.nodes.effective && !closed(p))
-          return progressOption('effectiveFollowUp', key, '追加生效或撤销记录', {
+          return progressOption('effectiveFollowUp', key, '增加合同生效额或撤销', {
             hint: '逐笔登记生效或撤销金额',
             target: 'progress-effective',
             toggleTarget: true
@@ -72,7 +73,7 @@ export function renderProgressForm({
             ${deliveryPlanGroup(p, { ...settings, hidden:false, hideCards:true, excludeReceipts:true })}
           </details>`;
         }
-        if (key === 'signed') return '<div id="progress-contract"></div>';
+        if (key === 'signed') return '<div id="progress-contract"></div>' + (signed && !closed(p) ? revisionFields(p) : '');
         if (key === 'effective')
           return !closed(p) && (pendingNodes.includes(key) || p.nodes.effective) ? effectivenessDetails(p) : '';
         if (key === 'deliveryTeam')

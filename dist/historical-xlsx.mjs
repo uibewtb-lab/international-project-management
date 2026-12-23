@@ -232,6 +232,7 @@ const adjustmentColumns = Object.fromEntries(
 const fields = {
   ...adjustmentColumns,
   ...rosterColumns,
+  revisions: ['对外合同修订明细'],
   effectiveEvents: ['生效与撤销明细'],
   closureNote: ['合同叫停或终止原因'],
   ...financialFields,
@@ -755,6 +756,7 @@ function exportProjectCells(p, fixed, nodeCols) {
     effectivePlanAmount: p.effectivePlanMoney?.amount,
     effectivePlanCurrency: p.effectivePlanMoney?.currency,
     closureNote: p.reviews?.[p.nodes.terminate ? 'terminate' : 'close']?.closureNote,
+    revisions: p.contractRevisions?.length ? JSON.stringify(p.contractRevisions) : '',
     effectiveEvents: formatEffectivenessEvents(p.effectiveEvents ?? []),
     effectiveActualAmount: p.effectiveActualMoney?.amount,
     effectiveActualCurrency: p.effectiveActualMoney?.currency,
@@ -889,6 +891,13 @@ export async function writeHistoricalWorkbook(template, projects) {
     fixed[key] = col;
     newHeaders.set(col, label);
   }
+  if(projects.some(p=>p.contractRevisions?.length)){
+    if(projects.some(p=>JSON.stringify(p.contractRevisions||[]).length>32000))throw Error('合同修订明细超出 Excel 容量，请使用 JSON 备份。');
+    if(!fixed.revisions){
+      fixed.revisions=columnName(++rightmost);
+      newHeaders.set(fixed.revisions,fields.revisions[0]);
+    }
+  }
   if (!fixed.effectiveEvents && projects.some((project) => project.effectiveEvents?.length)) {
     fixed.effectiveEvents = columnName(++rightmost);
     newHeaders.set(fixed.effectiveEvents, fields.effectiveEvents[0]);
@@ -942,6 +951,15 @@ export async function writeHistoricalWorkbook(template, projects) {
 export function preflightHistory(rows, projects) {
   const accepted = [];
   const results = rows.map(({ row, draft, formulas }) => {
+    if(draft.revisions){
+      try{
+        const rows=JSON.parse(draft.revisions);
+        if(!Array.isArray(rows))throw Error();
+        draft={...draft,contractRevisions:rows};
+      }catch{
+        return {row,name:draft.name,errors:[{field:'合同修订',message:'修订明细格式错误。'}],warnings:[]};
+      }
+    }
     const { errors, warnings, project } = validateHistorical(draft, [...projects, ...accepted]);
     if (formulas.length)
       errors.push({ field: '业务数据', message: '请将公式粘贴为值后重导，涉及列 ' + formulas.join('、') + '。' });

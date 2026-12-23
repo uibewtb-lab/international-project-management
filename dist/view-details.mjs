@@ -1,3 +1,4 @@
+import { revisionSummary } from './ui-revisions.mjs';
 import {
   nodeRecorded,
   trackingStage,
@@ -68,6 +69,7 @@ export function renderDetails({ p, usdText, show, subcontractDetails }) {
     <div class="actions">${closed(p) && !canEditDeliveryActuals(p) ? '' : action(closed(p) ? '补录交付记录' : '推进节点', 'progress', p.id, 'primary')}${rollbackNode(p) ? action('退回上一节点', 'rollback-progress', p.id) : ''}${!closed(p) && trackingStage(p) === '执行中' && !workFinished(p) ? action('标记履约工作已完成', 'mark-work-finished', p.id) : p.workState === 'finished' && !closed(p) && !nodeRecorded(p, 'final') ? action('恢复履约工作跟踪', 'resume-work', p.id) : ''}${action('编辑信息', 'edit', p.id)}${action('删除项目', 'delete-project', p.id, 'danger-outline')}</div>
     <dl class="facts">${entries.map(([k, v]) => `<div><dt>${k}</dt><dd>${escape(v)}</dd></div>`).join('')}</dl>
     ${deliveryPlanSummary(p)}
+    ${revisionSummary(p)}
     ${effectivenessSummary(p)}
     ${deliveryActualSummary(p)}
     <div class="fieldset" data-project-node-chain><h3>节点链与交付记录</h3><ul class="timeline">${allNodes

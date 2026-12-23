@@ -1,3 +1,4 @@
+import { readRevisions } from './ui-revisions.mjs';
 import { lifecycleReview, financialAmountFields } from './lifecycle.mjs';
 import { teamKeys, historicalOptionalMilestones, optionalExecutionNodes } from './model.mjs';
 import {
@@ -216,6 +217,7 @@ export function historyDraft(data, previous) {
             })
         )
       : {},
+    contractRevisions: readRevisions(data,previous,true),
     effectiveEvents: readEffectivenessFields(data),
     effectiveActual:
       data.has('effectiveActualAmount') && reached.includes('effective')

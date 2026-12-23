@@ -310,3 +310,17 @@ const combinedRows=await readHistoricalWorkbook(new File([combinedExport],'combi
 assert.match(JSON.stringify(combinedRows),/新卡点/);
 assert.match(JSON.stringify(combinedRows),/旧卡点/);
 console.log('Legacy and current blockers both survive Excel export.');
+
+const revisionSample={...adjusted.project,
+ contractRevisions:[
+  {id:'a',month:'2025-05',delta:2,currency:'美元',note:'追加供货'},
+  {id:'b',month:'2025-06',delta:0,currency:'美元',note:'调整付款比例和交期'}
+ ],
+ effectiveEvents:[{month:'2025-03',amount:10},{month:'2025-05',amount:2}]};
+const revisionExport=await writeHistoricalWorkbook(template,[revisionSample]);
+const revisionRows=await readHistoricalWorkbook(new File([revisionExport],'revisions.xlsx'));
+const revisionImport=preflightHistory(revisionRows,[]);
+assert.equal(revisionImport.accepted.length,1,JSON.stringify(revisionImport.results));
+for(const key of ['contractRevisions','effectiveEvents'])
+ assert.equal(JSON.stringify(revisionImport.accepted[0][key]),JSON.stringify(revisionSample[key]));
+console.log('PASS contract revision Excel round trip');

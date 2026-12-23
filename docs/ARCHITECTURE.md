@@ -27,3 +27,8 @@
 ## 试用分支 V138.14.0-beta.1
 
 intakeNode 保存首次录入节点，编辑不变。旧数据缺失时由 firstRecordedNode 读取兼容字段。history 用于保留已有节点和计划信息。原有 Excel 列名继续接受。 详见[试用说明](releases/v138.14.0-beta.1.md)。
+
+## 对外合同修订及追加生效
+
+见[主版填报、金额时序及验证范围](CONTRACT_REVISIONS.md)。
+revisions.mjs 计算逐月合同额和调减告警，ui-revisions.mjs 提供推进和编辑共用控件，operations.mjs 校验逐笔净额。

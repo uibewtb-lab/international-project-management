@@ -65,3 +65,8 @@ history.platformTransfer 为布尔值，仅旧平台转入时写入 true。允�
 ## V138.14.0-beta.5
 
 financialAdjustments.estimate与budget沿用原来的最新记录结构。earlier数组按年月升序保留此前调整，同月按登记顺序。receiptPlanChanges的reason允许空字符串。
+
+## 对外合同修订及追加生效
+
+见[主版填报、金额时序及验证范围](CONTRACT_REVISIONS.md)。
+contractRevisions 按签署顺序保存 id、month、currency、delta、note。delta 为零表示条款修订，负值表示调减。priorEvents 仅在同月调减时留存既有生效明细。旧记录缺少该数组时仍按原合同计算。

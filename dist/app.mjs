@@ -1,3 +1,4 @@
+import { revisionFields, revisionRow } from './ui-revisions.mjs';
 import { bindVendorPanel } from './view-vendors.mjs';
 import { mountFormIndex } from "./form-index.mjs";
 import { updateAllocationView } from './ui-allocation.mjs';
@@ -82,6 +83,7 @@ import {
   heading,
   input,
   moneyInput,
+  ungroupMoney,
   action,
   field,
   conversionField,
@@ -1128,6 +1130,31 @@ function progressForm(p, openReceipts = false, selectedNode = '') {
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
+  if (button.dataset.action === 'add-revision') {
+    button.closest('[data-revisions]').querySelector('[data-revision-list]').insertAdjacentHTML('beforeend',revisionRow());
+    return;
+  }
+  if (button.dataset.action === 'remove-revision') {
+    const group=button.closest('[data-revisions]');
+    button.closest('[data-revision-row]').remove();
+    if(!group.querySelector('[data-revision-row]')){
+      group.querySelector('[data-revision-list]').innerHTML=revisionRow();
+      group.querySelector('[name=reviseContract]').click();
+    }
+    return;
+  }
+  if (button.dataset.action === 'increase-effective') {
+    const form=button.form;
+    const list=button.closest('[data-effective-editor]').querySelector('[data-effective-rows]');
+    const amount=form.querySelector('[name=effectiveActualAmount]');
+    if(!list.children.length && amount?.value){
+      const month=form.querySelector('[name=actual-effective]')?.value || form.querySelector('[name=completed-effective]')?.value;
+      list.insertAdjacentHTML('beforeend',effectivenessRow({month,amount:ungroupMoney(amount.value)}));
+    }
+    list.insertAdjacentHTML('beforeend',effectivenessRow());
+    list.lastElementChild.querySelector('input').focus();
+    return;
+  }
   if (button.dataset.action === 'add-effective-event') {
     button
       .closest('[data-effective-editor]')
@@ -1456,6 +1483,13 @@ dialog.addEventListener('change', (event) => {
   const inputElement = event.target;
   const form = inputElement.form;
   if (!form) return;
+  if (inputElement.name==='reviseContract'||inputElement.hasAttribute?.('data-revision-choice')) {
+    const toggle=inputElement.name==='reviseContract';
+    const panel=toggle?inputElement.closest('[data-revisions]').querySelector('[data-revision-editor]')
+      :inputElement.closest('[data-revision-row]').querySelector('[data-revision-money]');
+    panel.hidden=panel.disabled=toggle?!inputElement.checked:inputElement.value!=='是';
+    return;
+  }
   if (inputElement.dataset?.deliveryChoice) {
     syncDeliveryChoice(form, inputElement);
     if (form.id === 'history-manual') syncHistoryPlans(form, projects.find(item => item.id === form.dataset.id));
@@ -1607,7 +1641,7 @@ dialog.addEventListener('change', (event) => {
     const contract = form.querySelector('#progress-contract');
     if (inputElement.value === 'signed') {
       const previous = p.nodeRollbacks?.findLast((row) => row.key === 'signed')?.contract;
-      contract.innerHTML = inputElement.checked ? contractFields(previous, true) : '';
+      contract.innerHTML = inputElement.checked ? contractFields(previous, true) + revisionFields({contractRevisions:p.nodeRollbacks?.findLast(r=>r.key==='signed')?.contractRevisions,contract:previous},true) : '';
     }
   }
   if (form.id === 'progress' && inputElement.name === 'effectiveFollowUp') {

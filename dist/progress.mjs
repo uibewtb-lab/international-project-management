@@ -1,3 +1,4 @@
+import { contractAt, revisionIssues } from './revisions.mjs';
 import { isActualPeriod } from './catalog.mjs';
 import { importedAfterEstimate, financialLabel, estimateExceedsApproval } from './finance.mjs';
 import { lifecycleReview, validateReview, readFinancialAmount } from './lifecycle.mjs';
@@ -160,6 +161,10 @@ export function applyProgress(project, changes, plan, contract, today = nowMonth
   if (has('terminate') && has('signed') && nodes.terminate < nodes.signed)
     issues.push('终止月份不能早于已记录的签约月份。');
   if (keys.includes('approved')) issues.push(...planErrors(project, plan));
+  const revisions = additions.contractRevisions ?? project.contractRevisions;
+  const revised = { ...project, nodes, contract: keys.includes('signed') ? contract : project.contract,
+    ...(revisions ? {contractRevisions:revisions} : {}) };
+  issues.push(...revisionIssues(revised,today));
   let effectiveActualMoney = project.effectiveActualMoney;
   if (keys.includes('effective') && additions.effectiveActualMoney) {
     effectiveActualMoney = readEffectivenessMoney(additions.effectiveActualMoney, '实际生效金额', issues);
@@ -169,7 +174,7 @@ export function applyProgress(project, changes, plan, contract, today = nowMonth
       effectiveActualMoney &&
       signedContract &&
       (effectiveActualMoney.currency !== signedContract.currency ||
-        effectiveActualMoney.amount !== signedContract.amount)
+        effectiveActualMoney.amount !== (revisions?.length ? contractAt(revised,nodes.effective) : signedContract.amount))
     )
       issues.push('部分生效请逐笔填写生效明细；单次全额生效的金额和币种须与签约一致。');
     if (!additions.effectiveEvents && !effectiveActualMoney) issues.push('请登记全额生效金额或填写部分生效明细。');
@@ -183,7 +188,7 @@ export function applyProgress(project, changes, plan, contract, today = nowMonth
   if (effectiveEvents?.length && !eventSource) issues.push('请保留至少一笔生效明细。');
   if (eventSource || effectiveEvents) {
     const result = validateEffectivenessEvents(
-      { ...project, nodes, contract: keys.includes('signed') ? contract : project.contract },
+      revised,
       eventSource,
       today
     );
@@ -212,6 +217,7 @@ export function applyProgress(project, changes, plan, contract, today = nowMonth
   }
   const updated = syncSubcontractSettlement({
       ...project,
+      ...(revisions ? {contractRevisions:revisions} : {}),
       level: approvalLevel,
       nodes,
       teams,

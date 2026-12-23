@@ -1,5 +1,6 @@
 # 当前交接
 
+- 主版开发基线 84d5539，feature/contract-revisions 实现[合同修订及追加生效](CONTRACT_REVISIONS.md)。尚未发布正式版。
 - 后续主版执行[四级验收](RELEASE_ACCEPTANCE.md)。转平台全流程及逐起点退回重办仍需补齐证据。
 
 - 主版 [V138.14.1](releases/v138.14.1.md) 整合 trial/20261218-updates（e989a0d）及其三个修复分支，配套同版本 Excel 模板。

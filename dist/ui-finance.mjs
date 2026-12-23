@@ -1,3 +1,4 @@
+import { contractAt } from './revisions.mjs';
 import { adjustmentRows, importedAfterEstimate } from './finance.mjs';
 import {
   currencies,
@@ -327,10 +328,11 @@ export function effectiveMoneyFields(money = {}) {
 export function effectivenessFields(p, includePrior = false) {
   const rows = p?.effectiveEvents ?? (includePrior && p?.nodes.effective ? effectivenessRows(p) : []);
   return `<div data-effective-editor>
-    <p>部分生效或撤销时，按签约币种逐笔登记。填写明细后，驾驶舱按各笔实际月份统计。</p>
+    <p>部分生效或撤销时，按签约币种逐笔登记。增加合同生效额时保留原生效记录，累计净额不得超过该月修订后的合同额。填写明细后，驾驶舱按各笔实际月份统计。</p>
     <input type="hidden" name="effectiveEventEditor" value="1">
     <div data-effective-rows>${rows.map(effectivenessRow).join('')}</div>
-    ${action('添加生效或撤销记录', 'add-effective-event', '')}
+    <div class="actions">${action('增加合同生效额', 'increase-effective', '')}
+    ${action('逐笔登记生效或撤销', 'add-effective-event', '')}</div>
   </div>`;
 }
 export function effectivenessRow(row = {}) {
@@ -353,14 +355,14 @@ export function readEffectivenessFields(data) {
     .join('\n');
 }
 export function effectivenessSummary(p) {
-  if (!p.effectiveEvents?.length) return '';
-  const net = p.effectiveEvents.reduce((sum, row) => sum + Math.round(row.amount * 100), 0);
-  const contract = Math.round((p.contract?.amount ?? 0) * 100);
-  const status = net === contract ? '全部生效' : net > 0 ? '部分生效' : '已撤销全部生效金额';
+  if (!p.effectiveEvents?.length && !(p.contractRevisions?.length && p.effectiveActualMoney)) return '';
+  const net = effectivenessRows(p).reduce((sum, row) => sum + Math.round(row.amount * 100), 0);
+  const contract = Math.round(contractAt(p) * 100);
+  const status = net > contract ? '净生效超额' : net === contract ? '全部生效' : net > 0 ? '部分生效' : '已撤销全部生效金额';
   return `<section class="fieldset"><h3>生效记录</h3>
     <p>${status} · 累计净生效 ${escape(originalAmountLabel({ amount: net / 100, currency: p.contract?.currency }))}
     · 合同金额与净生效额差额 ${escape(originalAmountLabel({ amount: (contract - net) / 100, currency: p.contract?.currency }))}</p>
-    <ul class="timeline">${p.effectiveEvents
+    <ul class="timeline">${effectivenessRows(p)
       .map(
         (row) =>
           `<li>${escape(

@@ -1,3 +1,4 @@
+import { revisionIssues } from './revisions.mjs';
 import { FIRST_ACTUAL_YEAR, isActualPeriod } from './catalog.mjs';
 import {
   projectNodeOrder,
@@ -85,6 +86,10 @@ export function rollbackProgress(project, key, reason = '') {
     delete updated.effectiveEvents;
   }
   if (key === 'signed') {
+    if(project.contractRevisions){
+      record.contractRevisions=project.contractRevisions;
+      delete updated.contractRevisions;
+    }
     record.contract = project.contract;
     updated.contract = null;
   }
@@ -330,7 +335,7 @@ export function correctNodes(p, records, today = nowMonth()) {
     project.effectiveEvents = result.rows;
     if (result.rows.length) delete project.effectiveActualMoney;
   }
-  issues.push(...correctedDateIssues(p, project, today), ...correctedFinancialIssues(p, project));
+  issues.push(...revisionIssues(project,today), ...correctedDateIssues(p, project, today), ...correctedFinancialIssues(p, project));
   return issues.length ? { issues } : { issues, project };
 }
 export function correctNode(p, key, month, draft = {}, today = nowMonth()) {

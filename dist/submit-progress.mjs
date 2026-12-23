@@ -1,3 +1,4 @@
+import { readRevisions } from './ui-revisions.mjs';
 import {
   nowMonth,
   nodeRecorded,
@@ -99,7 +100,7 @@ export function submitProgress({
     !next &&
     !nextPlanMonth &&
     !batchesChanged &&
-    !effectiveEvents &&
+    !effectiveEvents && !data.has('reviseContract') &&
     !historyFinancialNodes.some((key) => data.has('adjustment-' + key + '-enabled'))
   ) {
     errors(form, ['请登记节点、分批实际进度、分包或结算，或更新计划和备注。']);
@@ -110,6 +111,7 @@ export function submitProgress({
     return;
   }
   const contract = readContract(data);
+  additions.contractRevisions = readRevisions(data,stored);
   if ('effective' in changes && (data.has('effectiveActualAmount') || data.has('effectiveActualCurrency'))) {
     additions.effectiveActualMoney = {
       amount: moneyValue(data, 'effectiveActualAmount'),

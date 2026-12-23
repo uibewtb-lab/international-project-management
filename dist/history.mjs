@@ -1,3 +1,4 @@
+import { contractAt, priorEffectiveLimit, revisionIssues } from './revisions.mjs';
 import { FIRST_ACTUAL_YEAR, isActualPeriod } from './catalog.mjs';
 import { firstRecordedNode, importedAfterEstimate, financialLabel, correctedFinancialIssues } from './finance.mjs';
 import { readFinancialAmount, reviewFields } from './lifecycle.mjs';
@@ -648,6 +649,8 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
       )
     }
   };
+  if(draft.contractRevisions)project.contractRevisions=draft.contractRevisions;
+  for(const message of revisionIssues(project,today))mark('合同修订',message);
   if (nodes.effective && effectiveActualMoney) project.effectiveActualMoney = effectiveActualMoney;
   else delete project.effectiveActualMoney;
   const eventSource =
@@ -661,6 +664,13 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
     for (const issue of result.issues) mark('生效与撤销明细', issue);
     project.effectiveEvents = result.rows;
     if (result.rows.length) delete project.effectiveActualMoney;
+  }
+  if(project.contractRevisions?.length && project.effectiveActualMoney && nodes.effective){
+    const m=nodes.effective;
+    const value=project.effectiveActualMoney.amount;
+    if(project.effectiveActualMoney.currency!==project.contract?.currency||
+      Math.round(value*100)>Math.max(Math.round(contractAt(project,m)*100),priorEffectiveLimit(project,m,0,value)))
+      mark('实际生效金额','请按生效当月合同金额及签约币种核对，新增生效额请逐笔填写。');
   }
   if (manual) {
     const correctionRecords = Object.fromEntries(

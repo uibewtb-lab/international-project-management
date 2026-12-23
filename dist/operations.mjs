@@ -1,3 +1,4 @@
+import { contractAt, priorEffectiveLimit } from './revisions.mjs';
 import { FIRST_TREND_YEAR, isActualPeriod } from './catalog.mjs';
 import { currencies, isBusinessDepartment, nowMonth, isMonth, isDate } from './catalog.mjs';
 import { nodeRecorded } from './project-state.mjs';
@@ -115,10 +116,10 @@ export function validateEffectivenessEvents(project, source, today = nowMonth())
   if (rows.length && rows.find((row) => row.amount > 0)?.month !== project.nodes.effective?.slice(0, 7))
     issues.push('首笔生效的年月须与上方登记的首次生效年月一致。');
   let balance = 0;
-  for (const { amount } of rows) {
+  for (const [index,{ amount, month }] of rows.entries()) {
     balance += Math.round(amount * 100);
-    if (balance < 0 || balance > Math.round((project.contract?.amount ?? 0) * 100)) {
-      issues.push('逐笔累计生效净额须介于零和实际签约金额之间。');
+    if (balance < 0 || (amount > 0 && balance > Math.max(Math.round(contractAt(project,month) * 100), priorEffectiveLimit(project,month,index,amount)))) {
+      issues.push('逐笔累计生效净额须介于零和实际签约金额之间。' + (project.contractRevisions?.length?'调增部分须在修订协议签署当月或之后生效。':''));
       break;
     }
   }
