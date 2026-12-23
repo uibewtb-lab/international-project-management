@@ -32,6 +32,7 @@ async function verify(b, url, mode) {
   let count = 0,
     step = 'create',
     trace = [];
+  mode.revisionCases = 0;
   try {
     const platform = process.argv[3] === 'platform';
     const route = platform ? undefined : process.argv[3];
@@ -255,6 +256,39 @@ async function verify(b, url, mode) {
       assert.doesNotMatch(todo, /竣工结算/);
       await act('detail');
       assert.equal(await p.locator('#editor dt:text-is("下一待办") + dd').innerText(), todo);
+      const M=await import('../dist/model.mjs');
+      // A cancelled form must leave every stored field untouched.
+      for(const action of M.closed(d)?['edit']:['edit','progress']){
+        await act(action);
+        await act('cancel');
+        if(await p.locator('#discard-edits:visible').count()) await p.click('#discard-edits');
+        assert.deepEqual(await state(),d);
+        if(!await p.locator('[data-action=edit]:visible').count()) await act('detail');
+      }
+      const summary = row => [M.signedTotals([row]), M.projectPlanComparison(row,'2025-01'), M.listAlerts([row],'2025-01-01')];
+      assert.deepEqual(summary(d),summary(a));
+      assert.equal(M.signedTotals([d]).signedUSD, d.nodes.signed && d.contract?.amount ? 120 : 0);
+      assert.equal(await p.locator('[data-action=rollback-progress]:visible').count(),M.rollbackNode(d)?1:0);
+      const {revisionIssues,contractAt}=await import('../dist/revisions.mjs');
+      const {reviewSummary}=await import('../dist/ui-finance.mjs');
+      for(const delta of [-101,-5,0,5]){
+        const row={id:'cross',month:d.nodes.signed || '2021-01',delta,currency:'欧元',note:'变更核对'};
+        const changed={...structuredClone(d),contractRevisions:[row]};
+        const issues=revisionIssues(changed);
+        assert.equal(issues.length===0,Boolean(d.nodes.signed && d.contract?.amount && delta>=-100),issues.join());
+        if(!issues.length){
+          assert.equal(contractAt(changed),100+delta);
+          assert.deepEqual(M.annualSignedTotals([changed],2025),M.annualSignedTotals([d],2025));
+          assert.deepEqual(M.projectPlanComparison(changed,'2025-01'),M.projectPlanComparison(d,'2025-01'));
+          assert.deepEqual(M.listAlerts([changed],'2025-01-01').filter(x=>x.type!=='合同修订'),M.listAlerts([d],'2025-01-01'));
+          assert.match(reviewSummary(changed),/变更核对/);
+          const saved=JSON.parse(JSON.stringify(changed));
+          assert.equal(contractAt(saved),100+delta);
+          for(const name of ['reviews','subcontracts','deliveryActuals','effectiveEvents','financialAdjustments'])
+            assert.deepEqual(saved[name],d[name]);
+        }
+        mode.revisionCases++;
+      }
       trace.push(step);
     };
     await edit();
@@ -456,9 +490,56 @@ async function verify(b, url, mode) {
         }
       }
     }
+    if (['terminate','close'].includes(furthest)) {
+      const original=await state();
+      step='rollback '+furthest;
+      await act('rollback-progress');
+      await fill('reason','复核关闭条件');
+      await save();
+      await p.reload();
+      const reopened=await state();
+      assert.ok(!reopened.nodes[furthest]);
+      assert.equal(reopened.nodeRollbacks.at(-1).key,furthest);
+      trace.push(step);
+      step='redo '+furthest;
+      await act('detail');
+      await act('progress');
+      await f.locator('[name=node][value='+furthest+']').check();
+      await fill('completed-'+furthest,original.nodes[furthest]);
+      await f.evaluate((form,k)=>{
+        for(const e of form.elements) if(e.name?.startsWith('review-'+k+'-') && e.offsetWidth){
+          if(e.options) e.value=Array.from(e.options).find(o=>o.value)?.value;
+          if(e.type==='checkbox')e.checked=true;
+          if(e.type==='textarea')e.value='重新核验';
+          e.dispatchEvent(new Event('change',{bubbles:true}));
+        }
+      },furthest);
+      await save();
+      assert.deepEqual((await state()).nodes,original.nodes,await p.locator('#editor .validation').allTextContents().then(a=>a.join()));
+      await edit();
+    }
     const terminal = await state();
     assert.ok(terminal.nodes[furthest==='terminate'?'terminate':'close']);
     assert.equal(await p.locator('[data-action=progress]:visible').getByText('推进节点').count(), 0);
+    step='terminal backup';
+    await p.reload();
+    await p.click('#open-offline-backup');
+    const [backup]=await Promise.all([p.waitForEvent('download'),p.click('#export-backup')]);
+    await p.evaluate(k=>localStorage.removeItem(k),key);
+    await p.reload();
+    await p.click('#open-offline-backup');
+    await p.setInputFiles('#backup-file',{name:'terminal.json',mimeType:'application/json',buffer:fs.readFileSync(await backup.path())});
+    p.once('dialog',d=>d.accept());
+    await p.click('#import-backup');
+    await waitState(p,k=>!!localStorage.getItem(k),key);
+    await p.reload();
+    const restored=await state();
+    for(const name of ['nodes','contract','effectiveEvents','financialAdjustments','deliveryActuals','nodeRollbacks','subcontracts'])
+      assert.deepEqual(restored[name],terminal[name],name);
+    await act('detail');
+    await act('edit');
+    assert.equal(await f.locator('[name=manager]').inputValue(),terminal.manager);
+    mode.restored=true;
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ ...mode, trace, ok: true }));
   } catch (e) {
