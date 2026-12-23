@@ -173,6 +173,7 @@ async function verify(b, url, mode) {
       }
       const imported = await state();
       assert.equal(imported.level, level);
+      if (route==='excel' && source.nodes.deliveryTeam && ['signed','effective'].includes(furthest)) assert.equal(imported.history.furthest,furthest);
       for (const [k,v] of Object.entries(source.nodes))
         if(v) assert.equal(imported.nodes[k], v, route+' lost '+k);
       if(source.contract?.amount) assert.equal(imported.contract?.amount,source.contract.amount);

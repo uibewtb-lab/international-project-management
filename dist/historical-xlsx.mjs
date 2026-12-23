@@ -24,7 +24,7 @@ import {
   receiptProgress,
   formatEffectivenessEvents
 } from './model.mjs';
-import { validateHistorical, historyRosterKeys, historyRosterLabels, historyMarketingNodes } from './history.mjs';
+import { historyApplicableNodes, validateHistorical, historyRosterKeys, historyRosterLabels, historyMarketingNodes } from './history.mjs';
 
 const MAX_FILE = 12 * 1024 * 1024,
   MAX_PART = 8 * 1024 * 1024,
@@ -697,11 +697,11 @@ function exportProjectCells(p, fixed, nodeCols) {
   const prior = normalizeHistoricalFurthest(history.furthest, p.nodes, p.level);
   const furthest = p.nodes.terminate
     ? 'terminate'
-    : ([...chain]
+    : (historyApplicableNodes(p.level)
         .reverse()
         .find(
           (key) =>
-            nodeCols[key] && (hasProjectTeams(p.level) || !teamKeys.includes(key)) && (p.nodes[key] || prior === key)
+            nodeCols[key] && (p.nodes[key] || prior === key)
         ) ?? (signed ? 'signed' : 'filed'));
   const steps = pending(p);
   const upcoming = nextStep(p);
