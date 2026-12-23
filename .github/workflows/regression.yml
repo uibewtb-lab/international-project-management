@@ -74,9 +74,7 @@ jobs:
             exit 0
           fi
           test -s "$notes"
-          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-            node tools/check-release-acceptance.mjs "$tag"
-          fi
+          node tools/check-release-acceptance.mjs "$tag"
           test "$(git rev-parse "origin/$GITHUB_REF_NAME")" = "$GITHUB_SHA"
           python3 tools/build.py
           prefix="International-Project-Management-$tag"
