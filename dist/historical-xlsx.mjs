@@ -964,7 +964,7 @@ export function preflightHistory(rows, projects) {
     if (formulas.length)
       errors.push({ field: '业务数据', message: '请将公式粘贴为值后重导，涉及列 ' + formulas.join('、') + '。' });
     if (!errors.length) {
-      const adjusted = validateFinancialAdjustments(project, draft.adjustments ?? {});
+      const adjusted = validateFinancialAdjustments(project, draft.adjustments ?? {}, undefined, null);
       errors.push(...adjusted.issues.map((message) => ({ field: '概预算调整', message })));
       if (!errors.length) accepted.push(adjusted.project);
     }

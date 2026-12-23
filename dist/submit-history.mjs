@@ -101,7 +101,7 @@ export function submitHistory({
     errors(form, subcontractResult.issues);
     return;
   }
-  const adjusted = saveFinancialAdjustments(result.project, data);
+  const adjusted = saveFinancialAdjustments(result.project, data, nowMonth(), stored ?? null);
   if (adjusted.issues.length) {
     errors(form, adjusted.issues);
     return;

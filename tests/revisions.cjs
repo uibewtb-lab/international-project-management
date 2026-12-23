@@ -37,6 +37,7 @@ const { pathToFileURL } = require('node:url');
       teams: {},
       contract: { amount: 100, currency: '美元' },
       effectiveActualMoney: { amount: 100, currency: '美元' },
+      financialAdjustments: { estimate: { month: '2024-03', amount: 99, currency: '美元', profitRate: 8 } },
       reviews: { estimate: { contractAmount: 100, contractCurrency: '美元', profitRate: 10 } },
       deliveryActuals: { receipts: [receipt] }
     };
@@ -55,6 +56,8 @@ const { pathToFileURL } = require('node:url');
       await p.reload();
       await act('detail');
       await act(mode);
+      assert.equal(await f.locator('[name=adjustment-estimate-enabled]').count(), 0);
+      assert.match(await f.innerText(), /采购成本变化请核对预算/);
     }
     async function save() {
       await p.locator('#editor .dialog-head button[type=submit]').click();
@@ -220,6 +223,8 @@ const { pathToFileURL } = require('node:url');
     const history = p.locator('#editor [data-review-history]');
     const log = await history.innerText();
     assert.match(log, /签约年月[\s\S]*合同首次生效[\s\S]*预算[\s\S]*先到账后补签[\s\S]*增加合同生效额[\s\S]*修订质保期[\s\S]*调减[\s\S]*第 1 次预算调整[\s\S]*第 2 次预算调整[\s\S]*已批预算后再次增签[\s\S]*第 3 次预算调整/);
+    assert.deepEqual(final.financialAdjustments.estimate, sample.financialAdjustments.estimate);
+    assert.match(log, /第 1 次概算调整[\s\S]*99.00[\s\S]*签约年月/);
     assert.match(log, /已核对审批范围，预算不变/);
     assert.equal(await history.locator('strong').filter({hasText: /^第 . 次合同修订$/}).count(), 4);
     assert.equal(await history.evaluate((el) => !el.nextElementSibling), true);

@@ -4,6 +4,7 @@ import {
   currencies,
   nodeNames,
   nodeRecorded,
+  historyCovered,
   nowMonth,
   validateFinancialAdjustments,
   inactiveNode,
@@ -60,6 +61,8 @@ export function changeAdjustmentRows(button) {
 }
 
 export function adjustmentFields(p, key, editing = false) {
+  if (key === 'estimate' && p && (nodeRecorded(p, 'signed') || historyCovered(p, 'signed')))
+    return '<p class="notice-block">已签约，概算调整历史请在项目详情底部查看。合同变更或采购成本变化请核对预算，尚未批复的纳入首次预算，已批复的按需办理预算调整。</p>';
   const record = p?.financialAdjustments?.[key] ??
     (!editing ? p?.nodeRollbacks?.findLast((row) => row.key === key)?.financialAdjustment : undefined);
   const active = editing && Boolean(record);
@@ -72,6 +75,7 @@ export function adjustmentFields(p, key, editing = false) {
     ' · 毛利率 ' + escape(r.profitRate) + '%</li>').join('') : '';
   return `<div class="fieldset history-section">
     <h3>${nodeNames[key]}调整</h3>
+    ${key === 'estimate' && !p ? '<p>仅补录签约前的概算调整。同月请确认调整在签约前已获批。</p>' : ''}
     ${review?.pending ? '<p class="notice-block">' + escape(review.message) + ' 预算调整获批后，请登记 OA 调整年月和调整后总金额。</p>' : ''}
     ${append ? '<p>已批预算调整只读，以下追加新审批。更正原记录请使用编辑信息。</p><ol>'+history+'</ol>' : ''}
     ${editing ? input(prefix + 'editable', 'hidden', 'yes') : ''}
@@ -82,7 +86,7 @@ export function adjustmentFields(p, key, editing = false) {
     </fieldset>
   </div>`;
 }
-export function saveFinancialAdjustments(project, data, today = nowMonth()) {
+export function saveFinancialAdjustments(project, data, today = nowMonth(), previous = project) {
   const draft = {};
   for (const key of historyFinancialNodes) {
     const prefix = 'adjustment-' + key + '-';
@@ -98,7 +102,7 @@ export function saveFinancialAdjustments(project, data, today = nowMonth()) {
       }
     } else if (data.has(prefix + 'editable')) draft[key] = null;
   }
-  return validateFinancialAdjustments(project, draft, today);
+  return validateFinancialAdjustments(project, draft, today, previous);
 }
 export function lifecycleFields(p, key, correcting = false, historyEntry = false, moneyPrefix = 'review', date = '') {
   const review = lifecycleReview(p, key);

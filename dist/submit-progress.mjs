@@ -149,7 +149,7 @@ export function submitProgress({
     errors(form, budgetPlan.issues);
     return;
   }
-  const adjusted = saveFinancialAdjustments(result.project, data, month);
+  const adjusted = saveFinancialAdjustments(result.project, data, month, stored);
   if (adjusted.issues.length) {
     errors(form, adjusted.issues);
     return;

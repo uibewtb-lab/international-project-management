@@ -28,7 +28,7 @@ import {
   historicalRecordPastTransfer
 } from './workflow.mjs';
 import { syncSubcontractSettlement } from './contracts.mjs';
-import { correctedFinancialIssues, financialLabel } from './finance.mjs';
+import { correctedFinancialIssues, financialLabel, adjustmentRows } from './finance.mjs';
 import {
   validateEffectivenessEvents,
   formatEffectivenessEvents,
@@ -185,11 +185,21 @@ export const progressDateRules = [
   ['budget', 'signed'],
   ...['settlement', 'forecast', 'final', 'close'].map((key) => [key, 'transfer'])
 ];
-export function validateFinancialAdjustments(project, draft, today = nowMonth()) {
+function estimateAfterSigning(rows, signed) {
+  return signed && rows.some(row => row.month && precedesKnownDate(signed, row.month))
+    ? '概算调整不能晚于原合同签约年月。签约后合同变更或采购成本变化请核对预算。' : '';
+}
+
+// previous 为保存前状态，首次历史录入传 null，同次推进签约仍可登记签约前已批的概算调整。
+export function validateFinancialAdjustments(project, draft, today = nowMonth(), previous = project) {
   const financialAdjustments = { ...project.financialAdjustments };
   const issues = [];
   for (const key of ['estimate', 'budget']) {
     if (!Object.hasOwn(draft, key)) continue;
+    if (key === 'estimate' && previous && (nodeRecorded(previous, 'signed') || historyCovered(previous, 'signed'))) {
+      issues.push('项目已签约，概算调整记录只读。请在预算板块办理后续调整。');
+      continue;
+    }
     const value = draft[key];
     if (value === null) {
       delete financialAdjustments[key];
@@ -218,6 +228,10 @@ export function validateFinancialAdjustments(project, draft, today = nowMonth())
       records.push({ month, amount: Number(amount), currency, profitRate: Number(profitRate) });
     }
     records.sort((a, b) => a.month.localeCompare(b.month));
+    if (key === 'estimate' && records.length) {
+      const conflict = estimateAfterSigning(records, project.nodes.signed);
+      if (conflict) issues.push(conflict);
+    }
     const latest = records.pop();
     if (latest) financialAdjustments[key] = records.length ? { ...latest, earlier: records } : latest;
     else if (Array.isArray(value) && !value.length) delete financialAdjustments[key];
@@ -255,6 +269,10 @@ export function nodeDateConflicts(previous, project) {
   const { nodes } = project;
   const changed = key => nodes[key] !== previous?.nodes?.[key];
   const issues = new Set();
+  if (changed('signed')) {
+    const conflict = estimateAfterSigning(adjustmentRows(project.financialAdjustments?.estimate), nodes.signed);
+    if (conflict) issues.add(conflict);
+  }
   const rules = [...knownDateRules, ...Object.keys(nodes).filter(k => k !== 'filed').map(k => [k,'filed'])];
   for (const [later,before] of rules) {
     if (!nodes[later] || !nodes[before] || !(changed(later) || changed(before))) continue;

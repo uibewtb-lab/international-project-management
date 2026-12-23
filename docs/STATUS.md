@@ -1,5 +1,7 @@
 # 当前交接
 
+- feature/contract-revisions 已将概算调整截止到原签约，签约后按预算处理。仍须完成四级验收方可交付。
+
 - 主版开发基线 84d5539，feature/contract-revisions 实现[合同修订及追加生效](CONTRACT_REVISIONS.md)。尚未发布正式版。
 - 试用包在详情底部统一展示调整历史，按业务年月排列。同月仅有节点及同类登记顺序。
 - 3bcad03 为旧标准下的试用包，未证明四级全部通过。后续试用及正式交付均执行[四级验收](RELEASE_ACCEPTANCE.md)。转平台全流程及逐起点退回重办仍需补齐证据。

@@ -224,3 +224,31 @@ const history = reviewSummary({
 });
 assert.match(history, /原审批[\s\S]*补充审批[\s\S]*第 1 次概算调整[\s\S]*签约年月[\s\S]*115\.00[\s\S]*&lt;增签&gt;[\s\S]*115\.00[\s\S]*105\.00[\s\S]*减签[\s\S]*第 1 次预算调整[\s\S]*毛利率：0%/);
 console.log('PASS same-month approval, adjustment and contract history');
+
+for (const level of levels) {
+  const before = { level, plan: {}, teams: {}, nodes: { filed: '2024-01', approved: '2024-02', estimate: '2024-03' } };
+  const estimate = { month: '2024-05', amount: 100, currency, profitRate: 10 };
+  const contract = { amount: 100, currency };
+  const adjusted = validateFinancialAdjustments(before, { estimate }, today).project;
+  const sign = (p, signed) => applyProgress(p, { signed }, {}, contract, today);
+  assert.match(sign(adjusted, '2024-04').issues.join(), /概算调整不能晚于/);
+  const signed = { ...adjusted, contract, nodes: { ...before.nodes, signed: '2024-06' } };
+  assert.match(correctNodes(signed, { signed: { month: '2024-04' } }, today).issues.join(), /概算调整不能晚于/);
+  for (const value of [null, [], estimate, { ...estimate, amount: 110 }])
+    assert.match(validateFinancialAdjustments(signed, { estimate: value }, today).issues.join(), /只读/);
+  for (const date of ['2024-05', '2024-06', '2024-07']) {
+    const draft = { estimate: { ...estimate, month: date } };
+    for (const previous of [null, before])
+      assert.equal(validateFinancialAdjustments(signed, draft, today, previous).issues.length, date === '2024-07' ? 1 : 0);
+  }
+  const back = rollbackProgress(signed, 'signed').project;
+  assert.deepEqual(validateFinancialAdjustments(back, { estimate }, today).issues, []);
+  assert.match(sign(back, '2024-04').issues.join(), /概算调整不能晚于/);
+  const legacy = { ...signed, nodes: { ...signed.nodes, budget: '2024-07' },
+    financialAdjustments: { estimate: { ...estimate, month: '2024-08' } } };
+  const cost = validateFinancialAdjustments(legacy, { budget: { ...estimate, month: '2024-09', profitRate: 7 } }, today);
+  assert.deepEqual(cost.issues, []);
+  assert.deepEqual(cost.project.financialAdjustments.estimate, legacy.financialAdjustments.estimate);
+  assert.equal(cost.project.financialAdjustments.budget.profitRate, 7);
+}
+console.log('PASS estimate cutoff, signing, rollback, legacy preservation and cost-only budget change');
