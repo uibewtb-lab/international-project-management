@@ -53,6 +53,38 @@ async function verify(b, url, mode) {
       assert.ok((await p.locator('#editor').innerText()).includes(expected),field+' missing '+expected);
       await input.fill(initial);
     }
+    const enterHistory = async name => f.evaluate((form, name) => {
+        for (const e of form.elements) {
+          if (!e.name || e.disabled || !e.offsetWidth) continue;
+          const n = e.name;
+          let v = {
+            name,
+            manager: '甲',
+            owner: '业主',
+            country: '示例国',
+            department: '非洲一部',
+            approvalAmount: '100',
+            approvalCurrency: '美元',
+            actual: '100',
+            currency: '欧元',
+            usd: '120',
+            effectiveActualAmount: '100',
+            effectiveActualCurrency: '欧元',
+          }[n];
+          if (
+            !/^actual-(shipment|factoryAcceptance|training|acceptance|finalAcceptance|batch-)/.test(n) &&
+            n.startsWith('actual-') &&
+            e.type === 'text'
+          )
+            v = '2021-01';
+          if (/^history-(estimate|budget)-/.test(n))
+            v = n.endsWith('Currency') ? '美元' : n.endsWith('profitRate') ? '10' : '100';
+          if (v) {
+            e.value = v;
+            for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true }));
+          }
+        }
+      }, name);
     if (furthest === 'new') {
       if (route !== 'legacy') await act('history');
       await act('new');
@@ -85,38 +117,7 @@ async function verify(b, url, mode) {
       );
       await select('furthest', furthest);
       if (before) await select('beforeTermination', before);
-      await f.evaluate((form, name) => {
-        for (const e of form.elements) {
-          if (!e.name || e.disabled || !e.offsetWidth) continue;
-          const n = e.name;
-          let v = {
-            name,
-            manager: '甲',
-            owner: '业主',
-            country: '示例国',
-            department: '非洲一部',
-            approvalAmount: '100',
-            approvalCurrency: '美元',
-            actual: '100',
-            currency: '欧元',
-            usd: '120',
-            effectiveActualAmount: '100',
-            effectiveActualCurrency: '欧元',
-          }[n];
-          if (
-            !/^actual-(shipment|factoryAcceptance|training|acceptance|finalAcceptance|batch-)/.test(n) &&
-            n.startsWith('actual-') &&
-            e.type === 'text'
-          )
-            v = '2021-01';
-          if (/^history-(estimate|budget)-/.test(n))
-            v = n.endsWith('Currency') ? '美元' : n.endsWith('profitRate') ? '10' : '100';
-          if (v) {
-            e.value = v;
-            for (const t of ['input', 'change']) e.dispatchEvent(new Event(t, { bubbles: true }));
-          }
-        }
-      }, name);
+      await enterHistory(name);
     }
     if (furthest === 'forecast') {
       assert.equal(await f.locator('[name=actual-settlement]').evaluate(e => e.required), false);
@@ -297,6 +298,31 @@ async function verify(b, url, mode) {
     };
     await edit();
     if (!['terminate', 'close'].includes(furthest)) {
+      const source=await state();
+      const initial=(await import('../dist/model.mjs')).rollbackNode(source);
+      if(initial){
+        step='rollback '+initial;
+        await act('rollback-progress');
+        await fill('reason','历史节点补正');
+        await save();
+        await p.reload();
+        const rolled=await state();
+        assert.ok(!rolled.nodes[initial]);
+        assert.equal(rolled.nodeRollbacks.at(-1).key,initial);
+        trace.push(step);
+        step='redo '+initial;
+        await act('detail');
+        await act('edit');
+        await select('furthest',furthest);
+        await enterHistory(source.name);
+        await fill('actual-filed',source.nodes.filed);
+        if(furthest==='forecast')await fill('actual-settlement','');
+        if(furthest==='final')await fill('actual-forecast','');
+        await save();
+        const redone=await state();
+        assert.equal(redone.nodes[initial],source.nodes[initial],await p.locator('#editor .validation').allTextContents().then(a=>a.join()));
+        await edit();
+      }
       for (const next of [
         'approved',
         'estimate',
