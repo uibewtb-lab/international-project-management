@@ -1,3 +1,4 @@
+import { reviewSummary } from '../dist/ui-finance.mjs';
 import assert from 'node:assert/strict';
 import { levels, currencies } from '../dist/catalog.mjs';
 import { contractAt, revisionIssues, revisionWarning } from '../dist/revisions.mjs';
@@ -206,3 +207,20 @@ for (const level of levels)
       }
   }
 console.log('PASS revision sequences x budget review', combinations);
+
+const month = '2025-03', currency = '美元';
+const history = reviewSummary({
+  level: levels[0], nodes: { approved: '2024-01', estimate: month, signed: month, budget: month },
+  contract: { amount: 100, currency },
+  reviews: {
+    approved: { amountHistory: [{ amount: 90, month: '2024-01', reference: '原审批' }],
+      expectedAmountUsd: 100, amountApprovalMonth: '2024-02', amountApprovalReference: '补充审批' },
+    estimate: { contractAmount: 90, contractCurrency: currency, profitRate: 0 },
+    budget: { contractAmount: 100, contractCurrency: currency }
+  },
+  financialAdjustments: { estimate: { month, amount: 100, currency, profitRate: 5 },
+    budget: { month, amount: 105, currency, profitRate: 0 } },
+  contractRevisions: [{ month, currency, delta: 15, note: '<增签>' }, { month, currency, delta: -10, note: '减签' }]
+});
+assert.match(history, /原审批[\s\S]*补充审批[\s\S]*第 1 次概算调整[\s\S]*签约年月[\s\S]*115\.00[\s\S]*&lt;增签&gt;[\s\S]*115\.00[\s\S]*105\.00[\s\S]*减签[\s\S]*第 1 次预算调整[\s\S]*毛利率：0%/);
+console.log('PASS same-month approval, adjustment and contract history');

@@ -83,7 +83,6 @@ export function renderDetails({ p, usdText, show, subcontractDetails }) {
       .join('')}</ul></div>
     ${showTeams || (p.level === '一般项目' && defaultTeam(p, 'salesTeam').status === 'established' && p.teams?.salesTeam?.members?.length) ? `<div class="fieldset"><h3>项目组</h3><div class="team-grid">${teamCards(p)}</div></div>` : ''}
     ${subcontractDetails(p)}
-    ${reviewSummary(p)}
     ${
       p.nodeRollbacks?.length
         ? `<details class="fieldset"><summary>节点退回记录（${p.nodeRollbacks.length}）</summary><ul class="list">${p.nodeRollbacks
@@ -96,6 +95,7 @@ export function renderDetails({ p, usdText, show, subcontractDetails }) {
             .join('')}</ul></details>`
         : ''
     }
-    ${followUp.length ? `<section class="fieldset"><h3>备注</h3><dl class="facts follow-up-facts">${followUp.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>` : ''}`
+    ${followUp.length ? `<section class="fieldset"><h3>备注</h3><dl class="facts follow-up-facts">${followUp.map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>` : ''}
+    ${reviewSummary(p)}`
   );
 }

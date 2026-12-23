@@ -82,7 +82,6 @@ export function revisionSummary(p) {
   if (!p.contractRevisions?.length) return '';
   return `<section class="fieldset"><h3>对外合同修订</h3>
     <p>现行合同额 ${contractAt(p).toFixed(2)} ${escape(p.contract.currency)} · 原签约额按首次签约年度统计</p>
-    <ol class="timeline">${p.contractRevisions.map((r) => `<li>${escape(r.month)} · ${r.delta ? (r.delta > 0 ? '调增 ' : '调减 ') + Math.abs(r.delta).toFixed(2) + ' ' + escape(r.currency) : '仅修订条款'} · ${escape(r.note)}</li>`).join('')}</ol>
     ${budgetReview(p) ? '<p class="notice-block">' + escape(budgetReview(p).message) + '</p>' : ''}
     ${revisionWarning(p) ? '<p class="validation">' + escape(revisionWarning(p)) + '</p>' : ''}</section>`;
 }

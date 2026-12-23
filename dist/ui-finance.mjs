@@ -273,7 +273,7 @@ function externalContractSummary(p) {
     contract.currency !== '美元' && Number.isFinite(contract.usd) ? '折合美元金额：' + dashboardMoney(contract.usd) : '',
     p.nodes.effective ? '生效年月：' + escape(p.nodes.effective) : ''
   ];
-  return `<li><div><strong>对外合同（签约）</strong><small>${details.filter(Boolean).join(' · ')}</small></div></li>`;
+  return `<small>${details.filter(Boolean).join(' · ')}</small>`;
 }
 
 export function reviewSummary(p, editable = false) {
@@ -289,10 +289,12 @@ export function reviewSummary(p, editable = false) {
           p.id
         )
       : '';
-  if (!entries.length && !update) return '';
-  return `<section class="fieldset"><div class="team-heading"><h3>审批与条件核验记录</h3>${update}</div><ul class="list">${entries
-    .map(
-      ([key, record]) => key === 'signed' ? externalContractSummary(p) : `<li><div><strong>${escape(nodeNames[key])}</strong>
+  const events = [];
+  function add(key, month, title, details) {
+    events.push({ month: month || '', rank: projectNodeOrder.indexOf(key), title, details });
+  }
+  for (const [key, record] of entries) {
+    add(key, p.nodes[key], nodeNames[key], key === 'signed' ? externalContractSummary(p) : `
     ${
       historyFinancialNodes.includes(key)
         ? `<small>${[
@@ -320,18 +322,65 @@ export function reviewSummary(p, editable = false) {
       .filter(Boolean)
       .join(' · ')}</small>
     ${key === 'budget' && record.profitRateReason ? `<small>毛利率差异原因：${escape(record.profitRateReason)}</small>` : ''}
-    ${adjustmentRows(p.financialAdjustments?.[key]).map((row, i) =>
-      `<small>第 ${i + 1} 次${nodeNames[key]}调整 · ${escape(row.month)} · ${originalAmountLabel(row)} · ${profitRateText(row.profitRate)}</small>`
-    ).join('')}
     ${record.closureNote ? `<small>终止说明：${escape(record.closureNote)}</small>` : ''}
     ${record.reference ? `<small>材料索引：${escape(record.reference)}</small>` : ''}
-    ${key === 'approved' && Number.isFinite(record.expectedAmountUsd) ? `<small>预计签约金额：${dashboardMoney(record.expectedAmount ?? record.expectedAmountUsd, record.expectedCurrency ?? '美元')}${record.expectedCurrency && record.expectedCurrency !== '美元' ? ' · 折合 ' + dashboardMoney(record.expectedAmountUsd) : ''}</small>` : ''}
+    ${key === 'approved' && !record.amountApprovalMonth && Number.isFinite(record.expectedAmountUsd) ? `<small>预计签约金额：${dashboardMoney(record.expectedAmount ?? record.expectedAmountUsd, record.expectedCurrency ?? '美元')}${record.expectedCurrency && record.expectedCurrency !== '美元' ? ' · 折合 ' + dashboardMoney(record.expectedAmountUsd) : ''}</small>` : ''}
     ${key === 'approved' && typeof record.tender === 'boolean' ? `<small>投标项目：${record.tender ? '是 · 截标 ' + escape(record.bidDeadline) : '否'}</small>` : ''}
     ${key === 'approved' && record.marketingMembers?.length ? `<small>项目营销主要成员：${record.marketingMembers.map((member) => escape(member.name) + '（' + escape(member.role) + '）').join('、')}</small>` : ''}
     ${key === 'transfer' && record.executionMembers?.length ? `<small>项目执行主要成员：${record.executionMembers.map((member) => escape(member.name) + '（' + escape(member.role) + '）').join('、')}</small>` : ''}
-    ${key === 'approved' && record.amountApprovalReference ? `<small>金额依据：${escape(record.amountApprovalMonth)} · ${escape(record.amountApprovalReference)}</small>` : ''}</div></li>`
-    )
-    .join('')}</ul></section>`;
+    `);
+    let previous = { amount: record.contractAmount, currency: record.contractCurrency, profitRate: record.profitRate };
+    adjustmentRows(p.financialAdjustments?.[key]).forEach((row, i) => {
+      const describe = (r) => [originalAmountLabel(r), profitRateText(r.profitRate)].filter(Boolean).join(' · ');
+      add(key, row.month, `第 ${i + 1} 次${nodeNames[key]}调整`,
+        `<small>调整前 ${describe(previous) || '待补录'} → 调整后 ${describe(row)}</small>`);
+      previous = row;
+    });
+  }
+  const approval = p.reviews?.approved;
+  if (approval?.amountApprovalMonth) {
+    const amounts = [...(approval.amountHistory ?? []), {
+      month: approval.amountApprovalMonth, reference: approval.amountApprovalReference,
+      originalAmount: approval.expectedAmount, originalCurrency: approval.expectedCurrency, amount: approval.expectedAmountUsd
+    }];
+    amounts.forEach((row, i) => add('approved', row.month, i ? `第 ${i} 次立项金额更新` : '立项金额核准',
+      `<small>预计签约金额：${dashboardMoney(row.originalAmount ?? row.amount, row.originalCurrency ?? '美元')}
+      ${row.originalCurrency && row.originalCurrency !== '美元' ? ' · 折合 ' + dashboardMoney(row.amount) : ''}
+      · 金额依据：${escape(row.reference || '待补录')}</small>`));
+  }
+  const money = (amount, currency = p.contract?.currency) => originalAmountLabel({ amount, currency });
+  let balance = Math.round((p.contract?.amount ?? 0) * 100);
+  p.contractRevisions?.forEach((row, i) => {
+    const before = balance;
+    balance += Math.round(row.delta * 100);
+    const label = `第 ${i + 1} 次合同修订`;
+    const change = row.delta ? (row.delta > 0 ? '调增 ' : '调减 ') + money(Math.abs(row.delta)) : '仅修订条款，金额不变';
+    add('signed', row.month, label,
+      `<small>${change} · 修订前 ${money(before / 100)} → 修订后 ${money(balance / 100)}</small><small>调整说明：${escape(row.note)}</small>`);
+    row.budgetChecks?.forEach((check) => {
+      let basis = '';
+      try {
+        const [, , , current, unit, month, budget, currency, adjusted] = JSON.parse(check.basis);
+        basis = `合同额 ${money(current, unit)} · ${escape(month)} ${adjusted ? '调整预算' : '原预算'} ${money(budget, currency)}`;
+      } catch { /* 旧记录仍显示核对说明 */ }
+      add('budget', check.month, '预算核对 · ' + label,
+        `<small>${basis}</small><small>无需调整预算：${escape(check.note)}</small>`);
+    });
+  });
+  let net = 0;
+  effectivenessRows(p).forEach((row, i) => {
+    net += Math.round(row.amount * 100);
+    add('effective', row.month, row.amount < 0 ? '撤销生效额' : i ? '增加合同生效额' : '合同首次生效',
+      `<small>${money(Math.abs(row.amount))} · 累计净生效 ${money(net / 100)}</small>`);
+  });
+  const plan = (rows) => rows.map((r) => escape([r.name, originalAmountLabel(r), r.month].filter(Boolean).join(' · '))).join('；');
+  p.receiptPlanChanges?.forEach((row, i) => add('budget', row.month, `第 ${i + 1} 次收汇计划调整`,
+    `<small>原计划 ${plan(row.before)} → 调整后 ${plan(row.after) || '已移除'}</small><small>调整原因：${escape(row.reason)}</small>`));
+  if (!events.length && !update) return '';
+  events.sort((a, b) => (a.month || '9999-99').localeCompare(b.month || '9999-99') || a.rank - b.rank);
+  return `<section class="fieldset" data-review-history><div class="team-heading"><h3>审批与条件核验记录</h3>${update}</div>
+    <small>按业务年月从早到晚排列，同月按业务节点及同类记录顺序展示。</small>
+    <ol class="list">${events.map((e) => `<li><div><strong>${escape(e.title)}</strong> · ${escape(e.month || '年月待补')}${e.details}</div></li>`).join('')}</ol></section>`;
 }
 export function effectiveMoneyFields(money = {}) {
   return `<div class="form-grid">

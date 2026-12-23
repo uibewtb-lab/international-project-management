@@ -217,6 +217,17 @@ const { pathToFileURL } = require('node:url');
     await p.reload();
     await act('detail');
     assert.match(await p.locator('#editor').innerText(), /最新调整预算 130.00 美元。金额一致/);
+    const history = p.locator('#editor [data-review-history]');
+    const log = await history.innerText();
+    assert.match(log, /签约年月[\s\S]*合同首次生效[\s\S]*预算[\s\S]*先到账后补签[\s\S]*增加合同生效额[\s\S]*修订质保期[\s\S]*调减[\s\S]*第 1 次预算调整[\s\S]*第 2 次预算调整[\s\S]*已批预算后再次增签[\s\S]*第 3 次预算调整/);
+    assert.match(log, /已核对审批范围，预算不变/);
+    assert.equal(await history.locator('strong').filter({hasText: /^第 . 次合同修订$/}).count(), 4);
+    assert.equal(await history.evaluate((el) => !el.nextElementSibling), true);
+    for (const width of [1440, 1024, 390]) {
+      await p.setViewportSize({ width, height: 900 });
+      await history.locator("li").last().scrollIntoViewIfNeeded();
+      await p.screenshot({ path: "build/history-" + width + ".png" });
+    }
     assert.deepEqual(errors, []);
     console.log('PASS approved budget -> revisions -> successive approved adjustments');
     console.log('PASS revision entry, prior receipt, edit, cancellation limits and reload');
