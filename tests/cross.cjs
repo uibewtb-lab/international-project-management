@@ -33,8 +33,9 @@ async function verify(b, url, mode) {
     step = 'create',
     trace = [];
   try {
-    const route = process.argv[3];
-    mode.route = route || 'manual';
+    const platform = process.argv[3] === 'platform';
+    const route = platform ? undefined : process.argv[3];
+    mode.route = process.argv[3] || 'manual';
     await p.goto(
       (route === 'legacy' ? pathToFileURL(process.env.LEGACY_HTML || 'tests/fixtures/v138.9.html').href : url) +
         '#projects',
@@ -66,7 +67,7 @@ async function verify(b, url, mode) {
       if (level === '小额纯贸易')
         for (const k of ['estimate', 'signed', 'effective']) await fill('plan-' + k, '2021-01');
     } else {
-      const kind = ['terminate', 'close'].includes(furthest)
+      const kind = platform ? 'platform' : ['terminate', 'close'].includes(furthest)
         ? 'C'
         : H.historyReachedNodes(level, furthest, before).includes('signed')
           ? 'B'
@@ -129,6 +130,7 @@ async function verify(b, url, mode) {
       await rejectDate('actual-forecast','2021-03','履约关闭不能早于预决算');
     }
     await save();
+    if (platform) assert.ok((await state()).history.platformTransfer);
     if (route) {
       const source = await state();
       step = route;
@@ -284,7 +286,10 @@ async function verify(b, url, mode) {
           continue;
         if (next === 'forecast' && ((route && furthest === 'new') || a.nodes.final)) continue;
         if (next === 'settlement' && !a.subcontracts?.length) continue;
-        step = next;
+        const { rollbackNode } = await import('../dist/model.mjs');
+        let first;
+        for (let turn=0;turn<2;turn++) {
+        step = turn ? 'redo '+next : next;
         await act('progress');
         let batch = [
           'training',
@@ -312,7 +317,7 @@ async function verify(b, url, mode) {
             await row.locator('[name=conditionsConfirmed]').selectOption('已确认');
           }
         }
-        if (batch || next === 'budget') {
+        if (batch || (next === 'budget' && !turn)) {
           for (let c of next === 'budget'
             ? await f.locator('[data-execution-plan] [data-delivery-plan]:visible').all()
             : [f.locator('#progress-batch-' + next)]) {
@@ -397,7 +402,7 @@ async function verify(b, url, mode) {
           const label={signed:'对外合同（签约）',budget:'预算',effective:'生效'}[next];
           await rejectDate('completed-'+next,'2021-01',label+'须在');
         }
-        if (next === 'close' && furthest === 'new') {
+        if (next === 'close' && furthest === 'new' && !turn) {
           assert.ok(a.deliveryActuals.receipts.some(row => row.month === '2022-05'));
           await rejectDate('completed-close', '2022-04', '履约关闭不能早于实际收汇');
         }
@@ -410,23 +415,24 @@ async function verify(b, url, mode) {
         if (!batch) assert.ok(d.nodes[next], next);
         if (batch) assert.ok(d.deliveryActuals[next]?.length === 2, next);
         await edit();
-        if (route && furthest === 'new' && next === 'signed') {
-          step = 'rollback';
-          await act('rollback-progress');
-          await fill('reason', '更正签约');
-          await save();
-          assert.ok(!(await state()).nodes.signed);
-          await edit();
-          step = 'resign';
-          await act('progress');
-          await f.locator('[name=node][value=signed]').check();
-          await fill('completed-signed', '2021-04');
-          await fill('contractAmount', '100');
-          await select('contractCurrency', '欧元');
-          await fill('contractUsd', '120');
-          await save();
-          assert.equal((await state()).nodes.signed, '2021-04');
-          await edit();
+        if (turn) {
+          assert.deepEqual(d.nodes,{...first.nodes,filed:a.nodes.filed});
+          assert.deepEqual(d.contract,first.contract);
+          break;
+        }
+        if (batch || rollbackNode(d)!==next) break;
+        first=d;
+        a=await state();
+        step = 'rollback '+next;
+        await act('rollback-progress');
+        await fill('reason','更正'+next);
+        await save();
+        await p.reload();
+        const rolled=await state();
+        assert.ok(!rolled.nodes[next],next);
+        assert.equal(rolled.nodeRollbacks.at(-1).key,next);
+        trace.push(step);
+        await act('detail');
         }
         if (next === 'budget') {
           for (let i = 1; i <= 2; i++) {
@@ -482,7 +488,7 @@ async function verify(b, url, mode) {
     cases = [];
   for (const level of M.levels) {
     let a = H.historyApplicableNodes(level);
-    for (let furthest of ['new', ...a])
+    for (let furthest of process.argv[3]==='platform'?a:['new', ...a])
       for (let before of furthest === 'terminate'
         ? H.historyMarketingNodes.filter((x) => a.includes(x))
         : [''])
@@ -499,7 +505,7 @@ async function verify(b, url, mode) {
       while (cases.length) {
         let c = cases.shift();
         if (c && filter.test(c.furthest)) {
-          await verify(b, pathToFileURL('build/package/Open-Offline.html').href, c);
+          await verify(b, process.env.CROSS_URL || pathToFileURL('build/package/Open-Offline.html').href, c);
           completed++;
         }
       }
