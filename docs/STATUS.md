@@ -1,5 +1,6 @@
 # 当前交接
 
+- 合同修订独立卡片与生效输入间距修复已进入交叉回归。正式发布须核对转平台及各起点退回重办覆盖。
 - feature/contract-revisions 已将概算调整截止到原签约，签约后按预算处理。仍须完成四级验收方可交付。
 
 - 主版开发基线 84d5539，feature/contract-revisions 实现[合同修订及追加生效](CONTRACT_REVISIONS.md)。尚未发布正式版。

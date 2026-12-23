@@ -23,11 +23,12 @@ export function revisionRow(row = {}) {
   </div>`;
 }
 
-export function revisionFields(p, editing = false) {
+export function revisionFields(p, editing = false, signed = true) {
   const rows = p?.contractRevisions || [];
   const active = editing && rows.length;
   const review = editing && p ? budgetReview(p) : null;
-  return `<div class="fieldset history-section" data-revisions>
+  return `<fieldset class="fieldset history-section" data-revisions data-history-financial="signed"${signed ? '' : ' hidden disabled'}>
+    <h3>对外合同修订</h3>
     <label class="check"><input type="checkbox" name="reviseContract"${active ? ' checked' : ''}>办理合同修订</label>
     ${rows.length ? '<p>已登记 ' + rows.length + ' 次 · 保存前合同额 ' + contractAt(p).toFixed(2) + ' ' + escape(p.contract.currency) + '</p>' : ''}
     ${
@@ -42,7 +43,7 @@ export function revisionFields(p, editing = false) {
       <div data-revision-list>${active ? rows.map(revisionRow).join('') : revisionRow()}</div>
       ${action('添加一次合同修订', 'add-revision')}
     </fieldset>
-  </div>`;
+  </fieldset>`;
 }
 
 export function readRevisions(data, p, editing = false) {

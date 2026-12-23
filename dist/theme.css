@@ -494,3 +494,7 @@ input[name="actual-settlement"][readonly] {background:#f4f7fb;color:#123769;font
 [data-revisions] .check {min-height:32px}
 [data-revisions] .actions {flex-wrap:wrap}
 [data-history-signing] .wide:has([data-revisions]) {grid-column:1/-1}
+
+[data-effective-editor] > .actions {margin-block-start:16px;flex-wrap:wrap;gap:10px}
+[data-effective-row] > .actions {align-self:end}
+[data-revisions] {min-inline-size:0}

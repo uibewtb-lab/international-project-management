@@ -57,7 +57,9 @@ const { pathToFileURL } = require('node:url');
       await act('detail');
       await act(mode);
       assert.equal(await f.locator('[name=adjustment-estimate-enabled]').count(), 0);
-      assert.match(await f.innerText(), /采购成本变化请核对预算/);
+      assert.doesNotMatch(await f.innerText(), /采购成本变化请核对预算/);
+      await p.locator('.form-index option').filter({hasText:'对外合同修订'}).waitFor({state:'attached'});
+      assert.equal(await f.locator('[data-revisions]').evaluate(el => !!el.parentElement.closest('.fieldset')), false);
     }
     async function save() {
       await p.locator('#editor .dialog-head button[type=submit]').click();
@@ -87,6 +89,16 @@ const { pathToFileURL } = require('node:url');
     await revision('2025-04', 20, '增加供货');
     await f.locator('[name=effectiveFollowUp]').check();
     await act('increase-effective');
+    const moneyBox = f.locator('[name=effectiveEventAmount]').last();
+    await moneyBox.fill('17770000.00');
+    for (const width of [1440,1024,390]) {
+      await p.setViewportSize({width,height:900});
+      await moneyBox.focus();
+      const gap = await moneyBox.evaluate(el => el.closest('[data-effective-editor]').querySelector('[data-action=increase-effective]').getBoundingClientRect().top - el.getBoundingClientRect().bottom);
+      assert.ok(gap >= 10, 'effective actions gap ' + gap);
+      await f.locator('[data-effective-editor]').first().screenshot({path:'build/effective-gap-'+width+'.png'});
+    }
+    await p.setViewportSize({width:1440,height:900});
     await f.locator('[name=effectiveEventMonth]').last().fill('2025-03');
     await f.locator('[name=effectiveEventAmount]').last().fill('20');
     await p.locator('#editor .dialog-head button[type=submit]').click();

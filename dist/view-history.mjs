@@ -138,9 +138,8 @@ export function renderHistoryManual({
           ${field('实际签约金额', moneyInput('actual', p?.contract?.amount, 'min="0" step="any"'))}
           ${field('签约币种', currency('currency', p?.contract?.currency))}
           ${conversionField('usd', p?.contract?.currency, p?.contract?.usd, Number.isFinite(p?.contract?.usd))}
-          <div class="wide">${revisionFields(p,true)}</div>
         </fieldset>
-      </section>`;
+      </section>${revisionFields(p, true, signed)}`;
   const effectiveSection = (
     date = ''
   ) => `<fieldset class="fieldset" data-history-financial="effective"${reached.includes('effective') ? '' : ' hidden disabled'}>

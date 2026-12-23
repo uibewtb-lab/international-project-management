@@ -62,7 +62,7 @@ export function changeAdjustmentRows(button) {
 
 export function adjustmentFields(p, key, editing = false) {
   if (key === 'estimate' && p && (nodeRecorded(p, 'signed') || historyCovered(p, 'signed')))
-    return '<p class="notice-block">已签约，概算调整历史请在项目详情底部查看。合同变更或采购成本变化请核对预算，尚未批复的纳入首次预算，已批复的按需办理预算调整。</p>';
+    return '';
   const record = p?.financialAdjustments?.[key] ??
     (!editing ? p?.nodeRollbacks?.findLast((row) => row.key === key)?.financialAdjustment : undefined);
   const active = editing && Boolean(record);
