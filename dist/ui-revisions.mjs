@@ -1,6 +1,6 @@
 import { field, input, textArea, escape, action, select, moneyInput, moneyValue, val } from './ui-fields.mjs';
 import { nowMonth } from './catalog.mjs';
-import { contractAt, revisionWarning } from './revisions.mjs';
+import { contractAt, revisionWarning, budgetReview } from './revisions.mjs';
 
 export function revisionRow(row = {}) {
   const id = row.id || crypto.randomUUID();
@@ -26,9 +26,17 @@ export function revisionRow(row = {}) {
 export function revisionFields(p, editing = false) {
   const rows = p?.contractRevisions || [];
   const active = editing && rows.length;
+  const review = editing && p ? budgetReview(p) : null;
   return `<div class="fieldset history-section" data-revisions>
     <label class="check"><input type="checkbox" name="reviseContract"${active ? ' checked' : ''}>办理合同修订</label>
     ${rows.length ? '<p>已登记 ' + rows.length + ' 次 · 保存前合同额 ' + contractAt(p).toFixed(2) + ' ' + escape(p.contract.currency) + '</p>' : ''}
+    ${
+      review?.pending
+        ? `<p class="notice-block">${escape(review.message)}</p>
+      <label class="check"><input name="budgetReviewed" type="checkbox">已核对，本次不需调整预算</label>
+      ${field('核对依据（勾选时必填）', textArea('budgetReviewNote', ''), true)}`
+        : ''
+    }
     <fieldset class="history-stage" data-revision-editor${active ? '' : ' hidden disabled'}>
       <p>填写本次增减额，原签约金额保持不变。只改交付周期、付款比例等条款时选「否」。收汇可早于协议签署。</p>
       <div data-revision-list>${active ? rows.map(revisionRow).join('') : revisionRow()}</div>
@@ -63,6 +71,7 @@ export function readRevisions(data, p, editing = false) {
       currency: previous?.delta ? previous.currency : currency,
       delta,
       note: val(data, prefix + 'note'),
+      ...(previous?.budgetChecks ? { budgetChecks: previous.budgetChecks } : {}),
       ...(delta < 0 && priorEvents?.some((e) => e.month === month) ? { priorEvents } : {})
     };
   });
@@ -74,5 +83,6 @@ export function revisionSummary(p) {
   return `<section class="fieldset"><h3>对外合同修订</h3>
     <p>现行合同额 ${contractAt(p).toFixed(2)} ${escape(p.contract.currency)} · 原签约额按首次签约年度统计</p>
     <ol class="timeline">${p.contractRevisions.map((r) => `<li>${escape(r.month)} · ${r.delta ? (r.delta > 0 ? '调增 ' : '调减 ') + Math.abs(r.delta).toFixed(2) + ' ' + escape(r.currency) : '仅修订条款'} · ${escape(r.note)}</li>`).join('')}</ol>
+    ${budgetReview(p) ? '<p class="notice-block">' + escape(budgetReview(p).message) + '</p>' : ''}
     ${revisionWarning(p) ? '<p class="validation">' + escape(revisionWarning(p)) + '</p>' : ''}</section>`;
 }

@@ -42,6 +42,19 @@ export function revisionIssues(p, today = nowMonth()) {
         !r.priorEvents.every((e) => e && isActualPeriod(e.month, today) && Number.isFinite(e.amount)))
     )
       problems.push(label + '原生效明细格式无效。');
+    if (
+      r.budgetChecks &&
+      (!Array.isArray(r.budgetChecks) ||
+        !r.budgetChecks.every(
+          (v) =>
+            v &&
+            typeof v.basis === 'string' &&
+            typeof v.note === 'string' &&
+            v.note.trim() &&
+            isActualPeriod(v.month, today)
+        ))
+    )
+      problems.push(label + '预算核对记录无效。');
     const delta = Math.round(r.delta * 100);
     if (
       !Number.isFinite(r.delta) ||
@@ -82,4 +95,57 @@ export function priorEffectiveLimit(p, month, index, amount) {
   const entry = existing.priorEvents[index];
   if (!entry || entry.month !== month || entry.amount !== amount) return 0;
   return existing.priorEvents.slice(0, index + 1).reduce((s, r) => s + Math.round(r.amount * 100), 0);
+}
+
+// A mismatch asks for a review. It never changes an approved budget or blocks a signature.
+export function budgetReview(p) {
+  const change = p.contractRevisions?.findLast((r) => r.delta !== 0);
+  if (!change) return null;
+  const current = contractAt(p);
+  const unit = p.contract.currency;
+  const adjusted = p.financialAdjustments?.budget;
+  const month = adjusted?.month || p.nodes.budget;
+  const budget = adjusted ? adjusted.amount : p.reviews?.budget?.contractAmount;
+  const currency = adjusted ? adjusted.currency : p.reviews?.budget?.contractCurrency;
+  const label = adjusted ? '最新调整预算' : '原预算';
+  const info = '现行合同额 ' + current.toFixed(2) + ' ' + unit + '。';
+  if (!month && !adjusted && !p.reviews?.budget)
+    return { pending: false, message: info + '尚无预算记录，办理预算时请核对修订后的合同额。' };
+  let message;
+  if (!Number.isFinite(budget) || !currency) message = info + '预算金额或币种待补，请核实审批记录。';
+  else {
+    message = info + label + ' ' + budget.toFixed(2) + ' ' + currency + '。';
+    if (unit !== currency) message += '币种不同，请按审批口径人工核对。';
+    else {
+      const gap = Math.round(current * 100) - Math.round(budget * 100);
+      if (!gap) return { pending: false, message: message + '金额一致。' };
+      message +=
+        '合同额比预算' +
+        (gap > 0 ? '高' : '低') +
+        ' ' +
+        (Math.abs(gap) / 100).toFixed(2) +
+        ' ' +
+        currency +
+        '，请核对是否需要调整预算。';
+    }
+  }
+  const basis = JSON.stringify([
+    change.id,
+    change.month,
+    change.delta,
+    current,
+    unit,
+    month,
+    budget,
+    currency,
+    !!adjusted
+  ]);
+  const review = change.budgetChecks?.findLast((r) => r.basis === basis && r.note?.trim());
+  return {
+    pending: !review,
+    basis,
+    id: change.id,
+    month: change.month,
+    message: review ? message + ' 已核对（' + review.month + '）：' + review.note : message
+  };
 }

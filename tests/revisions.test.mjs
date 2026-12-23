@@ -118,3 +118,91 @@ assert.ok(validateEffectivenessEvents(sameMonth, '2025-02 | 生效 | 99', today)
 assert.ok(
   validateEffectivenessEvents(sameMonth, '2025-02 | 生效 | 100\n2025-02 | 生效 | 1', today).issues.length
 );
+
+const { budgetReview } = await import('../dist/revisions.mjs');
+const { correctedFinancialIssues } = await import('../dist/finance.mjs');
+const { validateFinancialAdjustments } = await import('../dist/corrections.mjs');
+let combinations = 0;
+for (const level of levels)
+  for (const currency of currencies) {
+    const base = {
+      level,
+      nodes: { filed: '2023-01', signed: '2024-02', budget: '2024-03' },
+      plan: {},
+      contract: { amount: 100, currency, usd: 100 },
+      reviews: {
+        approved: { expectedAmountUsd: 100 },
+        estimate: { contractAmount: 100, contractCurrency: currency, profitRate: 12 },
+        budget: { contractAmount: 100, contractCurrency: currency, profitRate: 12 }
+      }
+    };
+    for (const a of [-70, -20, -0.01, 0, 0.01, 20, 70])
+      for (const b of [-70, -20, -0.01, 0, 0.01, 20, 70]) {
+        for (const date of ['2024-12', '2025-01']) {
+          const records = [
+            { month: '2024-12', id: 'a', note: '首笔', currency, delta: a },
+            { month: date, id: 'b', note: '第二笔', currency, delta: b }
+          ];
+          const original = structuredClone(base);
+          const { project, issues } = applyProgress(base, {}, {}, null, today, {
+            contractRevisions: records
+          });
+          combinations++;
+          const cents = 10000 + Math.round(a * 100) + Math.round(b * 100);
+          assert.equal(issues.length > 0, cents < 0);
+          assert.deepEqual(base, original);
+          if (cents < 0) continue;
+          assert.equal(contractAt(project), cents / 100);
+          assert.deepEqual(project.reviews, original.reviews);
+          assert.deepEqual(correctedFinancialIssues(original, project), []);
+          assert.deepEqual(annualSignedTotals([project], 2025), annualSignedTotals([original], 2025));
+          if (!a && !b) {
+            assert.equal(budgetReview(project), null);
+            continue;
+          }
+          const check = budgetReview(project);
+          assert.equal(check.pending, cents !== 10000);
+          assert.equal(
+            listAlerts([project], today).some((x) => x.topic === '预算待核对'),
+            cents !== 10000
+          );
+          const noBudget = { ...project, nodes: { filed: '2023-01', signed: '2024-02' }, reviews: {} };
+          assert.equal(budgetReview(noBudget).pending, false);
+          assert.match(budgetReview(noBudget).message, /办理预算/);
+          const incomplete = { ...project, reviews: {} };
+          assert.ok(budgetReview(incomplete).pending);
+          const aligned = validateFinancialAdjustments(
+            project,
+            {
+              budget: [
+                { month: '2025-02', currency, amount: 111, profitRate: 12 },
+                { month: '2025-03', currency, amount: cents / 100, profitRate: 12 }
+              ]
+            },
+            today
+          );
+          assert.deepEqual(aligned.issues, []);
+          assert.equal(budgetReview(aligned.project).pending, false);
+          const foreign = validateFinancialAdjustments(
+            project,
+            {
+              budget: {
+                month: '2025-02',
+                currency: currency === '美元' ? '欧元' : '美元',
+                amount: cents / 100,
+                profitRate: 12
+              }
+            },
+            today
+          );
+          assert.match(budgetReview(foreign.project).message, /币种不同/);
+          assert.equal(budgetReview(foreign.project).pending, true);
+          const low = {
+            ...project,
+            reviews: { ...project.reviews, budget: { ...project.reviews.budget, profitRate: 8 } }
+          };
+          assert.ok(correctedFinancialIssues(project, low).some((s) => s.includes('毛利率')));
+        }
+      }
+  }
+console.log('PASS revision sequences x budget review', combinations);

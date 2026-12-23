@@ -146,6 +146,25 @@ const { pathToFileURL } = require('node:url');
       (await state()).contractRevisions.map((r) => r.delta),
       [15, 0]
     );
+    const budgeted = await state();
+    budgeted.nodes.budget = '2024-06';
+    budgeted.reviews.budget = { contractAmount: 100, contractCurrency: '美元', profitRate: 10 };
+    await p.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify([v])), [key, budgeted]);
+    await open('edit');
+    await f.locator('[name=budgetReviewed]').check();
+    await f.locator('[name=budgetReviewNote]').fill('已核对审批范围，预算不变');
+    await save();
+    await p.reload();
+    await act('detail');
+    assert.match(await p.locator('#editor').innerText(), /已核对审批范围/);
+    assert.equal((await state()).reviews.budget.contractAmount, 100);
+    await open('progress');
+    await f.locator('[name=reviseContract]').check();
+    await revision('2025-07', -5, '调减');
+    await save();
+    await open('edit');
+    assert.ok(await f.locator('[name=budgetReviewed]').isVisible());
+    assert.equal((await state()).reviews.budget.contractAmount, 100);
     assert.deepEqual(errors, []);
     console.log('PASS revision entry, prior receipt, edit, cancellation limits and reload');
   } finally {

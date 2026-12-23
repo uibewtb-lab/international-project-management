@@ -1,4 +1,4 @@
-import { revisionWarning } from './revisions.mjs';
+import { revisionWarning, budgetReview } from './revisions.mjs';
 import {
   isMonth,
   monthNumber,
@@ -157,6 +157,8 @@ export function listAlerts(projects, today = asDate()) {
     const warning=revisionWarning(p);
     if(warning)alerts.push({id:p.id,type:'合同修订',topic:'生效额待核对',detail:warning,latest:p.contractRevisions.at(-1).month,active:true});
     if (closed(p)) continue;
+    const review=budgetReview(p);
+    if(review?.pending)alerts.push({id:p.id,type:'合同修订',topic:'预算待核对',detail:review.message,latest:review.month,active:true});
     if (historicalTransferPending(p))
       alerts.push({
         id: p.id,

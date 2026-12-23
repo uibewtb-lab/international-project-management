@@ -1,3 +1,4 @@
+import { budgetReview } from './revisions.mjs';
 import {
   nowMonth,
   updateSubcontracts,
@@ -106,6 +107,17 @@ export function submitHistory({
     return;
   }
   const updated = { ...adjusted.project, subcontracts: subcontractResult.contracts };
+  if(data.has('budgetReviewed') || data.get('budgetReviewNote')?.trim()){
+    const review=budgetReview(updated);
+    const note=data.get('budgetReviewNote')?.trim();
+    if(!data.has('budgetReviewed')||!note||!review?.pending||review.basis!==budgetReview(stored)?.basis){
+      errors(form,['请先保存合同或预算变动，再核对当前差异、勾选确认并填写核对依据。']);
+      return;
+    }
+    const record={basis:review.basis,month:nowMonth(),note};
+    updated.contractRevisions=updated.contractRevisions.map(r=>r.id===review.id?
+      {...r,budgetChecks:[...(r.budgetChecks||[]),record]}:r);
+  }
   if (stored && updated.nodes.settlement && updated.nodes.settlement !== stored.nodes.settlement) {
     const { month } = settlementProgress(updated);
     if (!month || month !== updated.nodes.settlement) {
