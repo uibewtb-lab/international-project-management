@@ -1,4 +1,4 @@
-import { contractAt } from './revisions.mjs';
+import { budgetReview, contractAt } from './revisions.mjs';
 import { adjustmentRows, importedAfterEstimate } from './finance.mjs';
 import {
   currencies,
@@ -49,7 +49,10 @@ export function changeAdjustmentRows(button) {
   const group = button.closest('[data-adjustment-fields]');
   const list = group.querySelector('[data-adjustment-list]');
   if (button.dataset.action === 'add-adjustment') {
-    list.insertAdjacentHTML('beforeend', adjustmentRow(group.dataset.adjustmentFields));
+    const last = list.lastElementChild;
+    const empty = group.hasAttribute('data-append-budget') && last &&
+      [...last.querySelectorAll('input,select')].every(control => !control.value);
+    if (!empty) list.insertAdjacentHTML('beforeend', adjustmentRow(group.dataset.adjustmentFields));
     list.lastElementChild.querySelector('input').focus();
   } else {
     button.closest('.adjustment-row').remove();
@@ -61,12 +64,19 @@ export function adjustmentFields(p, key, editing = false) {
     (!editing ? p?.nodeRollbacks?.findLast((row) => row.key === key)?.financialAdjustment : undefined);
   const active = editing && Boolean(record);
   const prefix = 'adjustment-' + key + '-';
-  const rows = record ? adjustmentRows(record) : [{}];
+  const append = key === 'budget' && !editing && Boolean(p?.financialAdjustments?.budget);
+  const rows = record && !append ? adjustmentRows(record) : [{}];
+  const review = key === 'budget' && p ? budgetReview(p) : null;
+  const history = append ? adjustmentRows(record).map((r, i) =>
+    '<li>第 ' + (i+1) + ' 次 · ' + escape(r.month) + ' · ' + escape(originalAmountLabel(r)) +
+    ' · 毛利率 ' + escape(r.profitRate) + '%</li>').join('') : '';
   return `<div class="fieldset history-section">
     <h3>${nodeNames[key]}调整</h3>
+    ${review?.pending ? '<p class="notice-block">' + escape(review.message) + ' 预算调整获批后，请登记 OA 调整年月和调整后总金额。</p>' : ''}
+    ${append ? '<p>已批预算调整只读，以下追加新审批。更正原记录请使用编辑信息。</p><ol>'+history+'</ol>' : ''}
     ${editing ? input(prefix + 'editable', 'hidden', 'yes') : ''}
     <label class="check"><input type="checkbox" name="${prefix}enabled" data-financial-adjustment="${key}"${active ? ' checked' : ''}>已办理${nodeNames[key]}调整</label>
-    <fieldset class="history-stage" data-adjustment-fields="${key}"${active ? '' : ' hidden disabled'}>
+    <fieldset class="history-stage" data-adjustment-fields="${key}"${append ? ' data-append-budget' : ''}${active ? '' : ' hidden disabled'}>
       <div data-adjustment-list>${rows.map(row => adjustmentRow(key, row)).join('')}</div>
       ${action('添加一次' + nodeNames[key] + '调整', 'add-adjustment')}
     </fieldset>
@@ -82,6 +92,10 @@ export function saveFinancialAdjustments(project, data, today = nowMonth()) {
       draft[key] = values('month').map((month, i) => ({
         month, currency: currency[i], amount: ungroupMoney(amount[i]), profitRate: rate[i]
       }));
+      if (key === 'budget' && !data.has(prefix + 'editable')) {
+        if (!draft[key].length) return {project, issues:['请填写新增预算调整审批，或取消勾选。']};
+        draft[key] = [...adjustmentRows(project.financialAdjustments?.budget), ...draft[key]];
+      }
     } else if (data.has(prefix + 'editable')) draft[key] = null;
   }
   return validateFinancialAdjustments(project, draft, today);

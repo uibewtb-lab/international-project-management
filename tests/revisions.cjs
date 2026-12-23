@@ -165,7 +165,60 @@ const { pathToFileURL } = require('node:url');
     await open('edit');
     assert.ok(await f.locator('[name=budgetReviewed]').isVisible());
     assert.equal((await state()).reviews.budget.contractAmount, 100);
+    // Original budget -> revised contract -> first adjustment -> second adjustment.
+    async function adjustBudget(month, amount) {
+      const enabled = f.locator('[name=adjustment-budget-enabled]');
+      if (!(await enabled.isChecked())) await enabled.check();
+      else await f.locator('[data-adjustment-fields=budget] [data-action=add-adjustment]').click();
+      const last = (field) => f.locator('[name=adjustment-budget-' + field + ']').last();
+      await last('month').fill(month);
+      await last('amount').fill(amount);
+      await last('currency').selectOption('美元');
+      await last('profitRate').fill('10');
+      await save();
+    }
+    await adjustBudget('2025-08', '108');
+    await open('edit');
+    assert.match(await f.locator('[data-revisions]').innerText(), /合同额比预算高 2.00/);
+    await open('progress');
+    await adjustBudget('2025-09', '110');
+    await p.reload();
+    await act('detail');
+    assert.match(await p.locator('#editor').innerText(), /最新调整预算 110.00 美元。金额一致/);
+    const afterApproval = await state();
+    assert.equal(afterApproval.nodes.budget, '2024-06');
+    assert.equal(afterApproval.reviews.budget.contractAmount, 100);
+    assert.equal(afterApproval.financialAdjustments.budget.earlier[0].amount, 108);
+    assert.equal(afterApproval.financialAdjustments.budget.amount, 110);
+    assert.deepEqual(afterApproval.deliveryActuals.receipts, [receipt]);
+    assert.deepEqual(
+      afterApproval.effectiveEvents.map((r) => r.amount),
+      [100, 15]
+    );
+    await open('edit');
+    assert.equal(await f.locator('[name=budgetReviewed]').count(), 0);
+    await open('progress');
+    await f.locator('[name=reviseContract]').check();
+    await revision('2025-10', 20, '已批预算后再次增签');
+    await save();
+    assert.equal((await state()).financialAdjustments.budget.amount, 110);
+    await open('progress');
+    assert.match(await f.innerText(), /合同额比预算高 20.00/);
+    await adjustBudget('2025-11', '130');
+    const final = await state();
+    assert.deepEqual(
+      final.financialAdjustments.budget.earlier.map((r) => r.amount),
+      [108, 110]
+    );
+    assert.equal(final.financialAdjustments.budget.amount, 130);
+    assert.equal(final.reviews.budget.contractAmount, 100);
+    assert.deepEqual(final.effectiveEvents, afterApproval.effectiveEvents);
+    assert.deepEqual(final.deliveryActuals.receipts, [receipt]);
+    await p.reload();
+    await act('detail');
+    assert.match(await p.locator('#editor').innerText(), /最新调整预算 130.00 美元。金额一致/);
     assert.deepEqual(errors, []);
+    console.log('PASS approved budget -> revisions -> successive approved adjustments');
     console.log('PASS revision entry, prior receipt, edit, cancellation limits and reload');
   } finally {
     await b.close();
