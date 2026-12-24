@@ -33,6 +33,7 @@ async function verify(b, url, mode) {
     step = 'create',
     trace = [];
   mode.revisionCases = 0;
+  mode.signingCases = 0;
   try {
     const platform = process.argv[3] === 'platform';
     const route = platform ? undefined : process.argv[3];
@@ -286,6 +287,20 @@ async function verify(b, url, mode) {
       assert.deepEqual(summary(d),summary(a));
       assert.equal(M.signedTotals([d]).signedUSD, d.nodes.signed && d.contract?.amount ? 120 : 0);
       assert.equal(await p.locator('[data-action=rollback-progress]:visible').count(),M.rollbackNode(d)?1:0);
+      // Independent expectation from the original route, even after rollback or import.
+      const {signingIssues,signingOrigin}=await import('../dist/finance.mjs');
+      const strict=!platform && ['new','filed','approved','salesTeam','estimate'].includes(furthest);
+      assert.equal(['filing','A'].includes(signingOrigin(d)),strict);
+      const snapshot=structuredClone(d);
+      for(const amount of [79.99,80,120,120.01]){
+        const candidate={...d,nodes:{...d.nodes,signed:'2021-03'},
+          reviews:{...d.reviews,estimate:{contractAmount:100,contractCurrency:'美元'}},
+          contract:{amount,currency:'美元'}};
+        const issues=signingIssues({...d,nodes:{...d.nodes,signed:''}},candidate,[]);
+        assert.equal(issues.length,Number(strict && (amount<80 || amount>120)));
+        mode.signingCases++;
+      }
+      assert.deepEqual(d,snapshot);
       const {revisionIssues,contractAt}=await import('../dist/revisions.mjs');
       const {reviewSummary}=await import('../dist/ui-finance.mjs');
       for(const delta of [-101,-5,0,5]){

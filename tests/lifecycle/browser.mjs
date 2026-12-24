@@ -22,6 +22,7 @@ for(const [filter,route,count] of [['.', 'platform',48],['.', 'manual',51],['.',
   for(const line of run.stdout.trim().split('\n')){
     const r=JSON.parse(line);
     assert.ok(r.ok && r.route===route && r.trace.length && r.restored && r.revisionCases===4*r.trace.filter(t=>t.endsWith(' edit')).length);
+    assert.equal(r.signingCases,r.revisionCases);
     assert.ok(expected.delete([r.level,r.furthest,r.before].join('/')),line);
     assert.equal(r.trace.at(-1),r.furthest==='terminate'?'redo terminate edit':'redo close edit');
     for(const [i,t] of r.trace.entries()) if(t.startsWith('rollback ')) assert.equal(r.trace[i+1],'redo '+t.slice(9)+' edit');

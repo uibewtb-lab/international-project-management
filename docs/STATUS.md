@@ -1,6 +1,6 @@
 # 当前交接
-- feature/signing-estimate-limit 在签约核验基础上将项目录入改为四张卡片和 Excel 操作区，保留五类业务起点。未发布。
-- feature/signing-estimate-limit 从主版 99a39ec 开发首次入口签约偏差核验。未发布。
+
+- V138.16.0 基于主版 99a39ec，整合 feature/signing-estimate-limit 的签约偏差核验及四卡片录入。见[更新与升级说明](releases/v138.16.0.md)。正式交付状态以 GitHub Releases 为准。
 
 - V138.15.0 基于 84d5539，feature/contract-revisions。见[四级验收](acceptance/v138.15.0.md)及[变更](releases/v138.15.0.md)。
 
