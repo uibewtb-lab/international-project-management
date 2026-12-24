@@ -131,7 +131,15 @@ async function verify(b, url, mode) {
       await rejectDate('actual-budget','2021-02','履约关闭不能早于预算');
       await rejectDate('actual-forecast','2021-03','履约关闭不能早于预决算');
     }
+    const exemptEntry = ['signed','close'].includes(furthest);
+    if (exemptEntry) await fill('history-estimate-contractAmount','90');
     await save();
+    if (exemptEntry) {
+      const imported=await state();
+      assert.equal(imported.signingOrigin,platform?'platform':furthest==='signed'?'B':'C');
+      assert.equal(imported.reviews.estimate.contractAmount,90);
+      assert.equal(imported.contract.usd,120);
+    }
     if (platform) assert.ok((await state()).history.platformTransfer);
     if (route) {
       const source = await state();

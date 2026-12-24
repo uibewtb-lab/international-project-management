@@ -83,7 +83,9 @@ for(const level of levels)for(const currency of currencies){
     count.delivery++;
   }
   const {signed,effective,transfer,budget,forecast,...before}=nodes;
-  const start={...base,nodes:before,contract:null};
+  const withoutEstimate={...base,nodes:before,contract:null};
+  assert.match(applyProgress(withoutEstimate,{signed},base.plan,contract,today).issues.join(),/无法核验签约金额/);
+  const start={...withoutEstimate,reviews:{estimate:{contractAmount:100,contractCurrency:currency}}};
   for(const usd of [undefined,0,100,-1]){
     const actual={...contract,usd};
     const invalid=usd===-1||(currency!=='美元'&&usd==null);
@@ -96,7 +98,7 @@ for(const level of levels)for(const currency of currencies){
     assert.equal(sheet.results[0].row,9);
     count.finance++;
   }
-  const rolled=rollbackProgress({...base,nodes:{...before,signed}},'signed','更正');
+  const rolled=rollbackProgress({...start,contract,nodes:{...before,signed}},'signed','更正');
   failures(rolled,false);
   assert.equal(signedTotals([rolled.project]).signedUSD,0);
   const again=applyProgress(rolled.project,{signed},base.plan,contract,today);
