@@ -225,7 +225,9 @@ export function validateFinancialAdjustments(project, draft, today = nowMonth(),
         issues.push(nodeNames[key] + '第 ' + (index + 1) + ' 次调整须填写有效的年月、金额、币种和毛利率，年月须在原审批与当前月份之间。');
         continue;
       }
-      records.push({ month, amount: Number(amount), currency, profitRate: Number(profitRate) });
+      const usd = key === 'estimate' && currency !== '美元' && row.usd != null && row.usd !== '' ? Number(row.usd) : undefined;
+      if (usd !== undefined && (!Number.isFinite(usd) || usd < 0)) issues.push('概算调整折合美元金额无效。');
+      records.push({ month, amount: Number(amount), currency, profitRate: Number(profitRate), ...(usd !== undefined ? {usd} : {}) });
     }
     records.sort((a, b) => a.month.localeCompare(b.month));
     if (key === 'estimate' && records.length) {

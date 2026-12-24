@@ -1,3 +1,4 @@
+import { signingHint, signingOrigin } from './finance.mjs';
 import { revisionFields, revisionRow } from './ui-revisions.mjs';
 import { bindVendorPanel } from './view-vendors.mjs';
 import { mountFormIndex } from "./form-index.mjs";
@@ -767,8 +768,8 @@ function historyPreview(rows) {
     ${accepted.length ? `<div class="dialog-actions"><span class="muted">${rejected ? '有错误的行会跳过，修正后可重新上传。' : ''}</span>${action('确认导入 ' + accepted.length + ' 个项目', 'history-confirm', '', 'primary')}</div>` : ''}</section>`;
   return result;
 }
-function contractFields(contract = null, required = false) {
-  return `<div class="fieldset" data-signing-card><h3>对外合同信息</h3><div class="form-grid">
+function contractFields(contract = null, required = false, origin) {
+  return `<div class="fieldset" data-signing-card><h3>对外合同信息</h3>${signingHint(origin)}<div class="form-grid">
     ${field('实际签约金额', moneyInput('contractAmount', contract?.amount, `min="0" step="any" ${required ? 'required' : ''}`))}
     ${field('签约币种', `<select name="contractCurrency" ${required ? 'required' : ''}>${option('', '请选择', contract?.currency)}${options(currencies, contract?.currency)}</select>`)}
     ${conversionField('contractUsd', contract?.currency, contract?.usd, true)}
@@ -1641,7 +1642,7 @@ dialog.addEventListener('change', (event) => {
     const contract = form.querySelector('#progress-contract');
     if (inputElement.value === 'signed') {
       const previous = p.nodeRollbacks?.findLast((row) => row.key === 'signed')?.contract;
-      contract.innerHTML = inputElement.checked ? contractFields(previous, true) + revisionFields({contractRevisions:p.nodeRollbacks?.findLast(r=>r.key==='signed')?.contractRevisions,contract:previous},true) : '';
+      contract.innerHTML = inputElement.checked ? contractFields(previous, true, signingOrigin(p)) + revisionFields({contractRevisions:p.nodeRollbacks?.findLast(r=>r.key==='signed')?.contractRevisions,contract:previous},true) : '';
     }
   }
   if (form.id === 'progress' && inputElement.name === 'effectiveFollowUp') {

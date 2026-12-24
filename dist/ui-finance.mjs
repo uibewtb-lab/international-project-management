@@ -41,6 +41,7 @@ function adjustmentRow(key, record = {}) {
       ${field('OA 调整年月', input(prefix + 'month', 'month', record.month, 'required max="' + nowMonth() + '"'), true)}
       ${field('调整后金额', moneyInput(prefix + 'amount', record.amount, 'required min="0" step="any"'))}
       ${field('币种', choose(prefix + 'currency', currencies, record.currency, true))}
+      ${key === 'estimate' ? field('调整后折合美元金额（跨币种签约时填写）', moneyInput(prefix + 'usd', record.usd, 'min="0" step="any"'),true) : ''}
       ${field('调整后毛利率（%）', input(prefix + 'profitRate', 'number', record.profitRate, 'required step="any"'), true)}
     </div>
   </div>`;
@@ -86,16 +87,22 @@ export function adjustmentFields(p, key, editing = false) {
     </fieldset>
   </div>`;
 }
+export function adjustmentDraft(data, key) {
+  const prefix = 'adjustment-' + key + '-';
+  if (!data.has(prefix + 'enabled')) return data.has(prefix + 'editable') ? null : undefined;
+  const values = field => data.getAll(prefix + field);
+  const currency = values('currency'), amount = values('amount'), rate = values('profitRate'), usd = values('usd');
+  return values('month').map((month, i) => ({
+    month, currency: currency[i], amount: ungroupMoney(amount[i]), profitRate: rate[i],
+    ...(usd[i] && currency[i] !== '美元' ? {usd:ungroupMoney(usd[i])} : {})
+  }));
+}
 export function saveFinancialAdjustments(project, data, today = nowMonth(), previous = project) {
   const draft = {};
   for (const key of historyFinancialNodes) {
     const prefix = 'adjustment-' + key + '-';
     if (data.has(prefix + 'enabled')) {
-      const values = field => data.getAll(prefix + field);
-      const currency = values('currency'), amount = values('amount'), rate = values('profitRate');
-      draft[key] = values('month').map((month, i) => ({
-        month, currency: currency[i], amount: ungroupMoney(amount[i]), profitRate: rate[i]
-      }));
+      draft[key] = adjustmentDraft(data,key);
       if (key === 'budget' && !data.has(prefix + 'editable')) {
         if (!draft[key].length) return {project, issues:['请填写新增预算调整审批，或取消勾选。']};
         draft[key] = [...adjustmentRows(project.financialAdjustments?.budget), ...draft[key]];

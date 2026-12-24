@@ -1,6 +1,6 @@
 import { contractAt, revisionIssues } from './revisions.mjs';
 import { isActualPeriod } from './catalog.mjs';
-import { importedAfterEstimate, financialLabel, estimateExceedsApproval } from './finance.mjs';
+import { signingIssues, importedAfterEstimate, financialLabel, estimateExceedsApproval } from './finance.mjs';
 import { lifecycleReview, validateReview, readFinancialAmount } from './lifecycle.mjs';
 import { nodeNames, chain, batchDeliveryNodes, nowMonth, isDate } from './catalog.mjs';
 import { validateDeliveryActuals } from './delivery.mjs';
@@ -229,6 +229,7 @@ export function applyProgress(project, changes, plan, contract, today = nowMonth
       ...(effectiveActualMoney || Object.hasOwn(project, 'effectiveActualMoney') ? { effectiveActualMoney } : {}),
       contract: keys.includes('signed') ? contract : project.contract
   });
+  if (keys.includes('signed')) issues.push(...signingIssues(project, updated, additions.estimateAdjustments));
   issues.push(...nodeDateConflicts(project, updated));
   return issues.length ? { issues } : { issues, project: updated };
 }

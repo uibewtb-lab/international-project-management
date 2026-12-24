@@ -6,7 +6,7 @@ import {
   settlementProgress,
   historicalTransferPending
 } from './model.mjs';
-import { saveFinancialAdjustments } from './ui-finance.mjs';
+import { adjustmentDraft, saveFinancialAdjustments } from './ui-finance.mjs';
 import { validateHistorical } from './history.mjs';
 import { projectIdentityFields, historyDraft } from './ui-history.mjs';
 import { formSubcontracts } from './ui-contracts.mjs';
@@ -44,6 +44,8 @@ export function submitHistory({
     return;
   }
   const draft = historyDraft(data, stored);
+  draft.signingOrigin = form.dataset.signingOrigin;
+  draft.adjustments = { estimate: adjustmentDraft(data, 'estimate') };
   if (changed) {
     const hasPrefix = (prefix) => [...changed].some((field) => field.startsWith(prefix));
     if (draft.planMonths)

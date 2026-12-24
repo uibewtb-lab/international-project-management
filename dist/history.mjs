@@ -1,6 +1,6 @@
 import { contractAt, priorEffectiveLimit, revisionIssues } from './revisions.mjs';
 import { FIRST_ACTUAL_YEAR, isActualPeriod } from './catalog.mjs';
-import { firstRecordedNode, importedAfterEstimate, financialLabel, correctedFinancialIssues } from './finance.mjs';
+import { signingIssues, signingOrigin, firstRecordedNode, importedAfterEstimate, financialLabel, correctedFinancialIssues } from './finance.mjs';
 import { readFinancialAmount, reviewFields } from './lifecycle.mjs';
 import {
   departments,
@@ -612,6 +612,8 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
       : signed && actual !== null
         ? { ...previous?.contract, amount: actual, currency, usd }
         : null,
+    signingOrigin: previous ? signingOrigin(previous) : platform ? 'platform' :
+      (['filing','A','B','C','platform'].includes(draft.signingOrigin) ? draft.signingOrigin : kind),
     intakeNode: previous ? firstRecordedNode(previous) : furthest,
     plan: {
       ...optional.plan,
@@ -683,9 +685,11 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
       for (const issue of corrected.issues) mark('节点记录', issue);
       if (corrected.project) project = corrected.project;
     }
-    for (const issue of previous ? correctedFinancialIssues(previous, project) : [])
+    for (const issue of previous ? correctedFinancialIssues(previous, project, draft.adjustments?.estimate) : [])
       mark('节点记录', issue);
   }
+  if (!previous)
+    for (const issue of signingIssues(null, project, draft.adjustments?.estimate)) mark('实际签约金额', issue);
   if (draft.closureNote) {
     const key = nodes.terminate ? 'terminate' : nodes.close ? 'close' : '';
     if (!key) mark('合同叫停或终止原因', '请同时填写相应的关闭节点。');

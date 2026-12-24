@@ -12,7 +12,7 @@ import {
   validateDeliveryActuals
 } from './model.mjs';
 import { val, moneyValue } from './ui-fields.mjs';
-import { getReviews, readEffectivenessFields, saveFinancialAdjustments } from './ui-finance.mjs';
+import { adjustmentDraft, getReviews, readEffectivenessFields, saveFinancialAdjustments } from './ui-finance.mjs';
 import { readDeliveryPlans, canEditDeliveryActuals } from './ui-delivery.mjs';
 import { historyFinancialNodes } from './history.mjs';
 import { getRoster } from './ui-teams.mjs';
@@ -139,6 +139,7 @@ export function submitProgress({
       additions.marketingMembers = getRoster(form.querySelector('[data-approval-marketing]'));
     }
   }
+  additions.estimateAdjustments = adjustmentDraft(data, "estimate");
   additions.reviews = getReviews(data, stored, Object.keys(changes));
   const result = applyProgress(withBatches, changes, extractPlan(data), contract, month, additions);
   if (result.issues.length) {

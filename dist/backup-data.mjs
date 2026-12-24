@@ -1,3 +1,4 @@
+import { signingOrigin } from './finance.mjs';
 import { revisionIssues } from './revisions.mjs';
 const validMonth = (value) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(value);
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -19,6 +20,7 @@ function itemKey(item, path) {
 }
 export function mergeFields(existing, incoming, path = '', contractIds = new Map()) {
   if (existing === undefined) return incoming;
+  if (path === 'signingOrigin') return existing;
   if (path === 'effectiveEvents') return incoming;
   if (path === 'receiptPlanConfirmation') return incoming;
   if (incoming == null || (typeof incoming === 'string' && !incoming.trim())) return existing;
@@ -54,6 +56,7 @@ export function mergeFields(existing, incoming, path = '', contractIds = new Map
     const next = mergeFields(merged[key], value, path ? path + '.' + key : key, contractIds);
     if (next !== undefined) merged[key] = next;
   }
+  if (!path && existing?.nodes && incoming.signingOrigin) merged.signingOrigin = signingOrigin(existing);
   // Currency conversions belong to the amount and currency used to calculate them.
   if (
     path === 'contract' &&

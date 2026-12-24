@@ -1,3 +1,4 @@
+import { signingOrigin, signingHint } from './finance.mjs';
 import { revisionFields } from './ui-revisions.mjs';
 import {
   businessCategories,
@@ -132,7 +133,7 @@ export function renderHistoryManual({
       </fieldset>`;
   const signingSection = (
     date = ''
-  ) => `<section class="fieldset" data-history-signing${signed ? '' : ' hidden'}><h3>对外合同信息</h3><p>填写金额时必须选择币种。</p>
+  ) => `<section class="fieldset" data-history-signing${signed ? '' : ' hidden'}><h3>对外合同信息</h3>${signingHint(p ? signingOrigin(p) : preset)}<p>填写金额时必须选择币种。</p>
         <fieldset class="form-grid history-stage"${signed ? '' : ' disabled'}>
           ${date}
           ${field('实际签约金额', moneyInput('actual', p?.contract?.amount, 'min="0" step="any"'))}
@@ -172,7 +173,7 @@ export function renderHistoryManual({
     p ? '编辑项目信息' : platform ? '录入转平台项目' : '逐条录入项目',
     p ? p.name : platform ? '填写项目名称并选择最远已达节点即可保存。缺失资料可在编辑信息中补充。' : '已达节点按实际完成年月登记。签约金额可后续补录。',
     `
-    <form id="history-manual" ${platform ? 'data-platform="true"' : ''} data-id="${escape(p?.id)}">
+    <form id="history-manual" data-signing-origin="${escape(p ? signingOrigin(p) : preset)}" ${platform ? 'data-platform="true"' : ''} data-id="${escape(p?.id)}">
       ${editorValidation}
       <div class="form-grid">
         ${field('项目名称', input('name', 'text', p?.name, 'required maxlength="120"'), true)}

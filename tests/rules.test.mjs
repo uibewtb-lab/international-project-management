@@ -461,3 +461,41 @@ test('已关闭项目更正分包合同和新增结算均受关闭年月限制',
   assert.match(result.issues.join(), /履约关闭/);
   assert.equal(result.contracts[0].settlement, undefined);
 });
+
+test('签约核验锁定首次入口，涵盖三类项目、边界、跨币种与重办', async () => {
+  const { signingIssues, signingOrigin } = await import('../dist/finance.mjs');
+  const { rollbackProgress } = await import('../dist/corrections.mjs');
+  for (const level of ['一般项目','重点项目','小额纯贸易']) {
+    for (const origin of ['filing','A','B','C','platform']) {
+      const strict = ['filing','A'].includes(origin);
+      const p = { ...project, level, signingOrigin: origin, intakeNode:'estimate',
+        nodes:{filed:'2025-01',approved:'2025-01',estimate:'2025-02'},
+        reviews:{estimate:{contractAmount:100,contractCurrency:'美元',contractAmountUsd:100}} };
+      for (const amount of [79.99,80,100,120,120.01]) {
+        const contract={amount,currency:'美元'};
+        const signed={...p,nodes:{...p.nodes,signed:'2025-03'},contract};
+        const reject = strict && (amount<80 || amount>120);
+        const progress = applyProgress(p,{signed:'2025-03'},{},contract,'2025-12');
+        assert.equal(progress.issues.some(i=>i.includes('20%')),reject);
+        assert.equal(signingIssues(null,signed).length,Number(reject));
+        assert.equal(correctedFinancialIssues({...signed,contract:{...contract,amount:100}},signed).length,Number(reject));
+        assert.deepEqual(signingIssues(signed,{...signed,contractRevisions:[{delta:200}]}),[]);
+        const back=rollbackProgress(signed,'signed').project;
+        assert.equal(signingOrigin(back),origin);
+        assert.equal(signingIssues(back,signed).length,Number(reject));
+        assert.equal(signingIssues(p,{...signed,contract:{amount:50,currency:'欧元',usd:amount}}).length,Number(reject));
+      }
+    }
+  }
+  assert.equal(signingOrigin({intakeNode:'estimate',history:{furthest:'close'}}),'A');
+  assert.equal(signingOrigin({intakeNode:'signed',history:{furthest:'filed'}}),'B');
+  assert.equal(signingOrigin({history:{platformTransfer:true}}),'platform');
+  const signed={nodes:{signed:'2025-04'},signingOrigin:'A',contract:{amount:150,currency:'美元'},
+    reviews:{estimate:{contractAmount:100,contractCurrency:'美元'}}};
+  const adjustment={month:'2025-04',amount:120,currency:'欧元',usd:150};
+  assert.deepEqual(signingIssues(null,signed,[adjustment]),[]);
+  assert.equal(signingIssues(null,signed,[{...adjustment,usd:undefined}]).length,1);
+  assert.equal(signingIssues(null,signed,[{...adjustment,month:'2025-05'}]).length,1);
+  assert.equal(signingIssues(null,signed,[adjustment,{...adjustment,usd:100}]).length,1);
+  assert.equal(signingIssues(signed,{...signed,reviews:{estimate:{contractAmount:90,contractCurrency:'美元'}}}).length,1);
+});

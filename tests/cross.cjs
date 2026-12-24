@@ -235,6 +235,10 @@ async function verify(b, url, mode) {
       if (a.nodes.final && !a.nodes.forecast) {
         await rejectDate('actual-forecast','2023-01','决算不能早于预决算');
       }
+      if (step === 'signed edit' && !platform) {
+        await rejectDate('usd','120.01','签约金额较概算金额上下浮动超过 20%');
+        await rejectDate('usd','79.99','签约金额较概算金额上下浮动超过 20%');
+      }
       const updated = trace.length % 2 ? '2020-12' : '2020-11';
       await fill('actual-filed', updated);
       a.nodes.filed = updated;
@@ -462,6 +466,10 @@ async function verify(b, url, mode) {
             }
           }
         }, next);
+        if (next==='signed' && !platform) {
+          await rejectDate('contractUsd','120.01','签约金额较概算金额上下浮动超过 20%');
+          await rejectDate('contractUsd','79.99','签约金额较概算金额上下浮动超过 20%');
+        }
         if (['signed','budget','effective'].includes(next) && furthest==='new') {
           const label={signed:'对外合同（签约）',budget:'预算',effective:'生效'}[next];
           await rejectDate('completed-'+next,'2021-01',label+'须在');

@@ -329,3 +329,17 @@ assert.equal(revisionImport.accepted.length,1,JSON.stringify(revisionImport.resu
 for(const key of ['contractRevisions','effectiveEvents'])
  assert.equal(JSON.stringify(revisionImport.accepted[0][key]),JSON.stringify(revisionSample[key]));
 console.log('PASS contract revision Excel round trip');
+const unsignedRoute = {...revisionSample, signingOrigin:'A',
+  financialAdjustments:{estimate:{month:'2025-01',currency:'欧元',amount:20,usd:10,profitRate:10}}};
+const originFile = await writeHistoricalWorkbook(template,[unsignedRoute]);
+const originRows = await readHistoricalWorkbook(new File([originFile],'origin.xlsx'));
+const originImport = preflightHistory(originRows,[]);
+assert.equal(originImport.accepted[0].signingOrigin,'A');
+assert.equal(originImport.accepted[0].financialAdjustments.estimate.usd,10);
+originRows[0].draft.adjustments.estimate[0].usd = 20;
+assert.match(JSON.stringify(preflightHistory(originRows,[]).results),/签约金额较概算金额上下浮动超过 20%/);
+for (const signingOrigin of ['B','C','platform']) {
+  originRows[0].draft.signingOrigin=signingOrigin;
+  assert.equal(preflightHistory(originRows,[]).accepted.length,1);
+}
+console.log('PASS Excel signing origin, adjusted USD and historical exemptions');

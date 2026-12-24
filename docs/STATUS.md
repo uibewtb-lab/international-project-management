@@ -1,4 +1,5 @@
 # 当前交接
+- feature/signing-estimate-limit 从主版 99a39ec 开发首次入口签约偏差核验。未发布。
 
 - V138.15.0 基于 84d5539，feature/contract-revisions。见[四级验收](acceptance/v138.15.0.md)及[变更](releases/v138.15.0.md)。
 

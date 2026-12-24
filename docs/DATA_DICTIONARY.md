@@ -71,3 +71,4 @@ financialAdjustments.estimate与budget沿用原来的最新记录结构。earlie
 见[主版填报、金额时序及验证范围](CONTRACT_REVISIONS.md)。
 contractRevisions 按签署顺序保存 id、month、currency、delta、note。delta 为零表示条款修订，负值表示调减。priorEvents 仅在同月调减时留存既有生效明细。旧记录缺少该数组时仍按原合同计算。
 金额修订的 budgetChecks 保存核对依据 note、核对年月 month 和被核对的合同及预算口径 basis。
+signingOrigin 固定首次入口，filing 和 A 严格，B、C、platform 豁免。旧项目优先转平台标记，再按 intakeNode 或历史节点推断，终止和关闭视为 C。Excel 导出新增首次录入入口代码和概算调整折合美元金额列（按调整顺序的 JSON 数组），旧模板无标记时按导入类别。financialAdjustments.estimate.usd 保存可选折美元值。

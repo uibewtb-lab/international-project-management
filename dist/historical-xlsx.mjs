@@ -1,4 +1,4 @@
-import { adjustmentRows } from './finance.mjs';
+import { signingOrigin, adjustmentRows } from './finance.mjs';
 import { projectFollowUp } from './follow-up.mjs';
 import {
   validateFinancialAdjustments,
@@ -232,6 +232,8 @@ const adjustmentColumns = Object.fromEntries(
 const fields = {
   ...adjustmentColumns,
   ...rosterColumns,
+  signingOrigin: ['首次录入入口代码'],
+  'estimateAdjustment-usd': ['概算调整折合美元金额'],
   revisions: ['对外合同修订明细'],
   effectiveEvents: ['生效与撤销明细'],
   closureNote: ['合同叫停或终止原因'],
@@ -631,16 +633,22 @@ export async function readHistoricalWorkbook(file) {
     const adjustments = Object.fromEntries(
       ['estimate', 'budget'].flatMap((key) => {
         const record = Object.fromEntries(
-          ['month', 'amount', 'currency', 'profitRate'].map((field) => [
+          ['month', 'amount', 'currency', 'profitRate', ...(key === 'estimate' ? ['usd'] : [])].map((field) => [
             field,
             values[key + 'Adjustment-' + field] ?? ''
           ])
         );
+        const usd = record.usd;
+        delete record.usd;
         if (!Object.values(record).some(Boolean)) return [];
         const columns = Object.entries(record).map(([name, cell]) => [name, cell.split(/\r?\n/).map(clean)]);
         const count = Math.max(...columns.map(([, lines]) => lines.length));
         const revisions = Array.from({length: count}, (_, i) => {
           const row = Object.fromEntries(columns.map(([name, lines]) => [name, lines[i] ?? '']));
+          if (usd) {
+            const amounts = usd.startsWith('[') ? JSON.parse(usd) : usd;
+            row.usd = Array.isArray(amounts) ? amounts[i] : amounts;
+          }
           row.month = excelDate(row.month, false, mac);
           row.profitRate = row.profitRate.replace(/[%％]$/, '');
           return row;
@@ -756,6 +764,8 @@ function exportProjectCells(p, fixed, nodeCols) {
     effectivePlanAmount: p.effectivePlanMoney?.amount,
     effectivePlanCurrency: p.effectivePlanMoney?.currency,
     closureNote: p.reviews?.[p.nodes.terminate ? 'terminate' : 'close']?.closureNote,
+    signingOrigin: signingOrigin(p),
+    'estimateAdjustment-usd': JSON.stringify(adjustmentRows(p.financialAdjustments?.estimate).map(r=>r.usd ?? null)),
     revisions: p.contractRevisions?.length ? JSON.stringify(p.contractRevisions) : '',
     effectiveEvents: formatEffectivenessEvents(p.effectiveEvents ?? []),
     effectiveActualAmount: p.effectiveActualMoney?.amount,
@@ -890,6 +900,10 @@ export async function writeHistoricalWorkbook(template, projects) {
     const col = columnName(++rightmost);
     fixed[key] = col;
     newHeaders.set(col, label);
+  }
+  for(const key of ['signingOrigin','estimateAdjustment-usd']) if(!fixed[key]){
+    fixed[key]=columnName(++rightmost);
+    newHeaders.set(fixed[key],fields[key][0]);
   }
   if(projects.some(p=>p.contractRevisions?.length)){
     if(projects.some(p=>JSON.stringify(p.contractRevisions||[]).length>32000))throw Error('合同修订明细超出 Excel 容量，请使用 JSON 备份。');
