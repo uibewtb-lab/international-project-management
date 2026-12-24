@@ -73,3 +73,7 @@ contractRevisions 按签署顺序保存 id、month、currency、delta、note。d
 金额修订的 budgetChecks 保存核对依据 note、核对年月 month 和被核对的合同及预算口径 basis。
 signingOrigin 固定首次入口，filing 和 A 严格，B、C、platform 豁免。旧项目优先转平台标记，再按 intakeNode 或历史节点推断，终止和关闭视为 C。Excel 导出新增首次录入入口代码和概算调整折合美元金额列（按调整顺序的 JSON 数组），旧模板无标记时按导入类别。financialAdjustments.estimate.usd 保存可选折美元值。
 卡片 B 在首次保存时根据阶段写入 B 或 C，保留原有签约豁免与 Excel 兼容。首次录入的 intakeRoute 仅供校验，不覆盖既有 signingOrigin。
+
+### V138.16.1-beta.1
+
+存储字段不变。effectiveActualMoney 与 effectiveEvents 按相同的生效上限核验。编辑快照仅在当前页面内存中维护。

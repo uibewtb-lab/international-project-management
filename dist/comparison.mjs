@@ -155,7 +155,7 @@ export function listAlerts(projects, today = asDate()) {
   const current = today.slice(0, 7);
   for (const p of projects) {
     const warning=revisionWarning(p);
-    if(warning)alerts.push({id:p.id,type:'合同修订',topic:'生效额待核对',detail:warning,latest:p.contractRevisions.at(-1).month,active:true});
+    if(warning)alerts.push({id:p.id,type:p.contractRevisions?.length?'合同修订':'生效核验',topic:'生效额待核对',detail:warning,latest:p.contractRevisions?.at(-1)?.month || p.nodes.effective,active:true});
     if (closed(p)) continue;
     const review=budgetReview(p);
     if(review?.pending)alerts.push({id:p.id,type:'合同修订',topic:'预算待核对',detail:review.message,latest:review.month,active:true});

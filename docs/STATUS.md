@@ -1,4 +1,5 @@
 # 当前交接
+- V138.16.1-beta.1 基于 483ce7f，分支 fix/v138.16.1-beta.1。五项修复，交付状态以 GitHub 预发布为准。
 
 - V138.16.0 基于主版 99a39ec，整合 feature/signing-estimate-limit 的签约偏差核验及四卡片录入。见[更新与升级说明](releases/v138.16.0.md)。正式交付状态以 GitHub Releases 为准。
 

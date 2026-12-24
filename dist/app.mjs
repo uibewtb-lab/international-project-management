@@ -181,8 +181,21 @@ let matrixProjectId = '';
 let closeMatrixDetails = () => {};
 let noticeTimer;
 let stagedHistory;
+let storageSnapshot;
+let editorProject;
+let sharedSession = false;
+// Other tabs on the same origin serialize submissions where Web Locks are available.
+if (typeof window.BroadcastChannel === 'function') {
+  const channel = new window.BroadcastChannel(storageKey);
+  channel.onmessage = event => {
+    sharedSession = true;
+    if (event.data === 'open') channel.postMessage('present');
+  };
+  channel.postMessage('open');
+}
 try {
-  projects = decodeProjects(localStorage.getItem(storageKey));
+  storageSnapshot = localStorage.getItem(storageKey);
+  projects = decodeProjects(storageSnapshot);
 } catch {
   projects = [];
   storageError = true;
@@ -202,7 +215,12 @@ function commit(next) {
     return false;
   }
   try {
+    if (localStorage.getItem(storageKey) !== storageSnapshot) {
+      window.alert('其他页面已更新台账。为避免覆盖，本次未保存，请刷新后重新核对。');
+      return false;
+    }
     projects = saveProjects(localStorage, storageKey, next);
+    storageSnapshot = JSON.stringify(projects);
     return true;
   } catch {
     notify('保存失败。请检查浏览器是否允许存储，或是否还有可用空间。', true);
@@ -456,6 +474,7 @@ function showEditor(title, subtitle, markup, onCancel, formId, submitLabel = '�
   });
   editSectionParent = parent;
   const mounted = dialogContent.querySelector('form');
+  editorProject = projects.find(item => item.id === mounted?.dataset?.id);
   if (mounted?.tagName === 'FORM') refreshBalances(mounted);
   if (mounted?.tagName === "FORM") mountFormIndex(mounted, dialog);
   rememberEditor();
@@ -730,7 +749,7 @@ function saveProjectBasicEdit(data, stored, changed) {
     issues.push('同一地区部已有同名项目，请核对台账。');
   if ((changed.has('oaReference') || changed.has('department')) && existingOA(project, projects))
     issues.push('同一地区部已登记此备案编号，请核对台账。');
-  return { project: editedFollowUp(data, project), issues };
+  return { project: [...changed].some(key => key.startsWith('edit-')) ? editedFollowUp(data, project) : project, issues };
 }
 function historyUpload() {
   stagedHistory = undefined;
@@ -1446,33 +1465,27 @@ function handleProjectAction(button) {
   }
 }
 
-document.addEventListener('beforeinput', (event) => {
-  const control = event.target;
-  if (control.dataset?.money === undefined || event.isComposing || control.selectionStart !== control.selectionEnd)
-    return;
-  const cursor = control.selectionStart;
-  const dot = control.value.indexOf('.');
-  let next = cursor;
-  if (event.data === '.' && dot >= 0) next = dot + 1;
-  else if (event.inputType === 'deleteContentBackward' && /[,.]/.test(control.value[cursor - 1] ?? ''))
-    next = cursor - 1;
-  else if (event.inputType === 'deleteContentForward' && /[,.]/.test(control.value[cursor] ?? '')) next = cursor + 1;
-  else return;
-  event.preventDefault();
-  control.setSelectionRange(next, next);
+// Keep the entered precision visible until blur, including invalid paste data.
+document.addEventListener('beforeinput', event => {
+  const el = event.target;
+  if (el.dataset?.money === undefined || event.isComposing || el.validity.customError ||
+      !el.value.includes(',') || el.dataset.enteringMoney) return;
+  const index = pos => el.value.slice(0,pos).replaceAll(',', '').length;
+  const start = index(el.selectionStart), end = index(el.selectionEnd);
+  el.value = el.value.replaceAll(',', '');
+  el.setSelectionRange(start,end);
 });
-document.addEventListener('input', (event) => {
+document.addEventListener('input', event => {
   if (event.target.dataset?.money !== undefined && !event.isComposing) {
-    const type = event.inputType ?? '';
-    formatMoneyControl(
-      event.target,
-      type === 'insertFromPaste' || type === 'insertFromDrop',
-      type.startsWith('delete')
-    );
+    event.target.dataset.enteringMoney = 'yes';
+    formatMoneyControl(event.target);
   }
 });
-document.addEventListener('focusout', (event) => {
-  if (event.target.dataset?.money !== undefined) formatMoneyControl(event.target, true);
+document.addEventListener('focusout', event => {
+  if (event.target.dataset?.money !== undefined) {
+    formatMoneyControl(event.target, true);
+    delete event.target.dataset.enteringMoney;
+  }
 });
 dialog.addEventListener('input', (event) => {
   const message = event.target.closest(".delivery-plan-row")?.querySelector(".plan-save small");
@@ -1708,6 +1721,14 @@ function completedNodeDraft(data, stored, key) {
 document.addEventListener('submit', async (event) => {
   const form = event.target;
   event.preventDefault();
+  if (sharedSession && window.navigator?.locks && dialog.open) {
+    return window.navigator.locks.request(storageKey, () => {
+      if (form.isConnected && dialog.open) return submitForm(form);
+    });
+  }
+  return submitForm(form);
+});
+async function submitForm(form) {
   const data = new FormData(form);
   if (form.id === 'project-filter') {
     const filters = Object.fromEntries(
@@ -1736,6 +1757,16 @@ document.addEventListener('submit', async (event) => {
     return;
   }
   const stored = projects.find((p) => p.id === form.dataset.id);
+  if (editorProject && form.dataset.id === editorProject.id &&
+      JSON.stringify(stored) !== JSON.stringify(editorProject)) {
+    // Simple identity edits are applied to the latest record, not the stale form.
+    const changes = form.id === 'history-manual' && projectEditChanges(data);
+    if (!stored || !changes || ![...changes].every(key =>
+      projectIdentityFields.includes(key) && editorProject[key] === stored[key])) {
+      window.alert('其他页面已修改或删除此项目。本次未保存，请保留需要的内容，取消后重新打开项目核对。');
+      return;
+    }
+  }
   if (['rollback-progress', 'approval-amount', 'delivery-plan', 'front-plan'].includes(form.id))
     return submitNode({ form, data, stored, projects, notify, commit, refreshProject, saveExecutionPlan, errors });
 
@@ -1823,15 +1854,18 @@ document.addEventListener('submit', async (event) => {
     errors,
     readContract
   });
-});
+}
 window.addEventListener('hashchange', () => {
   render();
   window.scrollTo(0, 0);
 });
 window.addEventListener('storage', (event) => {
-  if (event.key !== storageKey) return;
+  if (event.key !== storageKey && event.key !== null) return;
   try {
-    projects = decodeProjects(event.newValue);
+    const raw = localStorage.getItem(storageKey);
+    if (storageSnapshot === raw) return;
+    projects = decodeProjects(raw);
+    storageSnapshot = raw;
     if (dialog.open && !editorHasChanges()) dialog.close();
     render();
   } catch {

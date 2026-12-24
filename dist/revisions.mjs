@@ -71,7 +71,10 @@ export function revisionIssues(p, today = nowMonth()) {
 }
 
 export function revisionWarning(p) {
-  if (!p.contractRevisions?.length) return '';
+  if (!Number.isFinite(p.contract?.amount) || !p.nodes?.effective) return '';
+  if (!p.effectiveEvents?.length && p.effectiveActualMoney?.currency &&
+      p.effectiveActualMoney.currency !== p.contract.currency)
+    return '生效额与签约额币种不同，请核对原记录。';
   const net = p.effectiveEvents?.length
     ? p.effectiveEvents.reduce((s, r) => s + Math.round(r.amount * 100), 0)
     : Math.round((p.effectiveActualMoney?.amount ?? 0) * 100);

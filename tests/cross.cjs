@@ -292,6 +292,21 @@ async function verify(b, url, mode) {
       const strict=!platform && ['new','filed','approved','salesTeam','estimate'].includes(furthest);
       assert.equal(['filing','A'].includes(signingOrigin(d)),strict);
       const snapshot=structuredClone(d);
+      const {formatMoneyControl}=await import('../dist/money-input.mjs');
+      for(const [value,valid] of [['12,50',false],['12.349',false],['1,234.56',true],['0.01',true]]){
+        const input={value,dataset:{},setCustomValidity(error){this.error=error}};
+        formatMoneyControl(input,true);
+        assert.equal(!input.error,valid);
+        assert.equal(input.value,value);
+      }
+      const {revisionWarning}=await import('../dist/revisions.mjs');
+      for(const amount of [100,100.01]){
+        const row={...d,nodes:{...d.nodes,effective:'2024-05'},contract:{amount:100,currency:'美元'},contractRevisions:[]};
+        const direct=revisionWarning({...row,effectiveEvents:[],effectiveActualMoney:{amount,currency:'美元'}});
+        const split=revisionWarning({...row,effectiveEvents:[{amount,month:'2024-05'}]});
+        assert.equal(direct,split);
+        assert.equal(!!direct,amount>100);
+      }
       for(const amount of [79.99,80,120,120.01]){
         const candidate={...d,nodes:{...d.nodes,signed:'2021-03'},
           reviews:{...d.reviews,estimate:{contractAmount:100,contractCurrency:'美元'}},

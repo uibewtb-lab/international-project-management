@@ -678,7 +678,8 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
     project.effectiveEvents = result.rows;
     if (result.rows.length) delete project.effectiveActualMoney;
   }
-  if(project.contractRevisions?.length && project.effectiveActualMoney && nodes.effective){
+  if (project.effectiveActualMoney && nodes.effective &&
+      (project.contractRevisions?.length || Number.isFinite(project.contract?.amount))) {
     const m=nodes.effective;
     const value=project.effectiveActualMoney.amount;
     if(project.effectiveActualMoney.currency!==project.contract?.currency||

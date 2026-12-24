@@ -84,8 +84,7 @@ export function renderOverview({
     const signed = operatingMetric === 'signed';
     const summarize = (projects) =>
       signed ? annualSignedTotals(projects) : annualActualTotals(projects, operatingMetric);
-    const totals = summarize(records);
-    const summary = signingDepartment || signingBusinessCategory ? summarize(filtered) : totals;
+    const summary = summarize(filtered);
     const currency = signed
       ? '美元'
       : operatingCurrency ||
@@ -95,7 +94,7 @@ export function renderOverview({
       signed ? rows : rows.map((row) => ({ ...row, amount: row.totals[currency] ?? 0 }));
     const { missingYear } = summary;
     const years = dashboardYears(summary.years);
-    const range = dashboardYears(totals.years).map((entry) => entry.amount);
+    const range = dashboardYears(summary.years).map((entry) => entry.amount);
     const largest = Math.max(0, ...range.map(Math.abs));
     const divisor = largest >= 10000 ? 10000 : 1;
     const unit = (divisor === 1 ? '' : '万') + currency;
