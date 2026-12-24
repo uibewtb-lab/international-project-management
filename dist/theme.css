@@ -511,3 +511,7 @@ input[name="actual-settlement"][readonly] {background:#f4f7fb;color:#123769;font
   .entry-card {min-height:98px;padding:13px;gap:7px 10px}
   .entry-icon {width:32px;height:32px}
 }
+.full-effective{margin:10px 0 14px}
+[data-full-effective]{padding:0;border:0;margin:0 0 14px;min-inline-size:0}
+[data-full-effective] input[readonly]{background:#f2f6fc}
+.field[hidden]:has([data-actual-usd]),[data-full-effective][hidden]{display:none!important}

@@ -35,6 +35,46 @@ const {createServer} = require('node:http');
     const euro={...full,contract:{amount:100,currency:'欧元',usd:110},
       effectiveActualMoney:{amount:60,currency:'欧元'}};
     const chart=()=>p.locator('.signing-chart svg').getAttribute('aria-label');
+    for(const currency of ['美元','欧元','人民币']){
+      const fx=currency!=='美元';
+      const signed={...base,nodes:{...base.nodes,effective:undefined},contract:{amount:100,currency,...(fx?{usd:110}:{})}};
+      await seed([signed]);await open(p,'progress');
+      await p.locator('#editor [name=node][value=effective]').check();
+      await field(p,'completed-effective').fill('2024-05');
+      await field(p,'fullEffective').check();
+      assert.equal(await field(p,'effectiveActualAmount').inputValue(),'100.00');
+      assert.equal(await field(p,'effectiveActualCurrency').inputValue(),currency);
+      const usd=field(p,'effectiveActualUsd');
+      assert.equal(await usd.count(),Number(fx));
+      if(fx){
+        assert.equal(await usd.inputValue(),'110.00');
+        await usd.fill('');
+        await save(p);
+        assert.equal((await state()).nodes.effective,undefined);
+        await usd.fill('111.55');
+      }
+      await save(p);
+      assert.deepEqual((await state()).effectiveActualMoney,{amount:100,currency,...(fx?{usd:111.55}:{})});
+    }
+    await seed([{...euro,contract:{amount:100,currency:'欧元'}}]);await open(p);
+    await field(p,'fullEffective').check();
+    assert.equal(await field(p,'effectiveActualUsd').inputValue(),'');
+    assert.ok(await field(p,'effectiveActualUsd').evaluate(el=>el.validity.valueMissing));
+    await seed([{...euro,contractRevisions:[{id:'a',month:'2024-05',delta:20,currency:'欧元',note:'增签'}]}]);
+    await open(p);
+    await field(p,'fullEffective').check();
+    assert.equal(await field(p,'effectiveActualAmount').inputValue(),'120.00');
+    assert.equal(await field(p,'effectiveActualUsd').inputValue(),'132.00');
+    await field(p,'fullEffective').uncheck();
+    assert.equal(await field(p,'effectiveActualAmount').inputValue(),'60.00');
+    assert.equal(await field(p,'effectiveActualUsd').inputValue(),'');
+    await field(p,'fullEffective').check();
+    await field(p,'effectiveActualUsd').fill('131');
+    await save(p);
+    assert.equal((await state()).effectiveActualMoney.usd,131);
+    await seed([split]);await open(p);
+    assert.ok(await field(p,'fullEffective').isDisabled());
+    console.log('Full effective PASS currencies, mandatory USD, override, revision, cancel, split guard');
     await seed([euro],'overview');
     await p.click('[data-action=operating-metric][data-id=effective]');
     assert.match(await chart(),/2024 年 \$0.00，1 笔生效或撤销待折算/);

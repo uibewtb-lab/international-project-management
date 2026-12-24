@@ -87,3 +87,5 @@ npm test 增加 tests/patch16.cjs，使用环回地址提供单文件离线构�
 ### 生效和收汇折美元
 
 tests/patch16.cjs 实测旧记录、预填、人工修改、实际收汇、推进撤销、年度汇总和原币切换。tests/cross-model.mjs 在 72 组交叉组合核查折算、原币及签约额和计划。tests/regression.mjs、tests/receipts.cjs 检查 Excel 往返和跨币种抵扣。
+
+tests/patch16.cjs 覆盖三种币种的全额推进、清空拦截、无比例、编辑修订、反选恢复及明细互斥。tests/cross-model.mjs 在 72 组中增加单笔全额美元汇总。

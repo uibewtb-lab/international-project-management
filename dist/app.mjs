@@ -1163,6 +1163,7 @@ document.addEventListener('click', (event) => {
   if (button.dataset.action === 'remove-revision') {
     const group=button.closest('[data-revisions]');
     button.closest('[data-revision-row]').remove();
+    syncActualUsd(group.closest('form'),editorProject);
     if(!group.querySelector('[data-revision-row]')){
       group.querySelector('[data-revision-list]').innerHTML=revisionRow();
       group.querySelector('[name=reviseContract]').click();
@@ -1191,7 +1192,9 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (button.dataset.action === 'remove-effective-event') {
+    const form = button.form;
     button.closest('[data-effective-row]').remove();
+    syncActualUsd(form,editorProject);
     return;
   }
   if (button.dataset.action === 'save-receipt-plan') return saveReceiptPlanRow(button);
@@ -1494,8 +1497,8 @@ document.addEventListener('focusout', event => {
 });
 dialog.addEventListener('input', (event) => {
   const control = event.target;
-  if (control.form && (control.hasAttribute('data-actual-usd') ||
-      ['effectiveEventAmount','effectiveActualAmount','actual','contractAmount','usd','contractUsd'].includes(control.name)))
+  if (control.form && (control.hasAttribute('data-actual-usd') || control.closest('[data-revisions]') ||
+      ['actual-effective','completed-effective','effectiveEventAmount','effectiveActualAmount','actual','contractAmount','usd','contractUsd'].includes(control.name)))
     syncActualUsd(control.form,editorProject,control);
   const message = event.target.closest(".delivery-plan-row")?.querySelector(".plan-save small");
   if (message) message.textContent = "";
@@ -1514,6 +1517,7 @@ dialog.addEventListener('change', (event) => {
     const panel=toggle?inputElement.closest('[data-revisions]').querySelector('[data-revision-editor]')
       :inputElement.closest('[data-revision-row]').querySelector('[data-revision-money]');
     panel.hidden=panel.disabled=toggle?!inputElement.checked:inputElement.value!=='是';
+    syncActualUsd(form,editorProject);
     return;
   }
   if (inputElement.dataset?.deliveryChoice) {
@@ -1556,7 +1560,7 @@ dialog.addEventListener('change', (event) => {
     conversion.required = visible && ['usd', 'contractUsd'].includes(conversionName);
     if (!visible) conversion.value = '';
   }
-  if (['currency','contractCurrency','effectiveActualCurrency','actual-batch-receipts-currency','furthest','node','effectiveFollowUp'].includes(currencyName))
+  if (['fullEffective','currency','contractCurrency','effectiveActualCurrency','actual-batch-receipts-currency','furthest','node','effectiveFollowUp'].includes(currencyName))
     syncActualUsd(form,formProject,inputElement);
   if (inputElement.name === 'approvalCurrency' || inputElement.name === 'approvalTender') {
     const currency = inputElement.name === 'approvalCurrency';
@@ -1637,7 +1641,10 @@ dialog.addEventListener('change', (event) => {
     if (key === 'settlement') syncProgressJump(inputElement);
     if (key === 'effective') {
       const card = form.querySelector('#progress-effective');
-      if (card) card.hidden = card.disabled = !inputElement.checked;
+      if (card) {
+        card.hidden = card.disabled = !inputElement.checked;
+        syncActualUsd(form,p);
+      }
     }
     const lifecyclePanel = form.querySelector('[data-lifecycle="' + key + '"]');
     if (lifecyclePanel) lifecyclePanel.innerHTML = inputElement.checked ? lifecycleFields(p, key) : '';

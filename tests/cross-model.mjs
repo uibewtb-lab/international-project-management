@@ -115,6 +115,10 @@ for (const level of M.levels)
           assert.equal(totals('effective'), 80);
           assert.equal(totals('receipts'), 100);
           assert.equal(M.listAlerts([{ ...d, nodes: { ...d.nodes, close: '2023-06' } }]).length, 0);
+          const full={...d,effectiveEvents:[],effectiveActualMoney:{amount:100,currency,...(currency==='美元'?{}:{usd:121})}};
+          const byMonth=M.annualActualTotals([full],'effective',2026).years;
+          assert.equal(byMonth[0].usd,currency==='美元'?100:121);
+          assert.equal(byMonth.reduce((sum,y)=>sum+y.missingUsd,0),0);
           const foreign = currency !== '美元';
           const fx = structuredClone(d);
           for(const metric of ['effective','receipts']){

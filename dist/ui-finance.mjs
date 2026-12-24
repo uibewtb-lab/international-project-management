@@ -1,3 +1,4 @@
+import { readRevisions } from './ui-revisions.mjs';
 import { budgetReview, contractAt } from './revisions.mjs';
 import { adjustmentRows, importedAfterEstimate } from './finance.mjs';
 import {
@@ -21,7 +22,7 @@ import {
   choose,
   val,
   moneyValue,
-  ungroupMoney,
+  ungroupMoney, fixedMoney,
   escape,
   dashboardMoney,
   dateField,
@@ -393,6 +394,60 @@ export function reviewSummary(p, editable = false) {
     <small>按业务年月从早到晚排列，同月按业务节点及同类记录顺序展示。</small>
     <ol class="list">${events.map((e) => `<li><div><strong>${escape(e.title)}</strong> · ${escape(e.month || '年月待补')}${e.details}</div></li>`).join('')}</ol></section>`;
 }
+const beforeFull = new WeakMap();
+
+function syncFullEffective(form, project, currency, signedAmount) {
+  const check = form.elements?.fullEffective;
+  if (!check) return;
+  const group = form.querySelector('[data-full-effective]');
+  const amount = form.elements.effectiveActualAmount;
+  const unit = form.elements.effectiveActualCurrency;
+  const usd = form.elements.effectiveActualUsd;
+  const split = !!form.querySelector('[data-effective-row]');
+  group.disabled = group.hidden = split;
+  check.disabled = split;
+  if (split) check.checked = false;
+  const active = check.checked;
+  for (const button of form.querySelectorAll('[data-action=increase-effective],[data-action=add-effective-event]'))
+    button.disabled = active;
+  amount.readOnly = active;
+  unit.required = active;
+  for (const option of unit.options) option.disabled = active && option.value !== currency;
+  check.setCustomValidity('');
+  if (!active) {
+    const prior = beforeFull.get(check);
+    if (prior) {
+      amount.value = prior.amount;
+      unit.value = prior.unit;
+      usd.value = prior.usd;
+      usd.dataset.unit = prior.unit;
+      usd.dataset.manual = prior.manual;
+      usd.dataset.recalculate = prior.recalculate;
+      amount.setCustomValidity(prior.amountError);
+      usd.setCustomValidity(prior.usdError);
+      beforeFull.delete(check);
+    }
+    return;
+  }
+  if (!beforeFull.has(check)) {
+    beforeFull.set(check,{amount:amount.value,unit:unit.value,usd:usd.value,
+      manual:usd.dataset.manual || '',recalculate:usd.dataset.recalculate || '',
+      amountError:amount.validationMessage,usdError:usd.validationMessage});
+    delete usd.dataset.manual;
+    usd.dataset.recalculate = 'yes';
+    usd.setCustomValidity('');
+    amount.setCustomValidity('');
+  }
+  const month = (form.elements['actual-effective'] || form.elements['completed-effective'])?.value || nowMonth();
+  const contractRevisions = readRevisions(new FormData(form),project,form.id==='history-manual');
+  const total = contractAt({contract:{amount:signedAmount},contractRevisions},month);
+  if (!currency || !(signedAmount>0) || !(total>0) || !Number.isFinite(total)) {
+    check.setCustomValidity('请先核对签约金额、币种及生效当月的合同修订。');
+    amount.value = '';
+  } else amount.value = fixedMoney.format(total);
+  unit.value = currency || '';
+}
+
 export function syncActualUsd(form, project, target) {
   const field = name => form.querySelector('[name="'+name+'"]:enabled');
   const contract = project?.contract;
@@ -400,7 +455,11 @@ export function syncActualUsd(form, project, target) {
   const number = el => Number(ungroupMoney(el?.value));
   const original = field('actual') || field('contractAmount');
   const converted = field('usd') || field('contractUsd');
-  const rate = (converted ? number(converted) : contract?.usd) / (original ? number(original) : contract?.amount);
+  const signedAmount = original ? number(original) : contract?.amount;
+  const signedUsd = converted ? number(converted) : contract?.usd;
+  syncFullEffective(form,project,currency,signedAmount);
+  const priorEvents = project?.nodes ? effectivenessRows(project) : [];
+  const eventRows = Array.from(form.querySelectorAll('[data-effective-row]'));
   for (const usd of form.querySelectorAll('[data-actual-usd]')) {
     const row = usd.closest('[data-effective-row], [data-receipt-id], [data-full-effective]');
     const receipt = row.hasAttribute('data-receipt-id');
@@ -409,7 +468,13 @@ export function syncActualUsd(form, project, target) {
     const amount = row.querySelector('[name=effectiveEventAmount], [name=effectiveActualAmount]');
     const visible = !!unit && unit !== '美元';
     usd.closest('label').hidden = !visible;
-    if (!visible || (target === selector && usd.dataset.unit && usd.dataset.unit !== unit)) {
+    const prior = selector ? project?.effectiveActualMoney : priorEvents[eventRows.indexOf(row)];
+    const unchanged = !receipt && prior && Math.abs(prior.amount) === number(amount) &&
+      (selector ? prior.currency : contract?.currency) === unit && !prior.usd && !usd.defaultValue;
+    usd.required = visible && !receipt && number(amount)>0 &&
+      (!unchanged || form.elements.fullEffective?.checked || usd.dataset.recalculate || usd.dataset.manual);
+
+    if (!visible || (usd.dataset.unit && usd.dataset.unit !== unit)) {
       usd.value = '';
       usd.setCustomValidity('');
       delete usd.dataset.manual;
@@ -417,24 +482,26 @@ export function syncActualUsd(form, project, target) {
     usd.dataset.unit = unit || '';
     if (!visible || receipt) continue;
     if (usd === target) usd.dataset.manual = 'yes';
-    if (target === amount) usd.dataset.recalculate = 'yes';
+    if (target === amount || (target === selector && number(amount)>0)) usd.dataset.recalculate = 'yes';
+    if (target === usd || target === amount) usd.required = number(amount)>0;
     if (usd.dataset.manual || !usd.dataset.recalculate) continue;
-    const value = number(amount) * rate;
-    usd.value = unit === currency && Number.isFinite(value) && value > 0 ? value.toFixed(2) : '';
+    const value = number(amount) === signedAmount ? signedUsd : number(amount) * signedUsd / signedAmount;
+    usd.value = unit === currency && Number.isFinite(value) && value >= 0.005 ? fixedMoney.format(value) : '';
   }
 }
 
 export function effectiveMoneyFields(money = {}) {
-  return `<div class="form-grid" data-full-effective>
+  return `<label class="check full-effective"><input type="checkbox" name="fullEffective">全额生效</label>
+    <fieldset class="form-grid" data-full-effective>
     ${field('实际生效金额', moneyInput('effectiveActualAmount', money.amount, 'min="0"'))}
     ${field('实际生效币种', choose('effectiveActualCurrency', currencies, money.currency))}
-    ${field('折合美元金额（可修改）', moneyInput('effectiveActualUsd', money.usd, 'data-actual-usd'))}
-  </div>`;
+    ${field('折合美元生效金额（必填，可修改）', moneyInput('effectiveActualUsd', money.usd, 'data-actual-usd'))}
+  </fieldset>`;
 }
 export function effectivenessFields(p, includePrior = false) {
   const rows = p?.effectiveEvents ?? (includePrior && p?.nodes.effective ? effectivenessRows(p) : []);
   return `<div data-effective-editor>
-    <p>部分生效或撤销时，按签约币种逐笔登记。增加合同生效额时保留原生效记录，累计净额不得超过该月修订后的合同额。填写明细后，驾驶舱按各笔实际月份统计。非美元生效按签约比例预填，可按实际修改。撤销填正数，留空暂不计入折美元汇总。</p>
+    <p>部分生效或撤销时，按签约币种逐笔登记。增加合同生效额时保留原生效记录，累计净额不得超过该月修订后的合同额。填写明细后，驾驶舱按各笔实际月份统计。非美元生效按签约比例预填，请确认折合美元金额。撤销填正数。</p>
     <input type="hidden" name="effectiveEventEditor" value="1">
     <div data-effective-rows>${rows.map(effectivenessRow).join('')}</div>
     <div class="actions">${action('增加合同生效额', 'increase-effective', '')}
@@ -446,7 +513,7 @@ export function effectivenessRow(row = {}) {
     ${field('实际年月', input('effectiveEventMonth', 'month', row.month, `max="${nowMonth()}"`))}
     ${field('类型', select('effectiveEventKind', ['生效', '撤销'], row.amount < 0 ? '撤销' : '生效'))}
     ${field('金额（签约币种）', moneyInput('effectiveEventAmount', row.amount == null ? '' : Math.abs(row.amount)))}
-    ${field('折合美元金额（可修改）', moneyInput('effectiveEventUsd', row.usd, 'data-actual-usd'))}
+    ${field('折合美元生效金额（必填，可修改）', moneyInput('effectiveEventUsd', row.usd, 'data-actual-usd'))}
     <div class="actions">${action('移除', 'remove-effective-event', '')}</div>
   </div>`;
 }
