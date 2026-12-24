@@ -1,7 +1,7 @@
 {
   "name": "international-project-management",
   "private": true,
-  "version": "138.16.1-beta.2",
+  "version": "139.0.0",
   "scripts": {
     "check:trial": "node tools/check-release-acceptance.mjs trial",
     "test": "node tests/acceptance.cjs && python3 tools/build.py && node tests/static.cjs && node tests/revisions.test.mjs && node tests/revisions.cjs && node tests/patch16.cjs && node tests/entry.cjs && node tests/platform.cjs && node tests/browser.cjs && npm run test:cross",

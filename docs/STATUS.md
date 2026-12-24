@@ -1,5 +1,7 @@
 # 当前交接
 
+- V139.0.0 基于 V138.16.0，整合至 V138.16.1-beta.2（39aa7c3）。[变更与升级说明](releases/v139.0.0.md)。交付状态以 GitHub Releases 为准。
+
 - V138.16.1-beta.2 在 feature/actual-usd 开发，基于 c90c615。同一开发分支新增全额生效与必填核验，通过 trial/20261218-updates 预发布，交付状态以 GitHub Releases 为准。见[变更](releases/v138.16.1-beta.2.md)。
 - V138.16.1-beta.1 基于 483ce7f，分支 fix/v138.16.1-beta.1。五项修复，交付状态以 GitHub 预发布为准。
 
