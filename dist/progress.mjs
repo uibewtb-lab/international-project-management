@@ -121,7 +121,7 @@ export function applyProgress(project, changes, plan, contract, today = nowMonth
   }
   if (keys.includes('estimate') && !inactiveNode(project, 'approved') && !importedAfterEstimate(project)) {
     if (!Number.isFinite(reviews.approved?.expectedAmountUsd) || reviews.approved.expectedAmountUsd <= 0) {
-      issues.push('请先补录立项预计签约金额及美元口径，再推进概算。');
+      issues.push('请先填写立项预计签约金额及美元口径，再推进概算。');
     } else if (estimateExceedsApproval(reviews.approved, reviews.estimate)) {
       issues.push(
         '概算对外签约金额较立项预计签约金额上下浮动超过 20%。请提醒地区部重新发起 OA 立项审批，批准后在项目详情更新立项金额，再推进概算。'

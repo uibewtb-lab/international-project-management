@@ -181,7 +181,7 @@ export function refreshSettlementChoices(p, form) {
     } else if (exemptCount) {
       statusEl.textContent = `全部 ${exemptCount} 份分包合同按制度免办竣工结算，无需填写完成年月。`;
     } else {
-      statusEl.textContent = '已结算 0 / 0 份。未登记分包明细时，可补录结算年月。办理预决算无需先完成分包结算；登记分包后将自动按最晚分包结算年月同步。';
+      statusEl.textContent = '已结算 0 / 0 份。未登记分包明细时，可填写结算年月。办理预决算无需先完成分包结算；登记分包后将自动按最晚分包结算年月同步。';
     }
   }
   const dateInput = form.elements?.['actual-settlement'];

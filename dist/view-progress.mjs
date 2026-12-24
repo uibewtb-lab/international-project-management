@@ -32,10 +32,10 @@ export function renderProgressForm({
   const showContracts = !closed(p) && canEnterDomestic(p);
   const signed = nodeRecorded(p, 'signed');
   showEditor(
-    closed(p) ? '补录交付记录' : '推进项目节点',
+    closed(p) ? '登记交付记录' : '推进项目节点',
     p.name,
     `<form id="progress" data-id="${escape(p.id)}">${editorValidation}
-    <div class="fieldset"><h3>${closed(p) ? '补录交付记录' : '本次推进与进展登记'}</h3>
+    <div class="fieldset"><h3>${closed(p) ? '登记交付记录' : '本次推进与进展登记'}</h3>
     ${closed(p) ? '' : `<p>建议先办 ${escape(nextStep(p))}。有单一完成时间的节点可在此填写年月。分批或分笔进展在对应详情中登记。</p>`}
     <div class="form-grid progress-node-list">${deliveryTimelineOrder
       .map((key) => {

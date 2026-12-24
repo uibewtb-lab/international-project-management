@@ -67,6 +67,14 @@ export const historyApplicableNodes = (level) =>
       (key !== 'approved' || level !== '小额纯贸易') &&
       (key !== 'salesTeam' || hasProjectTeams(level))
   );
+// Only restrict the first entry. A terminated project can have any marketing predecessor.
+export function intakeNodes(level, route) {
+  const nodes = historyApplicableNodes(level);
+  const unsigned = key => historyMarketingNodes.includes(key) && !['signed','effective'].includes(key);
+  if (route === 'A') return nodes.filter(unsigned);
+  if (route === 'B') return nodes.filter(key => !unsigned(key));
+  return nodes;
+}
 export function recordedHistoryFurthest(project) {
   const stored = normalizeHistoricalFurthest(project.history?.furthest, project.nodes, project.level);
   return project.nodes.terminate
@@ -184,6 +192,9 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
     for (const key of teamKeys) delete nodes[key];
   }
   const manual = draft.manual === true;
+  if (manual && !draft.previous && draft.intakeRoute &&
+      !intakeNodes(level,draft.intakeRoute).includes(furthest))
+    mark('当前最远已达节点','所选节点与录入入口不符，请返回项目录入重新选择。');
   const previous = draft.previous;
   const changes = draft.editChanges;
   const changed = (...fields) => !changes || fields.some((field) => changes.has(field));
@@ -212,7 +223,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
   const pendingTransfer = reached.includes('transfer') && furthest !== 'transfer' && !nodes.transfer;
   if (pendingTransfer) {
     if (!incomplete.includes('transfer')) incomplete.push('transfer');
-    warnings.push('营销关闭（转执行）尚未登记，可日后补录。');
+    warnings.push('营销关闭（转执行）尚未登记，可日后填写。');
   }
   const signed = manual
     ? reached.includes('signed')
@@ -230,7 +241,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
   if ((!platform || level) && !levels.includes(level)) mark('项目级别', '请选择有效的项目级别。');
   if (businessCategory && !businessCategories.includes(businessCategory))
     mark('项目主业类别', '请选择有效的项目主业类别。');
-  if (!Object.hasOwn(historyKinds, kind)) mark('录入时项目阶段', '请选择补录时的实际项目阶段。');
+  if (!Object.hasOwn(historyKinds, kind)) mark('录入时项目阶段', '请选择录入时的实际项目阶段。');
   if (!chain.includes(furthest)) mark('当前最远已达节点', '请选择已达节点。');
   if (name && existingProject(draft, existing)) mark('项目名称', '同一地区部已有同名项目，请核对台账。');
   if (existingOA(draft, existing)) mark('OA 备案编号', '同一地区部已登记此备案编号，请核对原项目。');
@@ -381,10 +392,10 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
   if (ended && kind !== 'C') warnings.push('检测到关闭节点，项目阶段将按关闭节点显示。');
   if (!ended && ((kind === 'A' && signed) || (kind === 'B' && position(furthest) < position('signed'))))
     mark('录入时项目阶段', '请选择与签约状态一致的项目阶段。');
-  if (!signed && deliveryNodes.some((key) => nodes[key])) mark('实际交付进度', '请先补录签约信息。');
+  if (!signed && deliveryNodes.some((key) => nodes[key])) mark('实际交付进度', '请先填写签约信息。');
 
   if (!preserveContract) {
-    if (!manual && signed && !nodes.signed) mark('对外合同（签约）', '请补录实际签约时间。');
+    if (!manual && signed && !nodes.signed) mark('对外合同（签约）', '请填写实际签约时间。');
     if (((!manual && signed) || actual !== null) && !validMoney(actual))
       mark('实际签约金额', '请填写有效的非负金额。');
     if (((!manual && signed) || actual !== null || currency || usd !== null) && !currencies.includes(currency))
@@ -714,7 +725,7 @@ export function validateHistorical(draft, existing, today = nowMonth()) {
   ) {
     project.plan[draft.next] = draft.nextDate.slice(0, 7);
   }
-  if (!nodes.filed) warnings.push('备案月份未记录，可后续补录。');
+  if (!nodes.filed) warnings.push('备案月份未记录，可后续填写。');
   const monthly = updatePlanMonths(project, draft.planMonths ?? {});
   for (const issue of monthly.issues) mark('里程碑计划', issue);
   const receiptUpdate = updateReceiptPlan(

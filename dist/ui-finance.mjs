@@ -76,7 +76,7 @@ export function adjustmentFields(p, key, editing = false) {
     ' · 毛利率 ' + escape(r.profitRate) + '%</li>').join('') : '';
   return `<div class="fieldset history-section">
     <h3>${nodeNames[key]}调整</h3>
-    ${key === 'estimate' && !p ? '<p>仅补录签约前的概算调整。同月请确认调整在签约前已获批。</p>' : ''}
+    ${key === 'estimate' && !p ? '<p>仅填写签约前的概算调整。同月请确认调整在签约前已获批。</p>' : ''}
     ${review?.pending ? '<p class="notice-block">' + escape(review.message) + ' 预算调整获批后，请登记 OA 调整年月和调整后总金额。</p>' : ''}
     ${append ? '<p>已批预算调整只读，以下追加新审批。更正原记录请使用编辑信息。</p><ol>'+history+'</ol>' : ''}
     ${editing ? input(prefix + 'editable', 'hidden', 'yes') : ''}
@@ -278,9 +278,9 @@ function profitRateText(value) {
 function externalContractSummary(p) {
   const contract = p.contract ?? {};
   const details = [
-    '签约年月：' + escape(p.nodes.signed || '待补录'),
-    '实际签约金额：' + (originalAmountLabel(contract) || '待补录'),
-    '签约币种：' + escape(contract.currency || '待补录'),
+    '签约年月：' + escape(p.nodes.signed || '待完善'),
+    '实际签约金额：' + (originalAmountLabel(contract) || '待完善'),
+    '签约币种：' + escape(contract.currency || '待完善'),
     contract.currency !== '美元' && Number.isFinite(contract.usd) ? '折合美元金额：' + dashboardMoney(contract.usd) : '',
     p.nodes.effective ? '生效年月：' + escape(p.nodes.effective) : ''
   ];
@@ -295,7 +295,7 @@ export function reviewSummary(p, editable = false) {
   const update =
     editable && canUpdateApprovalAmount(p)
       ? action(
-          Number.isFinite(p.reviews?.approved?.expectedAmountUsd) ? '更新立项金额' : '补录立项金额',
+          Number.isFinite(p.reviews?.approved?.expectedAmountUsd) ? '更新立项金额' : '填写立项金额',
           'approval-amount',
           p.id
         )
@@ -344,7 +344,7 @@ export function reviewSummary(p, editable = false) {
     adjustmentRows(p.financialAdjustments?.[key]).forEach((row, i) => {
       const describe = (r) => [originalAmountLabel(r), profitRateText(r.profitRate)].filter(Boolean).join(' · ');
       add(key, row.month, `第 ${i + 1} 次${nodeNames[key]}调整`,
-        `<small>调整前 ${describe(previous) || '待补录'} → 调整后 ${describe(row)}</small>`);
+        `<small>调整前 ${describe(previous) || '待完善'} → 调整后 ${describe(row)}</small>`);
       previous = row;
     });
   }
@@ -357,7 +357,7 @@ export function reviewSummary(p, editable = false) {
     amounts.forEach((row, i) => add('approved', row.month, i ? `第 ${i} 次立项金额更新` : '立项金额核准',
       `<small>预计签约金额：${dashboardMoney(row.originalAmount ?? row.amount, row.originalCurrency ?? '美元')}
       ${row.originalCurrency && row.originalCurrency !== '美元' ? ' · 折合 ' + dashboardMoney(row.amount) : ''}
-      · 金额依据：${escape(row.reference || '待补录')}</small>`));
+      · 金额依据：${escape(row.reference || '待完善')}</small>`));
   }
   const money = (amount, currency = p.contract?.currency) => originalAmountLabel({ amount, currency });
   let balance = Math.round((p.contract?.amount ?? 0) * 100);

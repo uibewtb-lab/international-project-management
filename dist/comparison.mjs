@@ -162,9 +162,9 @@ export function listAlerts(projects, today = asDate()) {
     if (historicalTransferPending(p))
       alerts.push({
         id: p.id,
-        type: '节点待补录',
+        type: '节点待完善',
         topic: nodeNames.transfer,
-        detail: '项目尚未登记 OA 营销关闭（转执行），请核实后补录。',
+        detail: '项目尚未登记 OA 营销关闭（转执行），请核实后填写。',
         latest: p.nodes.budget ?? p.history.addedMonth ?? current,
         active: true
       });

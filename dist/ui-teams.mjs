@@ -62,7 +62,7 @@ export function teamCards(p) {
       const members = team.members ?? [];
       const summary = key === 'deliveryTeam' && established && team.baseline ? teamSummary(team) : null;
       return `<div class="team-card"><div class="team-heading"><strong>${nodeNames[key]}</strong>${teamStatusBadge(team)}</div>
-     ${members.length ? `<ul class="member-list">${members.map((m) => `<li><span>${escape(m.name)}</span><span>${escape(m.role)}</span></li>`).join('')}</ul>` : established ? '<p>尚未补录成员名单。</p>' : ''}
+     ${members.length ? `<ul class="member-list">${members.map((m) => `<li><span>${escape(m.name)}</span><span>${escape(m.role)}</span></li>`).join('')}</ul>` : established ? '<p>尚未填写成员名单。</p>' : ''}
      ${team.reason ? `<p>原因：${escape(team.reason)}</p>` : ''}
      ${summary ? `<p>沿用 ${summary.inherited} 人 · 新增 ${summary.added} 人 · 调出 ${summary.removed} 人</p>` : ''}</div>`;
     })

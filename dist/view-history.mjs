@@ -33,6 +33,7 @@ import {
   recordedHistoryFurthest,
   historyMarketingNodes,
   historyApplicableNodes,
+  intakeNodes,
   historyFormStage,
   historyRosterKeys,
   historyRosterLabels
@@ -170,8 +171,8 @@ export function renderHistoryManual({
     </section>`;
   };
   showEditor(
-    p ? '编辑项目信息' : platform ? '录入转平台项目' : '逐条录入项目',
-    p ? p.name : platform ? '填写项目名称并选择最远已达节点即可保存。缺失资料可在编辑信息中补充。' : '已达节点按实际完成年月登记。签约金额可后续补录。',
+    p ? '编辑项目信息' : platform ? '转平台项目录入' : preset === 'A' ? '待签约项目录入' : '执行及关闭项目录入',
+    p ? p.name : platform ? '填写项目名称并选择最远已达节点即可保存。缺失资料可在编辑信息中补充。' : preset === 'A' ? '请选择签约前已完成的最远节点，保存后可继续推进。' : '请选择最远已达节点。已关闭项目请选择履约关闭或营销关闭（终止）。',
     `
     <form id="history-manual" data-signing-origin="${escape(p ? signingOrigin(p) : preset)}" ${platform ? 'data-platform="true"' : ''} data-id="${escape(p?.id)}">
       ${editorValidation}
@@ -189,7 +190,7 @@ export function renderHistoryManual({
         ${field('OA 备案编号', input('oaReference', 'text', p?.oaReference, 'maxlength="100"'))}
         ${field('业主／客户', input('owner', 'text', p?.owner, 'maxlength="120"'))}
         ${field('项目负责人', input('manager', 'text', p?.manager, 'maxlength="60"'))}
-        ${field('当前最远已达节点', `<select name="furthest" required>${nodeOptions(historyApplicableNodes(level), furthest)}</select>`, true)}
+        ${field('当前最远已达节点', `<select name="furthest" required>${nodeOptions(intakeNodes(level,p ? undefined : preset), furthest)}</select>`, true)}
         <div data-history-termination${furthest === 'terminate' ? '' : ' hidden'}>
           ${field(
             '终止前最远已达节点',
@@ -200,14 +201,14 @@ export function renderHistoryManual({
           )}
         </div>
       </div>
-      <p>请在各节点卡片填写实际完成年月，如 2024-06。仅有年份的可填 YYYY。若已达后续节点、但 OA 尚未办理营销关闭（转执行），转执行年月可日后补录。</p>
+      <p>请在各节点卡片填写实际完成年月，如 2024-06。仅有年份的可填 YYYY。若已达后续节点、但 OA 尚未办理营销关闭（转执行），转执行年月可日后填写。</p>
       ${chain.map(historyNodeSection).join('')}
       <details class="fieldset history-section" style="scroll-margin-top: 110px" data-history-receipts${delivery ? '' : ' hidden'}><summary>实际收汇</summary>
-        <p>签约后可按实际情况补录收汇。保存后按应收款项的到账分配计算收汇进度和完成年月。</p>
+        <p>签约后可登记实际收汇。保存后按应收款项的到账分配计算收汇进度和完成年月。</p>
         ${deliveryPlanFields(p, 'receipts', { actual: true })}
       </details>
       <details class="fieldset history-section" data-unified-history-plan><summary>里程碑计划</summary>
-        <p>已有实际完成日期的节点也可补录原计划。</p>
+        <p>已完成的节点也可填写原计划。</p>
         ${marketingPlanFields(p, milestones)}
         ${executionPlanFields(p, { mirrorChoices: inlineActuals, disabled: !delivery })}
       </details>

@@ -47,7 +47,7 @@ async function verify(b, url, mode) {
       await f
         .locator('[name=furthest] option')
         .evaluateAll((opts) => opts.map((o) => o.value).filter(Boolean)),
-      applicable,
+      applicable.filter(k => !['filed','approved','salesTeam','estimate'].includes(k)),
     );
     await select('furthest', furthest);
     if (before) await select('beforeTermination', before);

@@ -16,15 +16,27 @@ const {pathToFileURL}=require('node:url');
    await page.reload();
    assert.equal(await page.locator('.topbar [data-action=new]').count(),0);
    await page.click('.topbar [data-action=history]');
-   const cards=page.locator('.history-modes .team-card');
-   assert.deepEqual(await cards.locator('h3').allTextContents(),['项目备案','OA已备案未签约','已签约或正在执行','已完成履约关闭','转平台项目']);
-   const sizes=await cards.locator("button").evaluateAll(buttons=>buttons.map(b=>[b.offsetWidth,b.offsetHeight]));
-   assert.deepEqual(sizes,Array(5).fill(sizes[0]),"项目录入按钮应等宽等高 "+width);
+   const cards=page.locator('.history-modes .entry-card');
+   assert.deepEqual(await cards.locator('strong').allTextContents(),['新项目备案','待签约项目录入','执行及关闭项目录入','转平台项目录入']);
+   const sizes=await cards.evaluateAll(buttons=>buttons.map(b=>[b.offsetWidth,b.offsetHeight]));
+   assert.deepEqual(sizes,Array(4).fill(sizes[0]),"项目录入按钮应等宽等高 "+width);
    await page.screenshot({path:'build/entry-'+width+'.png'});
-   await cards.nth(2).locator('button').click();
+   assert.doesNotMatch(await page.locator('#editor').innerText(),/补录|历史项目/);
+   const [download]=await Promise.all([page.waitForEvent('download'),page.locator('.entry-files a').click()]);
+   assert.equal(download.suggestedFilename(),'historical-import-template.xlsx');
+   await cards.nth(1).click();
+   for (const level of ['重点项目','小额纯贸易','一般项目']) {
+     await control('level').selectOption(level);
+     const nodes=await control('furthest').evaluate(el=>Array.from(el.options,o=>o.value).filter(Boolean));
+     assert.deepEqual(nodes,['filed',...(level==='小额纯贸易'?[]:['approved']),...(level==='重点项目'?['salesTeam']:[]),'estimate']);
+   }
+   await page.reload();
+   await page.click('.topbar [data-action=history]');
+   await cards.nth(2).locator('.entry-copy').click();
+   assert.equal(await control('furthest').inputValue(),'signed');
    await control('level').selectOption('一般项目');
    await control('furthest').selectOption('budget');
-   assert.doesNotMatch(await form.innerText(), /历史项目|（选填）|（原币）|跟进事项/);
+   assert.doesNotMatch(await form.innerText(), /补录|历史项目|（选填）|（原币）|跟进事项/);
    for(const [name,usd] of [['approvalCurrency','approvalUsd'],['history-estimate-contractCurrency','history-estimate-contractAmountUsd'],['currency','usd'],['history-budget-contractCurrency','history-budget-contractAmountUsd']]){
     const select=name==='currency'?form.locator('[data-history-signing] select[name=currency]'):control(name);
     const input=form.locator('[name="'+usd+'"]').first();

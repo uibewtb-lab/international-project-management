@@ -4,6 +4,7 @@ import { teamKeys, historicalOptionalMilestones, optionalExecutionNodes } from '
 import {
   historyMarketingNodes,
   historyApplicableNodes,
+  intakeNodes,
   historyCanRecordDeliveryTeam,
   historyFormStage,
   historyRosterKeys,
@@ -24,7 +25,7 @@ export function syncHistoryReachedForm(form, levelChanged = false) {
   if (levelChanged) {
     const applicable = historyApplicableNodes(level.value);
     for (const [select, keys] of [
-      [furthest, applicable],
+      [furthest, intakeNodes(level.value,form.dataset?.id ? undefined : form.dataset?.signingOrigin)],
       [beforeTermination, historyMarketingNodes.filter((key) => applicable.includes(key))]
     ]) {
       select.innerHTML = nodeOptions(keys, keys.includes(select.value) ? select.value : '');

@@ -107,13 +107,13 @@ async function verify(b, url, mode) {
           : 'A';
       const name = '样例' + ++count;
       await act('history');
-      await p.locator('[data-action="history-manual"][data-id="' + kind + '"]').click();
+      await p.locator('[data-action="history-manual"][data-id="' + (kind==='C'?'B':kind) + '"]').click();
       await select('level', level);
       assert.deepEqual(
         await f
           .locator('[name=furthest] option')
           .evaluateAll((opts) => opts.map((o) => o.value).filter(Boolean)),
-        applicable,
+        applicable.filter(k => kind==='platform' || (kind==='A')===['filed','approved','salesTeam','estimate'].includes(k)),
       );
       await select('furthest', furthest);
       if (before) await select('beforeTermination', before);

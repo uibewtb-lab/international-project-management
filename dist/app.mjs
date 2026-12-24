@@ -478,7 +478,7 @@ function approvalAmountForm(p) {
     '登记 OA 批准的立项金额',
     p.name,
     `<form id="approval-amount" data-id="${escape(p.id)}">${editorValidation}
-    <p>请按已批准的 OA 立项材料补录金额。重新立项的项目，请在 OA 审批通过后填写新金额及审批依据。</p>
+    <p>请按已批准的 OA 立项材料填写金额。重新立项的项目，请在 OA 审批通过后填写新金额及审批依据。</p>
     <div class="form-grid">
     ${approvalMoneyFields(p.reviews?.approved ?? {})}
     ${field('OA 批准年月', input('month', 'month', '', 'required max="' + nowMonth() + '"'))}
@@ -502,20 +502,23 @@ function planFields(p, forApproval = false) {
 function historyPicker() {
   stagedHistory = undefined;
   const routes = [
-    ['A', 'OA已备案未签约', '可以只有备案记录；未立项、未概算、未关闭的事项按实登记。', '录入未签约项目'],
-    ['B', '已签约或正在执行', '含履约工作已完成但尚未关闭的项目。按实际情况选择最远已达节点。', '录入已签约项目'],
-    ['C', '已完成履约关闭', '录入履约关闭或营销终止事实，归档供查询。', '录入已关闭项目'],
-    ['platform', '转平台项目', '从旧 OA 转入，先登记项目名称和最远已达节点，其余资料可后补。', '录入转平台项目']
+    ['new', '新项目备案', '从备案开始，按实际进度逐步推进。', 'M5 3h10l4 4v14H5z M14 3v5h5 M9 14h6 M12 11v6'],
+    ['A', '待签约项目录入', '已在 OA 备案，尚未签署对外合同。', 'M5 3h14v8 M5 3v18h7 M9 8h6 M9 12h3 M14 18l6-6 2 2-6 6-3 1z'],
+    ['B', '执行及关闭项目录入', '已签约、正在执行、履约关闭或营销终止。', 'M3 6h7l2 2h9v12H3z M8 14l3 3 5-5'],
+    ['platform', '转平台项目录入', '从旧 OA 转入，可先登记名称和当前节点。', 'M3 7h17l-4-4 M21 17H4l4 4']
   ];
   show(
     '项目录入',
-    `按项目当前阶段选择录入方式，支持 ${FIRST_ACTUAL_YEAR} 年起的项目。`,
-    `
-    <div class="team-grid history-modes">
-      <section class="team-card"><h3>项目备案</h3><p>登记备案信息，后续按实际进度逐项推进。</p><div class="actions">${action('项目备案', 'new', '', 'primary')}</div></section>
-      ${routes.map(([kind, label, description, button]) => `<section class="team-card"><h3>${label}</h3><p>${description}</p><div class="actions">${action(button, 'history-manual', kind, 'primary')}</div></section>`).join('')}
+    `请选择录入方式，支持 ${FIRST_ACTUAL_YEAR} 年起的项目。`,
+    `<div class="history-modes">
+    ${routes.map(([id,title,description,path]) => `<button type="button" class="entry-card" data-action="${id==='new'?'new':'history-manual'}" data-id="${id==='new'?'':id}">
+      <span class="entry-icon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg></span>
+      <strong>${title}</strong><span class="entry-arrow" aria-hidden="true">→</span>
+      <span class="entry-copy">${description}</span></button>`).join('')}
     </div>
-    <div class="actions section-gap">${action('Excel 批量导入', 'history-xlsx')}</div>`
+    <div class="entry-files">${action('Excel 批量导入', 'history-xlsx')}
+      <a href="${historicalTemplateURL}" download="historical-import-template.xlsx">下载导入模板</a>
+    </div>`
   );
 }
 function trainingEditor(p) {
@@ -795,7 +798,7 @@ function newForm() {
     plan: {}
   };
   showEditor(
-    '项目备案',
+    '新项目备案',
     '备案保存后可进入项目台账和节点链。',
     `<form id="new-project">${editorValidation}<div class="form-grid">
     ${field('项目名称', input('name', 'text', p.name, 'required maxlength="120"'), true)}

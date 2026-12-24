@@ -165,11 +165,11 @@ async function verify(b, url, mode) {
               : 'A';
           const name = '样例' + ++count;
           await act('history');
-          await p.locator('[data-action="history-manual"][data-id="' + kind + '"]').click();
+          await p.locator('[data-action="history-manual"][data-id="' + (kind==='C'?'B':kind) + '"]').click();
           await select('level', level);
           assert.deepEqual(
             await f.locator('[name=furthest] option').evaluateAll((opts) => opts.map((o) => o.value).filter(Boolean)),
-            applicable
+            applicable.filter(k => kind==='platform' || (kind==='A')===['filed','approved','salesTeam','estimate'].includes(k))
           );
           await select('furthest', furthest);
           if (before) await select('beforeTermination', before);
@@ -323,9 +323,9 @@ async function verify(b, url, mode) {
             assert.equal(await p.getByRole('button', { name: '推进节点', exact: true }).count(), 0);
             const extra = p.locator('#editor [data-action=progress]:visible');
             if (await extra.count()) {
-              assert.equal(await extra.innerText(), '补录交付记录');
+              assert.equal(await extra.innerText(), '登记交付记录');
               await extra.click();
-              assert.equal(await p.locator('#dialog-title').innerText(), '补录交付记录');
+              assert.equal(await p.locator('#dialog-title').innerText(), '登记交付记录');
               assert.equal(await f.locator('[name=node]:visible').count(), 0);
               if (level === '一般项目') await shot('closed');
             }

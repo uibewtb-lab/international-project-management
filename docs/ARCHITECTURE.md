@@ -33,3 +33,4 @@ intakeNode 保存首次录入节点，编辑不变。旧数据缺失时由 first
 见[主版填报、金额时序及验证范围](CONTRACT_REVISIONS.md)。
 revisions.mjs 计算逐月合同额和调减告警，ui-revisions.mjs 提供推进和编辑共用控件，operations.mjs 校验逐笔净额。
 finance.mjs 的 signingIssues 供推进、历史填报、编辑与导入共用，按原合同及同次表单内调整核对。
+history.mjs 的 intakeNodes 用于首次表单、项目级别联动和手工保存检查，后续编辑走完整节点清单。

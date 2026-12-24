@@ -44,7 +44,8 @@ export function submitHistory({
     return;
   }
   const draft = historyDraft(data, stored);
-  draft.signingOrigin = form.dataset.signingOrigin;
+  draft.intakeRoute = form.dataset.signingOrigin;
+  draft.signingOrigin = draft.intakeRoute === 'B' && draft.kind === 'C' ? 'C' : draft.intakeRoute;
   draft.adjustments = { estimate: adjustmentDraft(data, 'estimate') };
   if (changed) {
     const hasPrefix = (prefix) => [...changed].some((field) => field.startsWith(prefix));
@@ -137,7 +138,7 @@ export function submitHistory({
     refreshProject(p.id);
     notify(
       (stored ? '项目信息已保存。' : '项目已录入。') +
-        (historicalTransferPending(p) ? ' 营销关闭（转执行）待补录。' : '')
+        (historicalTransferPending(p) ? ' 营销关闭（转执行）待完善。' : '')
     );
   }
 }

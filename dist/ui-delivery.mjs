@@ -490,7 +490,7 @@ export function deliveryNodeStatus(p, key) {
       : teamSkipped(p, key)
         ? badge('不成立')
         : key === 'transfer' && historicalTransferPending(p)
-          ? badge('未登记 · 待补录', 'warn')
+          ? badge('未登记 · 待完善', 'warn')
           : nodeRecorded(p, key)
             ? badge('已达成 · 时间未记录', 'good')
             : historyCovered(p, key)
