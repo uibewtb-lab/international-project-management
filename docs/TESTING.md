@@ -83,3 +83,7 @@ tests/revisions.cjs 在 390、1024、1440 像素宽度验证大额输入聚焦�
 ### V138.16.1-beta.1
 
 npm test 增加 tests/patch16.cjs，使用环回地址提供单文件离线构建，实测两种生效方式、旧数据告警、调减、真实剪贴板、三种币种筛选图表和双窗口保存。tests/cross.cjs 在每个编辑检查点增验四类金额及两种生效表示的等价性。
+
+### 生效和收汇折美元
+
+tests/patch16.cjs 实测旧记录、预填、人工修改、实际收汇、推进撤销、年度汇总和原币切换。tests/cross-model.mjs 在 72 组交叉组合核查折算、原币及签约额和计划。tests/regression.mjs、tests/receipts.cjs 检查 Excel 往返和跨币种抵扣。

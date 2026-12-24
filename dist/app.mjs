@@ -100,7 +100,7 @@ import {
   changeAdjustmentRows,
   lifecycleFields,
   reviewSummary,
-  effectivenessRow,
+  effectivenessRow, syncActualUsd,
   getReviews,
   readEffectivenessFields
 } from './ui-finance.mjs';
@@ -475,7 +475,10 @@ function showEditor(title, subtitle, markup, onCancel, formId, submitLabel = 'ä¿
   editSectionParent = parent;
   const mounted = dialogContent.querySelector('form');
   editorProject = projects.find(item => item.id === mounted?.dataset?.id);
-  if (mounted?.tagName === 'FORM') refreshBalances(mounted);
+  if (mounted?.tagName === 'FORM') {
+    syncActualUsd(mounted,editorProject);
+    refreshBalances(mounted);
+  }
   if (mounted?.tagName === "FORM") mountFormIndex(mounted, dialog);
   rememberEditor();
 }
@@ -1172,9 +1175,10 @@ document.addEventListener('click', (event) => {
     const amount=form.querySelector('[name=effectiveActualAmount]');
     if(!list.children.length && amount?.value){
       const month=form.querySelector('[name=actual-effective]')?.value || form.querySelector('[name=completed-effective]')?.value;
-      list.insertAdjacentHTML('beforeend',effectivenessRow({month,amount:ungroupMoney(amount.value)}));
+      list.insertAdjacentHTML('beforeend',effectivenessRow({month,amount:ungroupMoney(amount.value),usd:ungroupMoney(form.elements.effectiveActualUsd?.value)}));
     }
     list.insertAdjacentHTML('beforeend',effectivenessRow());
+    syncActualUsd(form,editorProject);
     list.lastElementChild.querySelector('input').focus();
     return;
   }
@@ -1183,6 +1187,7 @@ document.addEventListener('click', (event) => {
       .closest('[data-effective-editor]')
       .querySelector('[data-effective-rows]')
       .insertAdjacentHTML('beforeend', effectivenessRow());
+    syncActualUsd(button.form,editorProject);
     return;
   }
   if (button.dataset.action === 'remove-effective-event') {
@@ -1260,7 +1265,7 @@ function handleProjectAction(button) {
         operatingMetric = selected;
         operatingCurrency = '';
       } else {
-        if (operatingMetric === 'signed' || !currencies.includes(selected) || selected === operatingCurrency) break;
+        if (operatingMetric === 'signed' || (selected && !currencies.includes(selected)) || selected === operatingCurrency) break;
         operatingCurrency = selected;
       }
       render();
@@ -1488,6 +1493,10 @@ document.addEventListener('focusout', event => {
   }
 });
 dialog.addEventListener('input', (event) => {
+  const control = event.target;
+  if (control.form && (control.hasAttribute('data-actual-usd') ||
+      ['effectiveEventAmount','effectiveActualAmount','actual','contractAmount','usd','contractUsd'].includes(control.name)))
+    syncActualUsd(control.form,editorProject,control);
   const message = event.target.closest(".delivery-plan-row")?.querySelector(".plan-save small");
   if (message) message.textContent = "";
   if (['receipts-ratio', 'receipts-basisAmount', 'receipts-basisLabel'].includes(event.target.name))
@@ -1547,6 +1556,8 @@ dialog.addEventListener('change', (event) => {
     conversion.required = visible && ['usd', 'contractUsd'].includes(conversionName);
     if (!visible) conversion.value = '';
   }
+  if (['currency','contractCurrency','effectiveActualCurrency','actual-batch-receipts-currency','furthest','node','effectiveFollowUp'].includes(currencyName))
+    syncActualUsd(form,formProject,inputElement);
   if (inputElement.name === 'approvalCurrency' || inputElement.name === 'approvalTender') {
     const currency = inputElement.name === 'approvalCurrency';
     const group = form.querySelector(currency ? '[data-approval-usd]' : '[data-approval-deadline]');
@@ -1711,7 +1722,7 @@ function completedNodeDraft(data, stored, key) {
       ? {
           effectiveMoney: {
             amount: moneyValue(data, 'effectiveActualAmount'),
-            currency: val(data, 'effectiveActualCurrency')
+            currency: val(data, 'effectiveActualCurrency'), usd: moneyValue(data,'effectiveActualUsd')
           }
         }
       : {}),

@@ -77,3 +77,7 @@ signingOrigin 固定首次入口，filing 和 A 严格，B、C、platform 豁免
 ### V138.16.1-beta.1
 
 存储字段不变。effectiveActualMoney 与 effectiveEvents 按相同的生效上限核验。编辑快照仅在当前页面内存中维护。
+
+### 生效和收汇折美元
+
+effectiveActualMoney.usd、effectiveEvents[].usd 与 deliveryActuals.receipts[].usd 为可选正数，最多两位小数。撤销方向由原币金额符号决定。Excel 单笔列为实际生效折合美元金额，生效明细第 4 段可选填美元额，到账行第 7 段可选填美元额，导出的收汇明细 JSON 保留 usd。沿用现行导入模板。

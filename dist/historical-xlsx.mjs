@@ -235,6 +235,7 @@ const fields = {
   signingOrigin: ['首次录入入口代码'],
   'estimateAdjustment-usd': ['概算调整折合美元金额'],
   revisions: ['对外合同修订明细'],
+  effectiveActualUsd: ['实际生效折合美元金额'],
   effectiveEvents: ['生效与撤销明细'],
   closureNote: ['合同叫停或终止原因'],
   ...financialFields,
@@ -388,7 +389,8 @@ function readReceiptDetail(json) {
       basisLabel: typeof basisLabel === 'string' ? basisLabel : '',
       basisAmount,
       allocations: Array.isArray(allocations) ? allocations.map(({ planId, amount, credit }) => ({ planId, amount, ...(credit != null ? {credit} : {}) })) : [],
-      managed: true
+      ...(record.usd != null ? {usd:record.usd} : {}),
+      managed: record.managed !== false
     };
   } catch {
     return { name: '收汇明细格式无效', ratio: '', month: '', managed: true };
@@ -431,7 +433,7 @@ function readTrainingBatch(line) {
 }
 function readReceiptInput(line, actual) {
   const parts = line.split(/[|｜]/).map(clean);
-  if (parts.length < 5 || parts.length > (actual ? 6 : 9)) return { name: line, month: '', managed: true };
+  if (parts.length < 5 || parts.length > (actual ? 7 : 9)) return { name: line, month: '', managed: true };
   const [, name, amount, currency, month, detail = '', basisLabel = '', basisAmount = '', ratio = ''] = parts;
   if (actual) {
     const allocations = detail
@@ -440,7 +442,7 @@ function readReceiptInput(line, actual) {
           return { planName, amount };
         })
       : [];
-    return { name, amount, currency, month, allocations, managed: true };
+    return { name, amount, currency, month, allocations, managed: true, usd: parts[6] };
   }
   return {
     name,
@@ -490,7 +492,7 @@ function writeSchedule(rows, kind, project) {
   return rows
     .map((row) => {
       if (kind === 'training') return trainingBatchPrefix + JSON.stringify(row);
-      if (kind === 'receipts' && row.managed) return receiptDetailPrefix + JSON.stringify(row);
+      if (kind === 'receipts' && (row.managed || row.usd != null)) return receiptDetailPrefix + JSON.stringify({...row,managed:!!row.managed});
       const plan = project && row.planId ? plannedDeliveryRow(project, kind, row) : undefined;
       const matching = plan && plannedDeliveryRow(project, kind, { name: row.name });
       const reference = plan && matching?.id !== plan.id ? ['关联计划', plan.name, plan.month] : [];
@@ -620,7 +622,7 @@ export async function readHistoricalWorkbook(file) {
             amount: values.effectivePlanAmount,
             currency: values.effectivePlanCurrency
           },
-          effectiveActual: { amount: values.effectiveActualAmount, currency: values.effectiveActualCurrency },
+          effectiveActual: { amount: values.effectiveActualAmount, currency: values.effectiveActualCurrency, usd: values.effectiveActualUsd },
           plans: importedMilestonePlans(values.milestonePlans)
         }
       : undefined;
@@ -768,6 +770,7 @@ function exportProjectCells(p, fixed, nodeCols) {
     'estimateAdjustment-usd': JSON.stringify(adjustmentRows(p.financialAdjustments?.estimate).map(r=>r.usd ?? null)),
     revisions: p.contractRevisions?.length ? JSON.stringify(p.contractRevisions) : '',
     effectiveEvents: formatEffectivenessEvents(p.effectiveEvents ?? []),
+    effectiveActualUsd: p.effectiveActualMoney?.usd,
     effectiveActualAmount: p.effectiveActualMoney?.amount,
     effectiveActualCurrency: p.effectiveActualMoney?.currency,
     milestonePlans: Object.entries(plan)
@@ -901,7 +904,7 @@ export async function writeHistoricalWorkbook(template, projects) {
     fixed[key] = col;
     newHeaders.set(col, label);
   }
-  for(const key of ['signingOrigin','estimateAdjustment-usd']) if(!fixed[key]){
+  for(const key of ['signingOrigin','estimateAdjustment-usd','effectiveActualUsd']) if(!fixed[key]){
     fixed[key]=columnName(++rightmost);
     newHeaders.set(fixed[key],fields[key][0]);
   }

@@ -85,13 +85,10 @@ export function renderOverview({
     const summarize = (projects) =>
       signed ? annualSignedTotals(projects) : annualActualTotals(projects, operatingMetric);
     const summary = summarize(filtered);
-    const currency = signed
-      ? '美元'
-      : operatingCurrency ||
-        currencies.find((label) => summary.years.some((row) => Object.hasOwn(row.totals, label))) ||
-        '美元';
+    const aggregate = !signed && !operatingCurrency;
+    const currency = signed || aggregate ? '美元' : operatingCurrency;
     const dashboardYears = (rows) =>
-      signed ? rows : rows.map((row) => ({ ...row, amount: row.totals[currency] ?? 0 }));
+      signed ? rows : rows.map((row) => ({ ...row, amount: aggregate ? row.usd : (row.totals[currency] ?? 0) }));
     const { missingYear } = summary;
     const years = dashboardYears(summary.years);
     const range = dashboardYears(summary.years).map((entry) => entry.amount);
@@ -125,15 +122,17 @@ export function renderOverview({
       return `<line class="signing-grid" x1="${left}" x2="${right}" y1="${height}" y2="${height}"/>
       <text class="signing-axis" x="${left - 12}" y="${height + 4}" text-anchor="end">${chartNumber.format(amount)}</text>`;
     }).join('');
-    const countUnit = operatingMetric === 'receipts' ? ' 笔收汇' : ' 个项目';
+    const countUnit = signed ? ' 个项目' : operatingMetric === 'receipts' ? ' 笔收汇' : ' 笔生效或撤销';
     const labels = points.map(
       (entry) =>
-        `${entry.year} 年 ${format(entry.amount)}${
+        `${entry.year} 年 ${format(entry.amount)}${aggregate && entry.missingUsd ? '，' + entry.missingUsd + countUnit + '待折算' : ''}${
           entry.pending ? '，' + entry.pending + countUnit + (signed ? '金额待补' : '待补金额或币种') : ''
         }`
     );
     const pending = years.reduce((count, entry) => count + entry.pending, 0);
+    const missingUsd = aggregate ? years.reduce((n,row) => n + row.missingUsd, 0) : 0;
     const notes = [
+      missingUsd ? missingUsd + countUnit + '待填写折合美元金额（原币可查）' : '',
       pending ? `${pending}${countUnit}${signed ? '待补美元金额' : '待补金额或币种'}` : '',
       missingYear
         ? `${missingYear}${countUnit}缺${signed ? '签约' : operatingMetric === 'effective' ? '生效' : '收汇'}年份`
@@ -146,11 +145,11 @@ export function renderOverview({
       aria-pressed="${key === operatingMetric}">${label}</button>`
       )
       .join('');
-    const currencyTabs = currencies
+    const currencyTabs = ['', ...currencies]
       .map(
         (label) =>
           `<button type="button" class="signing-tab" data-action="operating-currency" data-id="${label}"
-      aria-pressed="${label === currency}">${label}</button>`
+      aria-pressed="${label === operatingCurrency}">${label || '全部（折合美元）'}</button>`
       )
       .join('');
     const tabs = signingDepartmentOptions
@@ -174,7 +173,7 @@ export function renderOverview({
     <div class="signing-tabs" role="group" aria-label="按项目主业类别筛选${metric}">${categoryTabs}</div>
     ${signed ? '' : `<div class="signing-tabs" role="group" aria-label="按币种筛选${metric}">${currencyTabs}</div>`}
     <div class="signing-chart" tabindex="0" aria-label="年度${metric}图表">
-      <svg viewBox="0 0 940 300" role="img" aria-label="${escape([metric, currency, signingDepartment || '全部地区部', signingBusinessCategory || '全部主业类别', ...labels].join(' · '))}">
+      <svg viewBox="0 0 940 300" role="img" aria-label="${escape([metric, aggregate ? '全部（折合美元）' : currency, signingDepartment || '全部地区部', signingBusinessCategory || '全部主业类别', ...labels].join(' · '))}">
         <text class="signing-axis" x="${left}" y="19">${unit}</text>${scales}
         ${points.map((entry) => `<rect class="signing-bar" x="${entry.x - width / 2}" y="${Math.min(baseline, entry.y)}" width="${width}" height="${Math.abs(baseline - entry.y)}" rx="3"/>`).join('')}
         <polyline class="signing-line" points="${points.map((entry) => entry.x + ',' + entry.y).join(' ')}"/>

@@ -115,7 +115,7 @@ export function submitProgress({
   if ('effective' in changes && (data.has('effectiveActualAmount') || data.has('effectiveActualCurrency'))) {
     additions.effectiveActualMoney = {
       amount: moneyValue(data, 'effectiveActualAmount'),
-      currency: val(data, 'effectiveActualCurrency')
+      currency: val(data, 'effectiveActualCurrency'), usd: moneyValue(data,'effectiveActualUsd')
     };
   }
   if (effectiveEvents !== undefined) additions.effectiveEvents = effectiveEvents;

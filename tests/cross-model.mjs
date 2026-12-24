@@ -115,6 +115,21 @@ for (const level of M.levels)
           assert.equal(totals('effective'), 80);
           assert.equal(totals('receipts'), 100);
           assert.equal(M.listAlerts([{ ...d, nodes: { ...d.nodes, close: '2023-06' } }]).length, 0);
+          const foreign = currency !== '美元';
+          const fx = structuredClone(d);
+          for(const metric of ['effective','receipts']){
+            const record = row => M.annualActualTotals([row],metric,2026).years;
+            const prior = record(d);
+            const rows = metric==='effective' ? fx.effectiveEvents : fx.deliveryActuals.receipts;
+            assert.equal(prior.reduce((n,y)=>n+y.missingUsd,0),foreign ? rows.length : 0);
+            if(foreign) rows.forEach((r,i)=>{r.usd=metric==='effective'?[78,42,23][i]:[67,54][i]});
+            const after = record(fx);
+            assert.deepEqual(after.map(y=>y.totals),prior.map(y=>y.totals));
+            assert.equal(after.reduce((n,y)=>n+y.missingUsd,0),0);
+            assert.equal(after.reduce((n,y)=>n+y.usd,0),metric==='effective'?(foreign?97:80):(foreign?121:100));
+          }
+          assert.deepEqual(M.annualSignedTotals([d],2026),M.annualSignedTotals([fx],2026));
+          assert.deepEqual(M.projectPlanComparison(d,'2023-04'),M.projectPlanComparison(fx,'2023-04'));
           count++;
         }
 console.log('Cross-model PASS', count);

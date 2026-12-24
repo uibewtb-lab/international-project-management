@@ -59,11 +59,11 @@ export function mergeFields(existing, incoming, path = '', contractIds = new Map
   if (!path && existing?.nodes && incoming.signingOrigin) merged.signingOrigin = signingOrigin(existing);
   // Currency conversions belong to the amount and currency used to calculate them.
   if (
-    path === 'contract' &&
+    ['contract','effectiveActualMoney','deliveryActuals.receipts'].includes(path) &&
     (merged.amount !== existing?.amount || merged.currency !== existing?.currency) &&
     incoming.usd == null
   ) {
-    merged.usd = null;
+    if (path === 'contract') merged.usd = null; else delete merged.usd;
   }
   if (
     (path === 'reviews.estimate' || path === 'reviews.budget') &&
@@ -87,6 +87,8 @@ export function omitRetiredTracking(project) {
     });
   return active;
 }
+const validUsd = row => row.usd == null || (row.currency !== '美元' && Number.isFinite(row.usd) &&
+  row.usd > 0 && Number.isSafeInteger(Math.round(row.usd*100)) && Math.round(row.usd*100)/100 === row.usd);
 const isDeliverySchedule = (data, actual) =>
   object(data) &&
   ['training', 'factory', 'shipments', 'receipts', 'provisional', 'finalAcceptance'].every(
@@ -102,7 +104,7 @@ const isDeliverySchedule = (data, actual) =>
               ? knownDate(row.month)
               : validMonth(row.month) || (kind === 'receipts' && row.managed && row.month === '')) &&
             (kind !== 'receipts' ||
-              ((row.managed
+              (validUsd(row) && (row.managed
                 ? Number.isFinite(row.amount) &&
                   row.amount > 0 &&
                   ['美元', '欧元', '人民币'].includes(row.currency) &&
@@ -140,12 +142,12 @@ export const isProject = (p) =>
   (p.effectiveEvents == null ||
     (Array.isArray(p.effectiveEvents) &&
       p.effectiveEvents.every(
-        (row) => object(row) && validMonth(row.month) && Number.isFinite(row.amount) && row.amount !== 0
+        (row) => object(row) && validUsd(row) && validMonth(row.month) && Number.isFinite(row.amount) && row.amount !== 0
       ))) &&
   [p.effectivePlanMoney, p.effectiveActualMoney].every(
     (money) =>
       money == null ||
-      (object(money) &&
+      (object(money) && validUsd(money) &&
         Number.isFinite(money.amount) &&
         money.amount > 0 &&
         ['美元', '欧元', '人民币'].includes(money.currency))

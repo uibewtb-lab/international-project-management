@@ -224,7 +224,7 @@ for(const project of [base,{...base,history:{furthest:'budget',signed:true}}]){
  });
  assert.equal(result.issues.length,0,JSON.stringify(result.issues));
 }
-const formMock={id:'history-manual',dataset:{},elements:{usd:{required:false,closest:()=>({})}}};
+const formMock={querySelector:()=>null,querySelectorAll:()=>[],id:'history-manual',dataset:{},elements:{usd:{required:false,closest:()=>({})}}};
 const changeCurrency=(value,external)=>handlers['#editor:change']({target:{
  name:'currency',value,form:formMock,matches:selector=>external&&selector==='[data-history-signing] select[name="currency"]',
  closest:selector=>selector==='form'?formMock:null
@@ -254,7 +254,7 @@ for(const level of ['重点项目','一般项目','小额纯贸易']){
 }
 const completion={hidden:true,querySelector:()=>monthInput};
 const monthInput={value:'',disabled:true};
-const progressMock={id:'progress',dataset:{id:'test'},querySelector:selector=>selector.includes('data-completion')?completion:element(selector)};
+const progressMock={querySelectorAll:()=>[],id:'progress',dataset:{id:'test'},querySelector:selector=>selector.includes('data-completion')?completion:element(selector)};
 const nodeCheckbox={name:'node',value:'final',checked:true,form:progressMock,matches:()=>false,closest:()=>null};
 handlers['#editor:change']({target:nodeCheckbox});
 assert.equal(monthInput.value,M.nowMonth());
@@ -343,3 +343,17 @@ for (const signingOrigin of ['B','C','platform']) {
   assert.equal(preflightHistory(originRows,[]).accepted.length,1);
 }
 console.log('PASS Excel signing origin, adjusted USD and historical exemptions');
+for(const single of [true,false]){
+ const x={...revisionSample,contractRevisions:[],contract:{currency:'欧元',amount:10,usd:10},
+  effectiveActualMoney:single?{amount:10,currency:'欧元',usd:11}:undefined,
+  effectiveEvents:single?undefined:[{month:'2025-03',amount:10,usd:11},{month:'2025-05',amount:-2,usd:2.12}],
+  deliveryActuals:{receipts:[{name:'到账',id:'pay',month:'2025-05',amount:7,currency:'人民币',usd:1,managed:true,allocations:[]}]}};
+ const file=await writeHistoricalWorkbook(template,[x]);
+ const result=preflightHistory(await readHistoricalWorkbook(new File([file],'fx.xlsx')),[]);
+ assert.equal(result.accepted.length,1,JSON.stringify(result.results));
+ const saved=result.accepted[0];
+ assert.equal(saved.deliveryActuals.receipts[0].usd,1);
+ if(single)assert.equal(saved.effectiveActualMoney.usd,11);
+ else assert.equal(saved.effectiveEvents[1].usd,2.12);
+}
+console.log('PASS USD Excel single, split, reversal and receipt');

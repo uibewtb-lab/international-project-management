@@ -38,3 +38,7 @@ history.mjs 的 intakeNodes 用于首次表单、项目级别联动和手工保�
 ### V138.16.1-beta.1
 
 表单提交前检查项目快照，写入前比较台账原文。支持 BroadcastChannel 与 Web Locks 时，多页表单在同一来源按存储键串行提交。
+
+### 生效和收汇折美元
+
+ui-finance 负责生效折算预填和币种联动，operations 负责折算值校验和年度汇总，view-dashboard 切换汇总及原币。收汇折算独立于收汇抵扣。

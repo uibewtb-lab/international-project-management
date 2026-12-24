@@ -1,3 +1,4 @@
+import { actualUsd } from './operations.mjs';
 import { FIRST_ACTUAL_YEAR, isActualPeriod } from './catalog.mjs';
 import {
   batchDeliveryNodes,
@@ -252,6 +253,7 @@ export function validateDeliveryActuals(draft, project, today = nowMonth()) {
       if (receipt && !managed && (!Number.isFinite(percentage) || percentage <= 0 || percentage > 100)) {
         issues.push(field + '的收汇比例须大于 0 且不超过 100%。');
       }
+      const converted = receipt ? actualUsd(row.usd,currency,field,issues) : {};
       if (managed) {
         if (!receiptHasMoney(row)) issues.push(field + '须填写大于 0 的实收金额和有效币种。');
         const allocations = validateReceiptAllocations(row, project, field, issues);
@@ -262,6 +264,7 @@ export function validateDeliveryActuals(draft, project, today = nowMonth()) {
           managed: true,
           amount: cents(amount) / 100,
           currency,
+          ...converted,
           allocations
         });
         continue;
@@ -282,7 +285,7 @@ export function validateDeliveryActuals(draft, project, today = nowMonth()) {
         name,
         month,
         ...(kind === 'training' && venue ? { venue } : {}),
-        ...(receipt ? { ratio: percentage, ...receiptMoney({ amount, currency }, field, issues) } : {}),
+        ...(receipt ? { ratio: percentage, ...converted, ...receiptMoney({ amount, currency }, field, issues) } : {}),
         ...(linkedId ? { planId: linkedId } : {})
       });
     }

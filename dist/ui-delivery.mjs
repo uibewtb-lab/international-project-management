@@ -84,7 +84,9 @@ export function deliveryPlanRow(kind, row = {}, actual = false) {
         ? field(
             actual ? '实收金额' : '应收金额',
             moneyInput(name + '-amount', row.amount, row.basisLabel && !actual ? 'min="0" readonly' : 'min="0"')
-          ) + field(legacy ? '币种（旧记录）' : '币种', choose(name + '-currency', currencies, row.currency))
+          ) + field(legacy ? '币种（旧记录）' : '币种', choose(name + '-currency', currencies, row.currency)) +
+          (actual ? '<label class="field" ' + (!row.currency || row.currency === '美元' ? 'hidden' : '') + '><span>实际到账折合美元金额</span>' +
+            moneyInput(name + '-usd',row.usd,'data-actual-usd') + '</label>' : '')
         : ''
     }
     ${
@@ -148,7 +150,7 @@ export function deliveryPlanFields(
     : '添加一批' + (kind === 'provisional' ? '临时/功能验收' : nodeNames[key]);
   return `<fieldset class="fieldset delivery-plan"${progress ? ` id="progress-batch-${kind}"` : ''} aria-label="${escape(title)}" data-delivery-plan="${kind}"${actual ? ' data-actual-batches' : ''}${hidden ? ' hidden disabled' : ''}>
     <h3>${escape(title)}</h3>
-    ${receipt ? `<p>${actual ? '选择到账记录，对照应收款填写分配金额。自动分配按合同顺序匹配同币种余额，保留已有分配。' : '按合同条款逐项登记应收。固定金额可直接输入，按比例计价时填写基数和比例。计划月可后补。'}</p>` : ''}
+    ${receipt ? `<p>${actual ? '非美元到账请填写实际折合美元金额，留空暂不计入折美元汇总。选择到账记录，对照应收款填写分配金额。自动分配按合同顺序匹配同币种余额，保留已有分配。' : '按合同条款逐项登记应收。固定金额可直接输入，按比例计价时填写基数和比例。计划月可后补。'}</p>` : ''}
     ${receipt && !actual && (!p?.id || !p.nodes?.signed) ? '<small>首次登记签约时，计划随整张表保存。签约信息保存后可逐笔保存。</small>' : ''}
     ${requiresSigning ? '<p>尚未签约。可先填写实绩，并与「对外合同（签约）」一并保存。</p>' : ''}
     ${input('record-' + (actual ? 'actual-batch-' : '') + kind, 'hidden', '1')}
@@ -218,6 +220,7 @@ export function readDeliveryPlans(data, actual = false) {
       months = data.getAll(field + '-month'),
       ratios = data.getAll(field + '-ratio'),
       linked = data.getAll(field + '-planId');
+    const converted = data.getAll(field + '-usd');
     const amounts = data.getAll(field + '-amount'),
       currencies = data.getAll(field + '-currency'),
       venues = data.getAll(field + '-venue');
@@ -233,6 +236,7 @@ export function readDeliveryPlans(data, actual = false) {
       planId: linked[index] || undefined,
       amount: ungroupMoney(amounts[index]),
       currency: currencies[index] ?? '',
+      ...(actual && kind === 'receipts' && converted[index] ? {usd:ungroupMoney(converted[index])} : {}),
       ...(kind === 'training' ? { venue: venues[index] ?? '' } : {}),
       ...(kind === 'receipts' && managed[index]
         ? {
@@ -370,7 +374,7 @@ export function deliveryActualSummary(p, editable = false) {
           ? `<ul class="timeline">${rows
               .map(
                 (row) =>
-                  `<li><strong>${escape(deliveryBatchLabel(row))}</strong>${receipt && !row.managed ? badge(escape(row.ratio) + '%') : ''}${receipt && originalAmountLabel(row) ? '<span>' + escape(originalAmountLabel(row)) + '</span>' : ''}${escape(row.month)}${receipt && row.managed ? '<small>' + escape(receiptDistribution(p, row)) + '</small>' : ''}</li>`
+                  `<li><strong>${escape(deliveryBatchLabel(row))}</strong>${receipt && !row.managed ? badge(escape(row.ratio) + '%') : ''}${receipt && originalAmountLabel(row) ? '<span>' + escape(originalAmountLabel(row)) + '</span>' : ''}${receipt && row.currency && row.currency !== '美元' ? '<small>' + (row.usd ? '折合美元 ' + escape(row.usd.toFixed(2)) : '折合美元金额待填') + '</small>' : ''}${escape(row.month)}${receipt && row.managed ? '<small>' + escape(receiptDistribution(p, row)) + '</small>' : ''}</li>`
               )
               .join('')}</ul>`
           : ''

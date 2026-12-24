@@ -71,7 +71,7 @@ export function effectivenessRows(project) {
   return project.effectiveEvents?.length
     ? project.effectiveEvents
     : project.nodes.effective && project.effectiveActualMoney
-      ? [{ month: project.nodes.effective, amount: project.effectiveActualMoney.amount }]
+      ? [{ month: project.nodes.effective, amount: project.effectiveActualMoney.amount, ...(project.effectiveActualMoney.usd != null ? {usd:project.effectiveActualMoney.usd} : {}) }]
       : [];
 }
 export function validateEffectivenessEvents(project, source, today = nowMonth()) {
@@ -81,7 +81,7 @@ export function validateEffectivenessEvents(project, source, today = nowMonth())
     .split(/\r?\n/)
     .filter((line) => line.trim())
     .map((line, index) => {
-      const [month, kind, value, ...extra] = line.split(/[|｜]/).map((part) => part.trim());
+      const [month, kind, value, usd, ...extra] = line.split(/[|｜]/).map((part) => part.trim());
       const amount = Number(value?.replaceAll(',', ''));
       if (
         extra.length ||
@@ -103,7 +103,8 @@ export function validateEffectivenessEvents(project, source, today = nowMonth())
       ) {
         issues.push('生效明细第 ' + (index + 1) + ' 行须在首次生效至项目关闭期间。');
       }
-      return { month, amount: kind === '撤销' ? -amount : amount };
+      return { month, amount: kind === '撤销' ? -amount : amount,
+        ...actualUsd(usd, project.contract?.currency, '生效明细第 ' + (index + 1) + ' 行', issues) };
     })
     .sort((a, b) => a.month.localeCompare(b.month));
   if (rows.length && !validSignedContract(project.contract)) issues.push('请先补齐实际签约金额及币种。');
@@ -126,12 +127,12 @@ export function validateEffectivenessEvents(project, source, today = nowMonth())
   return { issues, rows };
 }
 export const formatEffectivenessEvents = (rows) =>
-  rows.map(({ month, amount }) => [month, amount < 0 ? '撤销' : '生效', Math.abs(amount)].join(' | ')).join('\n');
+  rows.map(({ month, amount, usd }) => [month, amount < 0 ? '撤销' : '生效', Math.abs(amount), ...(usd == null ? [] : [usd])].join(' | ')).join('\n');
 export function annualActualTotals(projects, metric, currentYear = Number(nowMonth().slice(0, 4))) {
   const firstYear = FIRST_TREND_YEAR;
   const years = Array.from({ length: Math.max(0, currentYear - firstYear + 1) }, (_, index) => ({
     year: firstYear + index,
-    totals: {},
+    totals: {}, usd: 0, missingUsd: 0,
     pending: 0
   }));
   let missingYear = 0;
@@ -147,7 +148,7 @@ export function annualActualTotals(projects, metric, currentYear = Number(nowMon
         : nodeRecorded(project, 'signed')
           ? (project.deliveryActuals?.receipts ?? [])
           : [];
-    for (const { month = '', amount, currency } of entries) {
+    for (const { month = '', amount, currency, usd } of entries) {
       if (!/^20[0-9]{2}$/.test(month) && !isMonth(month) && !isDate(month)) {
         missingYear++;
         continue;
@@ -156,15 +157,29 @@ export function annualActualTotals(projects, metric, currentYear = Number(nowMon
       if (!annual) continue;
       if (!currencies.includes(currency) || !Number.isFinite(amount) || (amount < 0 && metric !== 'effective'))
         annual.pending++;
-      else annual.totals[currency] = (annual.totals[currency] ?? 0) + amount;
+      else {
+        annual.totals[currency] = (annual.totals[currency] ?? 0) + amount;
+        const converted = currency === '美元' ? amount :
+          Number.isFinite(usd) && usd > 0 ? Math.sign(amount) * usd : null;
+        if (converted === null) annual.missingUsd++;
+        else annual.usd = (Math.round(annual.usd * 100) + Math.round(converted * 100)) / 100;
+      }
     }
   }
   return { years, missingYear };
 }
-export function readEffectivenessMoney({ amount, currency }, label, issues) {
-  if (amount === '' && !currency) return undefined;
+export function actualUsd(raw, currency, label, issues) {
+  if (currency === '美元' || raw == null || raw === '') return {};
+  const usd = Number(raw);
+  if (!currencies.includes(currency) || !(usd > 0) ||
+      !Number.isSafeInteger(Math.round(usd * 100)) || Math.round(usd * 100) / 100 !== usd)
+    issues.push(label + '的折合美元金额仅适用于非美元业务，须为正数且最多两位小数。');
+  return { usd };
+}
+export function readEffectivenessMoney({ amount, currency, usd }, label, issues) {
+  if (amount === '' && !currency && !usd) return undefined;
   const value = Number(amount);
   if (!Number.isFinite(value) || value <= 0) issues.push(label + '须填写大于 0 的数字。');
   if (!currencies.includes(currency)) issues.push('填写' + label + '时，请选择币种。');
-  return { amount: value, currency };
+  return { amount: value, currency, ...actualUsd(usd,currency,label,issues) };
 }

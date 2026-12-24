@@ -224,7 +224,7 @@ export function historyDraft(data, previous) {
       data.has('effectiveActualAmount') && reached.includes('effective')
         ? {
             amount: moneyValue(data, 'effectiveActualAmount'),
-            currency: val(data, 'effectiveActualCurrency')
+            currency: val(data, 'effectiveActualCurrency'), usd: moneyValue(data,'effectiveActualUsd')
           }
         : undefined,
     nodes: {
