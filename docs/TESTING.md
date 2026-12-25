@@ -90,7 +90,7 @@ tests/patch16.cjs 实测旧记录、预填、人工修改、实际收汇、推�
 
 tests/patch16.cjs 覆盖三种币种的全额推进、清空拦截、无比例、编辑修订、反选恢复及明细互斥。tests/cross-model.mjs 在 72 组中增加单笔全额美元汇总。
 
-## 验收卡片统一（开发中）
+## 验收卡片统一（V139.1.0）
 
 tests/unified-acceptance.cjs 验证单次验收、完成日期更正、分阶段冲突、矩阵匹配及分包列对齐。tests/plan-first.cjs 验证同名不同阶段批次重开和矩阵取数。tests/cross.cjs 保留两阶段分别推进、编辑、刷新路径。
 

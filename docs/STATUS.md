@@ -1,6 +1,6 @@
 # 当前交接
 
-- feature/unified-acceptance 基于 V139.0.0。合并验收填报卡片，适配单次验收、分阶段验收与分包操作列。尚未发布。
+- feature/unified-acceptance 基于 V139.0.0。合并验收填报卡片，适配单次验收、分阶段验收与分包操作列。纳入 V139.1.0。[相对 V138.16.0 的完整更新](releases/v139.1.0.md)。
 
 - V139.0.0 基于 V138.16.0，整合至 V138.16.1-beta.2（39aa7c3）。[变更与升级说明](releases/v139.0.0.md)。交付状态以 GitHub Releases 为准。
 

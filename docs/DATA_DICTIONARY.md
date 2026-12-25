@@ -84,6 +84,6 @@ effectiveActualMoney.usd、effectiveEvents[].usd 与 deliveryActuals.receipts[].
 
 fullEffective 仅为填报开关，不改变旧记录。保存使用 effectiveActualMoney 的原币金额、币种和折算金额。
 
-## 验收卡片统一（开发中）
+## 验收卡片统一（V139.1.0）
 
 验收计划和实际共用阶段选择器。临验／功能验收写入 provisional，一次验收及终验写入 finalAcceptance。整项完成仍为 nodes.acceptance 和 nodes.finalAcceptance。无独立临验明细或计划、两节点同月且有终验计划或实际时按一次验收展示。
