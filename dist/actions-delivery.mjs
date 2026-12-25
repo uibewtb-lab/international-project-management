@@ -41,7 +41,8 @@ export function handleDeliveryAction({ button, p, projects }) {
     case 'add-delivery-plan':
     case 'remove-delivery-plan': {
       const section = button.closest('[data-delivery-plan]');
-      const kind = section.dataset.deliveryPlan;
+      const unified = section.classList.contains('acceptance-card');
+      let kind = unified ? 'finalAcceptance' : section.dataset.deliveryPlan;
       const actual = section.hasAttribute('data-actual-batches');
       if (button.dataset.action !== 'remove-delivery-plan') {
         const target = section.querySelector('[data-delivery-rows]');
@@ -49,13 +50,15 @@ export function handleDeliveryAction({ button, p, projects }) {
         if (button.dataset.action === 'add-planned-actual') {
           const picker = section.querySelector('[data-plan-source]');
           const source = projects.find((item) => item.id === button.form.dataset.id);
-          const plan = deliveryPlanRows(source, kind).find((entry) => entry.id === picker.value);
+          let id = picker.value;
+          if (unified && id) [kind,id] = JSON.parse(id);
+          const plan = deliveryPlanRows(source, kind).find((entry) => entry.id === id);
           if (!plan) {
             picker.focus();
             return;
           }
           const existing = [...target.querySelectorAll('input[name$="-planId"]')].find(
-            (input) => input.value === plan.id
+            (input) => input.value === plan.id && input.name === 'actual-batch-'+kind+'-planId'
           );
           if (existing) {
             existing.closest('.delivery-plan-row').querySelector('input[name$="-month"]').focus();

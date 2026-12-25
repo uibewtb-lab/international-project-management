@@ -405,7 +405,8 @@ async function verify(b, url, mode) {
           'provisional',
           'finalAcceptance',
         ].includes(next);
-        let check = f.locator('[name=' + (batch ? 'batchNode' : 'node') + '][value="' + next + '"]');
+        const targetKind = next==='finalAcceptance' ? 'provisional' : next;
+        let check = f.locator('[name=' + (batch ? 'batchNode' : 'node') + '][value="' + targetKind + '"]');
         if (!(await check.count())) {
           throw Error('missing ' + next);
         }
@@ -426,9 +427,11 @@ async function verify(b, url, mode) {
         if (batch || (next === 'budget' && !turn)) {
           for (let c of next === 'budget'
             ? await f.locator('[data-execution-plan] [data-delivery-plan]:visible').all()
-            : [f.locator('#progress-batch-' + next)]) {
+            : [f.locator('#progress-batch-' + targetKind)]) {
             for (let i = 1; i <= 2; i++) {
               await c.locator('[data-action=add-delivery-plan]').click();
+              if (await c.locator('[data-acceptance-kind]').count())
+                await c.locator('[data-acceptance-kind]').last().selectOption(next==='budget' ? (i===1?'provisional':'finalAcceptance') : next);
               await c
                 .locator('.delivery-plan-row')
                 .last()
@@ -455,7 +458,7 @@ async function verify(b, url, mode) {
             }
             if (next === 'receipts' && furthest === 'new')
               await c.locator('.delivery-plan-row [name$="-month"]:visible').last().fill('2022-05');
-            let whole = c.locator('[name=node]');
+            let whole = c.locator(next==='provisional'?'[name=node][value=acceptance]':next==='finalAcceptance'?'[name=node][value=finalAcceptance]':'[name=node]');
             if (await whole.count()) await whole.check();
           }
         }

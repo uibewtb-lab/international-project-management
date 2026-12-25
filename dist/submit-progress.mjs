@@ -8,6 +8,7 @@ import {
   teamKeys,
   applyProgress,
   pending,
+  deliveryPlanRows,
   startedAfterFiling,
   validateDeliveryActuals
 } from './model.mjs';
@@ -45,6 +46,9 @@ export function submitProgress({
       ? saveExecutionPlan(stored, data, { required: !startedAfterFiling(stored), checkAllocations: false })
       : null;
   const base = budgetPlan?.project ?? stored;
+  if (changes.finalAcceptance && !selectedNodes.includes('acceptance') && pending(stored).includes('acceptance')
+      && !batchDraft.provisional?.some(row=>row.month) && !deliveryPlanRows(base,'provisional').length)
+    changes.acceptance = changes.finalAcceptance;
   const proposed = { ...base, nodes: { ...stored.nodes, ...changes } };
   const batches = validateDeliveryActuals(batchDraft, proposed, month);
   if (batches.issues.length) {

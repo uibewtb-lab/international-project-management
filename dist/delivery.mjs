@@ -329,6 +329,21 @@ export function canEditDeliveryStage(project, kind) {
     !(kind === 'factory' && inactiveNode(project, key))
   );
 }
+// Validate both stages against the same draft, including simultaneous date corrections.
+export function updateAcceptance(project,batches,first,last,today=nowMonth()) {
+  const single = !deliveryPlanRows(project,'provisional').length && !batches.provisional.some(row=>row.month);
+  if (single && !project.nodes.acceptance && !first) first=last;
+  if (single && project.nodes.acceptance && project.nodes.acceptance===project.nodes.finalAcceptance &&
+      first===project.nodes.acceptance && last && !project.deliveryActuals?.provisional?.length) first=last;
+  const nodes = {...project.nodes};
+  if (last) nodes.finalAcceptance=last;
+  const draft = {...project,nodes,deliveryActuals:{...project.deliveryActuals,...batches}};
+  const initial = updateDeliveryStage(draft,'provisional',first,batches.provisional,today);
+  if (initial.issues.length) return initial;
+  const combined = {...initial.project,nodes:{...project.nodes}};
+  if (first) combined.nodes.acceptance=first;
+  return updateDeliveryStage(combined,'finalAcceptance',last,batches.finalAcceptance,today);
+}
 export function updateDeliveryStage(project, kind, month, rows, today = nowMonth()) {
   const key = batchDeliveryNodes[kind];
   const label = nodeNames[key];

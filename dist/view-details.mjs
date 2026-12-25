@@ -1,3 +1,4 @@
+import { singleAcceptance } from './delivery-rows.mjs';
 import { revisionSummary } from './ui-revisions.mjs';
 import {
   nodeRecorded,
@@ -27,6 +28,20 @@ import {
 import { historicalNodes } from './history.mjs';
 import { teamCards } from './ui-teams.mjs';
 import { projectFollowUp } from './follow-up.mjs';
+
+// Only move dated milestones. Undated items retain their workflow slots.
+export function detailTimeline(p,showTeams) {
+  const single = singleAcceptance(p);
+  const keys = deliveryTimelineOrder.filter(key => key !== 'salesTeam' &&
+    (showTeams || key !== 'deliveryTeam') && !(single && key==='acceptance'));
+  const dated = keys.filter(key=>p.nodes[key]).sort((a,b)=>p.nodes[a].localeCompare(p.nodes[b]));
+  let index=0;
+  return keys.map(slot=>{
+    const key = p.nodes[slot] ? dated[index++] : slot;
+    const label = key==='receipts' ? '收汇' : single && key==='finalAcceptance' ? '验收' : nodeNames[key];
+    return {key,label};
+  });
+}
 
 export function renderDetails({ p, usdText, show, subcontractDetails }) {
   const notes = projectFollowUp(p);
@@ -58,9 +73,7 @@ export function renderDetails({ p, usdText, show, subcontractDetails }) {
       )
   ];
   const showTeams = hasProjectTeams(p.level);
-  const allNodes = deliveryTimelineOrder.filter(
-    (key) => key !== 'salesTeam' && (showTeams || key !== 'deliveryTeam')
-  );
+  const allNodes = detailTimeline(p,showTeams);
   const { total, settled, exempt } = settlementProgress(p);
   show(
     p.name,
@@ -74,8 +87,8 @@ export function renderDetails({ p, usdText, show, subcontractDetails }) {
     ${deliveryActualSummary(p)}
     <div class="fieldset" data-project-node-chain><h3>节点链与交付记录</h3><ul class="timeline">${allNodes
       .map(
-        (key, index) =>
-          `<li data-delivery-node="${key}"><span class="num">${index + 1}</span><strong>${escape(key === 'receipts' ? '收汇' : nodeNames[key])}</strong>
+        ({key,label}, index) =>
+          `<li data-delivery-node="${key}"><span class="num">${index + 1}</span><strong>${escape(label)}</strong>
       ${key === 'training' ? badge('可并行') : key === 'deliveryTeam' ? badge('可与生效并行') : ''}${key === 'receipts' ? receiptStatus(p) : deliveryNodeStatus(p, key)}
       ${key === 'effective' && p.nodes.effective && p.effectiveActualMoney ? badge('实际生效金额 ' + originalAmountLabel(p.effectiveActualMoney), 'info') : ''}
       ${key === 'settlement' && total ? badge('已结算 ' + settled + ' / ' + total + ' 份', settled === total ? 'good' : 'warn') : ''}</li>`

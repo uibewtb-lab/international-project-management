@@ -1,3 +1,4 @@
+import { singleAcceptance } from './delivery-rows.mjs';
 import { historicalExecutionGap } from './workflow.mjs';
 import {
   nodeNames,
@@ -55,6 +56,39 @@ export function receiptAllocationFields(id, { planId, amount, credit }) {
 export function receiptPlanSettings(data) {
   return { confirmed: data.has('receipt-plan-confirmed'), reason: val(data, 'receipt-plan-reason') };
 }
+const acceptanceKinds = ['provisional', 'finalAcceptance'];
+const acceptanceRows = (p,actual) => acceptanceKinds.flatMap(kind =>
+  (actual ? p?.deliveryActuals?.[kind] ?? [] : deliveryPlanRows(p,kind)).map(row => ({kind,row}))
+).sort((a,b) => String(a.row.month ?? '').localeCompare(String(b.row.month ?? '')));
+
+export function acceptanceFields(p, {actual=false, progress=false, pendingNodes=[], hidden=false, overall=false, editCompletion=false, requiresSigning=false}={}) {
+  const title = actual ? '实际验收' : '验收计划';
+  const plans = actual ? acceptanceRows(p,false) : [];
+  const prefix = actual ? 'actual-batch-' : '';
+  const completion = acceptanceKinds.map(kind => {
+    const key = batchDeliveryNodes[kind];
+    const label = key === 'acceptance' ? '临验／功能验收完成' : '终验或一次验收完成';
+    if (progress) return pendingNodes.includes(key) ? progressNodeField(p,key,label)
+      : p.nodes[key] ? '<p>'+label+' · '+escape(p.nodes[key])+'</p>' : '';
+    if (!overall && !editCompletion) return '';
+    return field(label+'年月或年份', input('actual-'+key,'text',p?.nodes?.[key],
+      (editCompletion && p.nodes[key] ? 'required ' : '')+'placeholder="YYYY-MM 或 YYYY" maxlength="7"'));
+  }).join('');
+  return `<fieldset class="fieldset delivery-plan acceptance-card" data-delivery-plan="provisional" aria-label="${title}"
+    ${progress ? 'id="progress-batch-provisional"' : ''} ${actual ? 'data-actual-batches' : ''} ${hidden ? 'hidden disabled' : ''}>
+    <h3>${title}</h3>
+    <p>仅验收一次时选「一次验收／终验」。分阶段时分别添加批次，同批次可沿用相同名称。</p>
+    ${requiresSigning ? '<p>请与对外签约一并保存。</p>' : ''}
+    ${acceptanceKinds.map(k=>input('record-'+prefix+k,'hidden','1')).join('')}
+    <div data-delivery-rows>${acceptanceRows(p,actual).map(({kind,row})=>deliveryPlanRow(kind,row,actual)).join('')}</div>
+    ${plans.length ? `<div class="delivery-plan-lookup"><label class="field"><span>关联计划</span><select data-plan-source>
+      ${option('','选择验收批次')}${plans.map(({kind,row})=>option(JSON.stringify([kind,row.id]),nodeNames[batchDeliveryNodes[kind]]+' · '+row.name+' · '+row.month)).join('')}
+      </select></label>${action('带入','add-planned-actual','provisional')}</div>` : ''}
+    <div class="actions delivery-plan-actions section-gap">${action('添加一批验收','add-delivery-plan','provisional')}</div>
+    ${completion ? '<p>仅一次验收且没有单独临验计划或实绩时，填写终验完成时间即可。分阶段验收请分别登记。</p><div class="form-grid">'+completion+'</div>' : ''}
+  </fieldset>`;
+}
+
 export function deliveryPlanRow(kind, row = {}, actual = false) {
   const receipt = kind === 'receipts';
   const name = (actual ? 'actual-batch-' : '') + kind;
@@ -64,6 +98,7 @@ export function deliveryPlanRow(kind, row = {}, actual = false) {
     ${actual ? input(name + '-planId', 'hidden', row.planId) : ''}
     ${receipt ? input(name + '-managed', 'hidden', legacy ? '' : '1') : ''}
     ${field(receipt ? (actual ? '到账记录名称' : '应收款项名称') : '批次名称', input(name + '-name', 'text', row.name, `maxlength="120" placeholder="${receipt ? '如设备预付款或培训费' : kind === 'training' ? '如操作培训、维修培训' : '如第 1 批'}"`))}
+    ${acceptanceKinds.includes(kind) ? field('验收阶段',`<select data-acceptance-kind>${option('provisional','临验／功能验收',kind)}${option('finalAcceptance','一次验收／终验',kind)}</select>`) : ''}
     ${kind === 'training' ? field('培训地点类型', choose(name + '-venue', trainingVenues, row.venue)) : ''}
     ${legacy ? input(name + '-ratio', 'hidden', row.ratio) : ''}
     ${field(
@@ -124,7 +159,11 @@ export function deliveryPlanRow(kind, row = {}, actual = false) {
 export function deliveryPlanFields(
   p,
   kind,
-  {
+  settings = {}
+) {
+  if (kind === 'finalAcceptance') return '';
+  if (kind === 'provisional') return acceptanceFields(p,settings);
+  const {
     hidden = false,
     actual = false,
     overall = false,
@@ -132,8 +171,7 @@ export function deliveryPlanFields(
     editCompletion = false,
     pendingNodes = [],
     requiresSigning = false
-  } = {}
-) {
+  } = settings;
   const rows = actual
     ? progress || editCompletion
       ? (p.deliveryActuals?.[kind] ?? [])
@@ -357,6 +395,16 @@ export function deliveryActualSummary(p, editable = false) {
   const cards = deliveryTimelineOrder
     .filter((key) => key === 'training' || progressBatchKind[key])
     .map((key) => {
+      if (key === 'finalAcceptance') return '';
+      if (key === 'acceptance') {
+        const rows = acceptanceRows(p,true);
+        const allowed = canEditDeliveryStage(p,'provisional');
+        if (!allowed && !rows.length && !p.nodes.acceptance && !p.nodes.finalAcceptance) return '';
+        return `<section class="fieldset delivery-detail-card" data-delivery-detail="acceptance">
+          <div class="team-heading delivery-detail-heading"><h4>实际验收</h4>${editable && allowed ? action('编辑验收','acceptance-provisional',p.id) : ''}</div>
+          <div class="delivery-detail-status">${singleAcceptance(p) ? '验收完成' : '临验／功能验收 '+deliveryNodeStatus(p,'acceptance')+'　终验'} ${deliveryNodeStatus(p,'finalAcceptance')}</div>
+          <ul class="timeline">${rows.map(({kind,row})=>`<li><strong>${escape(row.name)}</strong>${nodeNames[batchDeliveryNodes[kind]]} · ${escape(row.month)}</li>`).join('')}</ul></section>`;
+      }
       const kind = progressBatchKind[key];
       const receipt = key === 'receipts';
       const rows = p.deliveryActuals?.[kind] ?? [];
@@ -388,7 +436,8 @@ export function deliveryActualSummary(p, editable = false) {
 export function deliveryPlanSummary(p, editable = false) {
   const receiptItems = new Map(receiptProgress(p).items.map((item) => [item.plan.id, item]));
   const groups = executionPlanOrder
-    .map((kind) => [kind, deliveryPlanRows(p, kind)])
+    .filter(kind=>kind!=='finalAcceptance')
+    .map((kind) => [kind, kind==='provisional' ? acceptanceRows(p,false).map(({kind,row})=>({...row,name:nodeNames[batchDeliveryNodes[kind]]+' · '+row.name})) : deliveryPlanRows(p, kind)])
     .filter(([, rows]) => rows.length);
   const plan = effectiveProjectPlan(p);
   const line = (key, month) =>
@@ -421,7 +470,7 @@ export function deliveryPlanSummary(p, editable = false) {
     ${groups
       .map(
         ([kind, rows]) =>
-          `<h4>${deliveryPlanKinds[kind]}</h4><ul class="timeline">${rows
+          `<h4>${kind==='provisional' ? '验收计划' : deliveryPlanKinds[kind]}</h4><ul class="timeline">${rows
             .map(
               (row) =>
                 `<li><strong>${escape(deliveryBatchLabel(row))}</strong>${kind === 'receipts' && !row.managed ? badge(escape(row.ratio) + '%') : ''}${kind === 'receipts' && originalAmountLabel(row) ? '<span>' + escape(originalAmountLabel(row)) + '</span>' : ''}${escape(row.month || '待定计划月')}${kind === 'receipts' && row.terms ? '<small>' + escape(row.terms) + '</small>' : ''}

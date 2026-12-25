@@ -515,3 +515,15 @@ input[name="actual-settlement"][readonly] {background:#f4f7fb;color:#123769;font
 [data-full-effective]{padding:0;border:0;margin:0 0 14px;min-inline-size:0}
 [data-full-effective] input[readonly]{background:#f2f6fc}
 .field[hidden]:has([data-actual-usd]),[data-full-effective][hidden]{display:none!important}
+
+.acceptance-card {grid-column:1/-1;min-width:0}
+.acceptance-card .delivery-plan-row.batch > .field:last-of-type {grid-column:1/-1}
+#editor .list li.subcontract-line {display:grid;grid-template-columns:minmax(0,1fr) 10em 10em;align-items:center;gap:12px}
+.subcontract-line > div:first-child {min-width:0;overflow-wrap:anywhere}
+.subcontract-line > :nth-child(2),.subcontract-line > .actions {justify-self:end}
+.subcontract-line > small {grid-column:1/-1}
+@media(max-width:900px){
+  #editor .list li.subcontract-line {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .subcontract-line > div:first-child {grid-column:1/-1}
+  .subcontract-line > :nth-child(2) {justify-self:start}
+}

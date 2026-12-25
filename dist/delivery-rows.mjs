@@ -1,5 +1,12 @@
 import { batchDeliveryNodes, isMonth } from './catalog.mjs';
 
+// A single handover satisfies both workflow gates, but is displayed only once.
+export function singleAcceptance(p) {
+  return Boolean(p.nodes?.acceptance && p.nodes.acceptance === p.nodes.finalAcceptance &&
+    !p.deliveryActuals?.provisional?.length && !deliveryPlanRows(p,'provisional').length &&
+    (p.deliveryActuals?.finalAcceptance?.length || deliveryPlanRows(p,'finalAcceptance').length));
+}
+
 export const optionalBatchKind = { training: 'training', factoryAcceptance: 'factory' };
 export function deliveryPlanRows(project, kind) {
   const key = batchDeliveryNodes[kind];

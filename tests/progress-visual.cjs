@@ -74,10 +74,12 @@ fs.mkdirSync(out,{recursive:true});
  await p.reload();await act('detail');results.detail=await p.locator('#editor').innerText();await act('progress');
  await inspect('later');
  for(const kind of ['factory','shipments','provisional','finalAcceptance']){
-   const check=form.locator('[name=batchNode][value="'+kind+'"]');
+   const targetKind=kind==='finalAcceptance'?'provisional':kind;
+   const check=form.locator('[name=batchNode][value="'+targetKind+'"]');
    await check.check();
-   const card=form.locator('#progress-batch-'+kind);
+   const card=form.locator('#progress-batch-'+targetKind);
    await card.locator('[data-action=add-delivery-plan]').click();
+   if(targetKind==='provisional')await card.locator('[data-acceptance-kind]').last().selectOption(kind);
    await card.locator('[name$="-name"]').last().fill('批次一');
    await card.locator('[name$="-month"]').last().fill('2025-02');
    if(kind==='shipments'){
