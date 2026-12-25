@@ -90,8 +90,6 @@ tests/patch16.cjs 实测旧记录、预填、人工修改、实际收汇、推�
 
 tests/patch16.cjs 覆盖三种币种的全额推进、清空拦截、无比例、编辑修订、反选恢复及明细互斥。tests/cross-model.mjs 在 72 组中增加单笔全额美元汇总。
 
-## 验收卡片统一（V139.1.0）
+## V139.0.1 分包按钮与验收回退
 
-tests/unified-acceptance.cjs 验证单次验收、完成日期更正、分阶段冲突、矩阵匹配及分包列对齐。tests/plan-first.cjs 验证同名不同阶段批次重开和矩阵取数。tests/cross.cjs 保留两阶段分别推进、编辑、刷新路径。
-
-本次开发分支验证通过 python3 tools/check.py、node tools/check-agent.mjs 和 npm test。Linux Chromium 在 1440、1024、390 宽度核对卡片及结算列。浏览器路径 204 条、编辑刷新 2835 个检查点、退回重办 900 对，含 V138.9 三条迁移。当前环境禁止 file 协议，测试时用临时本机 HTTP 服务提供构建所得 Open-Offline.html 与旧版夹具，未验证原生系统双击打开。
+tests/subcontract-columns.cjs 在 1440、1024、390 宽度检查两个按钮的对齐、合同标识、溢出和重叠，并确认临验及终验的计划和实绩入口仍各自独立。

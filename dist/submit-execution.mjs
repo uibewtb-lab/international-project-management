@@ -13,7 +13,7 @@ import {
   correctSubcontract,
   validateTeam,
   updateTraining,
-  updateDeliveryStage, updateAcceptance
+  updateDeliveryStage
 } from './model.mjs';
 import { val } from './ui-fields.mjs';
 import { readDeliveryPlans } from './ui-delivery.mjs';
@@ -46,12 +46,9 @@ export function submitExecution({ form, data, stored, projects, notify, commit, 
   if (form.id === 'shipment-edit' || form.id === 'acceptance-edit') {
     const shipment = form.id === 'shipment-edit';
     const kind = shipment ? 'shipments' : form.dataset.kind;
-    const batches = readDeliveryPlans(data, true);
-    const rows = batches[kind];
+    const rows = readDeliveryPlans(data, true)[kind];
     if (!rows) return;
-    const { project, issues } = kind === 'provisional'
-      ? updateAcceptance(stored,batches,val(data,'actual-acceptance'),val(data,'actual-finalAcceptance'))
-      : updateDeliveryStage(
+    const { project, issues } = updateDeliveryStage(
       stored,
       kind,
       val(data, shipment ? 'shipment-completion' : 'acceptance-completion'),
@@ -63,7 +60,7 @@ export function submitExecution({ form, data, stored, projects, notify, commit, 
     }
     if (commit(projects.map((item) => (item.id === project.id ? project : item)))) {
       refreshProject(project.id);
-      notify((kind==='provisional' ? '验收' : nodeNames[batchDeliveryNodes[kind]]) + '信息已保存。');
+      notify(nodeNames[batchDeliveryNodes[kind]] + '信息已保存。');
     }
     return;
   }

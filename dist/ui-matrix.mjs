@@ -1,4 +1,3 @@
-import { singleAcceptance } from './delivery-rows.mjs';
 import { badge } from './ui-fields.mjs';
 import {
   tenderDeadline,
@@ -80,7 +79,7 @@ export function matrixActuals(project, { milestones, batches }) {
     .filter((row) => row.settlement)
     .map((row) => ({ name: '竣工结算 · ' + row.title, actual: row.settlement.month }));
   return [
-    ...milestones.filter(entry => !(singleAcceptance(project) && entry.name===nodeNames.acceptance)).map(({ money, ...entry }) => {
+    ...milestones.map(({ money, ...entry }) => {
       if (entry.hasBatches || detailed.some((batch) => batch.node === entry.name))
         return { ...entry, name: entry.name + ' · 整项完成' };
       if (entry.name === nodeNames.effective && project.effectiveActualMoney)

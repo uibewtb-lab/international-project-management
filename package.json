@@ -1,10 +1,10 @@
 {
   "name": "international-project-management",
   "private": true,
-  "version": "139.1.0",
+  "version": "139.0.1",
   "scripts": {
     "check:trial": "node tools/check-release-acceptance.mjs trial",
-    "test": "node tests/acceptance.cjs && python3 tools/build.py && node tests/static.cjs && node tests/revisions.test.mjs && node tests/revisions.cjs && node tests/patch16.cjs && node tests/unified-acceptance.cjs && node tests/entry.cjs && node tests/platform.cjs && node tests/browser.cjs && npm run test:cross",
+    "test": "node tests/acceptance.cjs && python3 tools/build.py && node tests/static.cjs && node tests/revisions.test.mjs && node tests/revisions.cjs && node tests/patch16.cjs && node tests/subcontract-columns.cjs && node tests/entry.cjs && node tests/platform.cjs && node tests/browser.cjs && npm run test:cross",
     "test:cross": "node --test tests/rules.test.mjs && node tests/matrix.mjs && node tests/cross-model.mjs && node tests/lifecycle/browser.mjs && node tests/plan-first.cjs && node tests/receipts.cjs && node tests/smart.cjs && node tests/boundaries.mjs && node tests/vendors.cjs && node tests/visual-cross.cjs && npm run test:lifecycle",
     "test:lifecycle": "node tests/lifecycle/orders.mjs && node tests/lifecycle/dates.mjs && node tests/lifecycle/relations.mjs && node tests/lifecycle/cancel.mjs"
   },

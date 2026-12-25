@@ -44,9 +44,6 @@ export function submitHistory({
     return;
   }
   const draft = historyDraft(data, stored);
-  if ((!stored || !stored.nodes.signed) && draft.nodes.finalAcceptance && !draft.nodes.acceptance &&
-      !draft.deliveryPlan.provisional?.length && !draft.deliveryActuals.provisional?.length)
-    draft.nodes.acceptance = draft.nodes.finalAcceptance;
   draft.intakeRoute = form.dataset.signingOrigin;
   draft.signingOrigin = draft.intakeRoute === 'B' && draft.kind === 'C' ? 'C' : draft.intakeRoute;
   draft.adjustments = { estimate: adjustmentDraft(data, 'estimate') };

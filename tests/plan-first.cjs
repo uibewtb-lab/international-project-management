@@ -91,10 +91,9 @@ async function verify(b, url, mode) {
     assert.equal(await execution.locator('[data-mirror="plan-factory-applicability"]').inputValue(),'applicable');
     const kinds=['training','factory','shipments','provisional','finalAcceptance'];
     for(const [i,kind] of kinds.entries()){
-      const section=execution.locator('[data-delivery-plan="'+(kind==='finalAcceptance'?'provisional':kind)+'"]');
+      const section=execution.locator('[data-delivery-plan="'+kind+'"]');
       await section.locator('[data-action=add-delivery-plan]').click();
       const row=section.locator('.delivery-plan-row').last();
-      if(i>=3) await row.locator('[data-acceptance-kind]').selectOption(kind);
       await row.locator('[name$="-name"]').fill('批次1');
       await row.locator('[name$="-month"]').fill('2021-0'+(i+2));
       if(kind==='training')await row.locator('[name$="-venue"]').selectOption('现场培训');
@@ -133,7 +132,7 @@ async function verify(b, url, mode) {
     await add(f.locator('#progress-batch-receipts'),5,5);
     await save();
     assert.equal((await state()).deliveryActuals.receipts.length,6);
-    for(const [kind,button] of Object.entries({shipments:'shipment-edit',factory:'acceptance-factory',provisional:'acceptance-provisional',finalAcceptance:'acceptance-provisional',training:'training-edit'})){
+    for(const [kind,button] of Object.entries({shipments:'shipment-edit',factory:'acceptance-factory',provisional:'acceptance-provisional',finalAcceptance:'acceptance-finalAcceptance',training:'training-edit'})){
       for(let i=1;i<=2;i++){
         if (!(await p.locator('#history-manual').count())) await act('edit');
         await act(button);
@@ -141,7 +140,6 @@ async function verify(b, url, mode) {
         const section=f.locator('[data-actual-batches]');
         await section.locator('[data-action=add-delivery-plan]').click();
         const row=section.locator('.delivery-plan-row').last();
-        if(kind==='provisional'||kind==='finalAcceptance') await row.locator('[data-acceptance-kind]').selectOption(kind);
         await row.locator('[name$="-name"]').fill('批次'+i);
         await row.locator('[name$="-month"]').fill('2021-01');
         if(kind==='training') await row.locator('[name$="-venue"]').selectOption('现场培训');

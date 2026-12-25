@@ -8,7 +8,7 @@ import { deliveryActualSummary } from '../dist/ui-delivery.mjs';
 function checkEditors(p) {
   const html = deliveryActualSummary(p, true);
   const available = M.nodeRecorded(p, 'signed') && !M.nodeRecorded(p, 'terminate');
-  for (const action of ['edit-receipts','shipment-edit','training-edit','acceptance-provisional','acceptance-factory']) {
+  for (const action of ['edit-receipts','shipment-edit','training-edit','acceptance-provisional','acceptance-finalAcceptance','acceptance-factory']) {
     const allowed = available && !(action === 'acceptance-factory' && M.inactiveNode(p, 'factoryAcceptance'));
     assert.equal(html.includes('data-action="' + action + '"'), allowed, action);
   }

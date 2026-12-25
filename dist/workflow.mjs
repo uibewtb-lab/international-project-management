@@ -55,16 +55,13 @@ export function updatePlanMonths(project, months) {
   return { issues, project: { ...project, plan, ...(history ? { history } : {}) } };
 }
 export function executionPlanIssues(project) {
-  const required = ['shipments', 'receipts', 'factory'];
+  const required = ['shipments', 'receipts', 'factory', 'provisional', 'finalAcceptance'];
   const missing = required.filter((kind) => {
     if (kind === 'factory' && optionalExecutionState(project, 'factoryAcceptance') === 'notApplicable') return false;
     return !deliveryPlanRows(project, kind).some((row) => isMonth(row.month) || (kind === 'receipts' && row.terms));
   });
-  const labels = missing.map(kind => deliveryPlanKinds[kind]);
-  if (!['provisional','finalAcceptance'].some(kind => deliveryPlanRows(project,kind).some(row => isMonth(row.month))))
-    labels.push('验收计划');
-  return labels.length
-    ? ['预算审批前请补齐执行计划：' + labels.join('、') + '。']
+  return missing.length
+    ? ['预算审批前请补齐执行计划：' + missing.map((kind) => deliveryPlanKinds[kind]).join('、') + '。']
     : [];
 }
 export const historicalOptionalMilestones = ['signed', 'effective'];

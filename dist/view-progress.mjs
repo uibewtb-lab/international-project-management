@@ -46,11 +46,10 @@ export function renderProgressForm({
             target: 'progress-effective',
             toggleTarget: true
           });
-        if (kind === 'finalAcceptance') return '';
         if (kind) {
           if (optionalExecutionNodes.includes(key) && inactiveNode(p, key)) return '';
           const hint = key === 'receipts' ? '逐笔登记到账，系统汇总完成月' : '按批次登记，全部完成后填写整项完成月';
-          return progressOption('batchNode', kind, key === 'acceptance' ? '验收' : key === 'receipts' ? '收汇' : nodeNames[key], {
+          return progressOption('batchNode', kind, key === 'receipts' ? '收汇' : nodeNames[key], {
             hint,
             target: 'progress-batch-' + kind,
             toggleTarget: true
@@ -101,7 +100,7 @@ export function renderProgressForm({
   );
   if (showContracts) refreshSettlementChoices(p, dialog.querySelector('#progress'));
   const form = dialog.querySelector('#progress');
-  const kind = openReceipts ? 'receipts' : progressBatchKind[selectedNode === 'finalAcceptance' ? 'acceptance' : selectedNode];
+  const kind = openReceipts ? 'receipts' : progressBatchKind[selectedNode];
   if (kind) form.querySelector(`[name="batchNode"][value="${kind}"]`)?.click();
   if (selectedNode) {
     const checkbox = form.querySelector(`[name="node"][value="${selectedNode}"]`);

@@ -83,7 +83,3 @@ signingOrigin 固定首次入口，filing 和 A 严格，B、C、platform 豁免
 effectiveActualMoney.usd、effectiveEvents[].usd 与 deliveryActuals.receipts[].usd 为可选正数，最多两位小数。撤销方向由原币金额符号决定。Excel 单笔列为实际生效折合美元金额，生效明细第 4 段可选填美元额，到账行第 7 段可选填美元额，导出的收汇明细 JSON 保留 usd。沿用现行导入模板。
 
 fullEffective 仅为填报开关，不改变旧记录。保存使用 effectiveActualMoney 的原币金额、币种和折算金额。
-
-## 验收卡片统一（V139.1.0）
-
-验收计划和实际共用阶段选择器。临验／功能验收写入 provisional，一次验收及终验写入 finalAcceptance。整项完成仍为 nodes.acceptance 和 nodes.finalAcceptance。无独立临验明细或计划、两节点同月且有终验计划或实际时按一次验收展示。

@@ -42,7 +42,3 @@ history.mjs 的 intakeNodes 用于首次表单、项目级别联动和手工保�
 ### 生效和收汇折美元
 
 ui-finance 负责生效折算预填和币种联动，operations 负责折算值校验和年度汇总，view-dashboard 切换汇总及原币。收汇折算独立于收汇抵扣。
-
-## 验收卡片统一（V139.1.0）
-
-ui-delivery.acceptanceFields 共用计划与实绩表单，actions-delivery 负责按阶段带入。delivery.updateAcceptance 使用同一草稿校验两阶段，delivery-rows.singleAcceptance 用于矩阵和详情的合并展示。

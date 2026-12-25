@@ -62,13 +62,12 @@ const {pathToFileURL}=require('node:url');
      await control('plan-factory-applicability').selectOption('applicable');
     }
     for(const kind of ['training','factory','shipments','provisional','finalAcceptance']){
-     const group=panel.locator('[data-delivery-plan="'+(kind==='finalAcceptance'?'provisional':kind)+'"]:visible');
+     const group=panel.locator('[data-delivery-plan="'+kind+'"]:visible');
      const add=group.locator('[data-action=add-delivery-plan]');
-     const rows=group.locator('.delivery-plan-row:has(input[name$="'+kind+'-name"])');
+     const rows=group.locator('.delivery-plan-row');
      const count=kind==='training'?6:2;
      for(let i=1;i<=count;i++){
       await add.click();
-      if(kind==='provisional'||kind==='finalAcceptance') await group.locator('[data-acceptance-kind]').last().selectOption(kind);
       await rows.last().locator('input[name$="-name"]').fill('批次样例 '+i);
       assert.ok(await add.evaluate(el=>{
        const last=el.closest('.delivery-plan').querySelector('[data-delivery-rows]').lastElementChild;

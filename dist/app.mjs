@@ -107,7 +107,7 @@ import {
 import {
   optionalExecutionSelect,
   syncDeliveryChoice,
-  deliveryPlanFields, acceptanceFields,
+  deliveryPlanFields,
   receiptPlanSettings,
   readDeliveryPlans,
   readMilestoneMonths,
@@ -562,13 +562,6 @@ function trainingEditor(p) {
   );
 }
 function deliveryStageEditor(p, kind) {
-  if (kind === 'provisional' || kind === 'finalAcceptance') {
-    showEditor('编辑实际验收',p.name,
-      `<form id="acceptance-edit" data-id="${escape(p.id)}" data-kind="provisional">${editorValidation}
-      ${acceptanceFields(p,{ actual:true, editCompletion:true })}</form>`,
-      () => details(p),'acceptance-edit','保存验收信息');
-    return;
-  }
   const key = batchDeliveryNodes[kind];
   const shipment = kind === 'shipments';
   const title = '编辑' + nodeNames[key];
@@ -1050,7 +1043,7 @@ function subcontractDetails(p, editable = false, inlineEntry = false) {
   const { total, settled, exempt } = settlementProgress(p);
   const details = vendorGroups(
     contracts,
-    (c) => `<li class="subcontract-line"><div><strong>${escape(c.title)}</strong>
+    (c) => `<li><div><strong>${escape(c.title)}</strong>
     <small>签约 ${escape(c.month)} · ${originalAmountLabel(c)} · ${escape(c.status)} · ${escape(c.content)}</small>
     ${c.settlement ? `<small>结算 ${escape(c.settlement.month)} · ${originalAmountLabel({ amount: c.settlement.amount, currency: c.settlement.currency ?? c.currency })} · 尾款 ${originalAmountLabel({ amount: c.settlement.balance, currency: c.settlement.currency ?? c.currency })} ${c.settlement.paid ? '（已付）' : '（未付）'}</small>` : ''}</div>
     ${c.settlement ? badge('已结算', 'good') : c.settlementExemption ? badge('按制度免办') : editable ? contractChoice('录入此合同结算', 'settlement-detail', c, p) : ''}
@@ -1519,13 +1512,6 @@ dialog.addEventListener('change', (event) => {
   const inputElement = event.target;
   const form = inputElement.form;
   if (!form) return;
-  if (inputElement.hasAttribute?.('data-acceptance-kind')) {
-    for (const input of inputElement.closest('.delivery-plan-row').querySelectorAll('input[name]')) {
-      input.name = input.name.replace(/^(actual-batch-)?(provisional|finalAcceptance)-/, (_,prefix) => (prefix ?? '')+inputElement.value+'-');
-      if (input.name.endsWith('-planId')) input.value = '';
-    }
-    return;
-  }
   if (inputElement.name==='reviseContract'||inputElement.hasAttribute?.('data-revision-choice')) {
     const toggle=inputElement.name==='reviseContract';
     const panel=toggle?inputElement.closest('[data-revisions]').querySelector('[data-revision-editor]')
