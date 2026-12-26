@@ -561,3 +561,26 @@ test('139.0.2 上海日期不依赖 ICU 本地化的月日年顺序', t => {
   assert.equal(asDate(),'2025-01-01');
   assert.equal(nowMonth(),'2025-01');
 });
+
+import {actualUsd} from '../dist/operations.mjs';
+
+test('139.0.3 逐笔生效与撤销按规范千分位读取两列金额', () => {
+  const project = {nodes:{signed:'2024-01',effective:'2024-04'},contract:{amount:1000,currency:'欧元',usd:1100}};
+  const result = validateEffectivenessEvents(project,'2024-04 | 生效 | 1,000 | 1,100\n2024-05 | 撤销 | 100 | 110.05');
+  assert.deepEqual(result.issues,[]);
+  assert.deepEqual(result.rows,[{month:'2024-04',amount:1000,usd:1100},{month:'2024-05',amount:-100,usd:110.05}]);
+  const issues=[];
+  assert.deepEqual(actualUsd(' 1,100.50 ','欧元','生效',issues),{usd:1100.5});
+  assert.deepEqual(actualUsd('  ','欧元','生效',issues),{});
+  assert.deepEqual(issues,[]);
+});
+
+test('139.0.3 原币和折合美元拒绝错误分组、科学记数和超精度金额', () => {
+  const project = {nodes:{signed:'2024-01',effective:'2024-04'},contract:{amount:10000,currency:'欧元',usd:11000}};
+  for(const invalid of ['1,,100','1,10','10,00','1e3','0x10','1.000','1,100.001','-1','0']) {
+    for(const pair of [[invalid,'100'],['100',invalid]]) {
+      const result=validateEffectivenessEvents(project,'2024-04 | 生效 | '+pair.join(' | '));
+      assert.ok(result.issues.length,pair.join('|'));
+    }
+  }
+});

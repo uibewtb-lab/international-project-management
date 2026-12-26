@@ -487,7 +487,14 @@ export function syncActualUsd(form, project, target) {
     usd.dataset.unit = unit || '';
     if (!visible || receipt) continue;
     if (usd === target) usd.dataset.manual = 'yes';
-    if (target === amount || (target === selector && number(amount)>0)) usd.dataset.recalculate = 'yes';
+    const currentAmount = String(number(amount));
+    if ((target === amount && usd.dataset.sourceAmount !== currentAmount) ||
+        (target === selector && number(amount) > 0)) {
+      delete usd.dataset.manual;
+      usd.dataset.recalculate = 'yes';
+      usd.setCustomValidity('');
+    }
+    usd.dataset.sourceAmount = currentAmount;
     if (target === usd || target === amount) usd.required = number(amount)>0;
     if (usd.dataset.manual || !usd.dataset.recalculate) continue;
     const value = number(amount) === signedAmount ? signedUsd : number(amount) * signedUsd / signedAmount;

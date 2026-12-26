@@ -74,6 +74,12 @@ export function effectivenessRows(project) {
       ? [{ month: project.nodes.effective, amount: project.effectiveActualMoney.amount, ...(project.effectiveActualMoney.usd != null ? {usd:project.effectiveActualMoney.usd} : {}) }]
       : [];
 }
+function effectivenessAmount(raw) {
+  if (typeof raw === 'number') return raw;
+  const text = String(raw ?? '').trim();
+  if (!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{0,2})?|\.\d{1,2})$/.test(text)) return NaN;
+  return Number(text.replaceAll(',', ''));
+}
 export function validateEffectivenessEvents(project, source, today = nowMonth()) {
   const issues = [];
   const rows = source
@@ -82,7 +88,7 @@ export function validateEffectivenessEvents(project, source, today = nowMonth())
     .filter((line) => line.trim())
     .map((line, index) => {
       const [month, kind, value, usd, ...extra] = line.split(/[|｜]/).map((part) => part.trim());
-      const amount = Number(value?.replaceAll(',', ''));
+      const amount = effectivenessAmount(value);
       if (
         extra.length ||
         !isActualPeriod(month, today) ||
@@ -171,8 +177,8 @@ export function annualActualTotals(projects, metric, currentYear = Number(nowMon
   return { years, missingYear };
 }
 export function actualUsd(raw, currency, label, issues) {
-  if (currency === '美元' || raw == null || raw === '') return {};
-  const usd = Number(raw);
+  if (currency === '美元' || raw == null || (typeof raw === 'string' && !raw.trim())) return {};
+  const usd = effectivenessAmount(raw);
   if (!currencies.includes(currency) || !(usd > 0) ||
       !Number.isSafeInteger(Math.round(usd * 100)) || Math.round(usd * 100) / 100 !== usd)
     issues.push(label + '的折合美元金额仅适用于非美元业务，须为正数且最多两位小数。');

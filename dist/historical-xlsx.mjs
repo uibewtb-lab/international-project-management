@@ -533,10 +533,28 @@ function readRoster(value) {
       return parts ? { name: unpack(parts[1]), role: unpack(parts[2]) } : { name: line, role: '' };
     });
 }
+function rosterMembers(p, key) {
+  if (key === 'marketing') return p.reviews?.approved?.marketingMembers;
+  if (key === 'execution') return p.reviews?.transfer?.executionMembers;
+  return p.teams?.[key]?.members;
+}
 function writeRoster(members = []) {
   const pack = (text) => String(text ?? '').replace(/[\\|｜]/gu, '\\$&');
   return members.map(({ name, role }) => pack(name) + ' | ' + pack(role)).join('\n');
 }
+// Read the untrimmed cell so a blank first or last line still occupies its own revision.
+function estimateUsdLines(raw) {
+  if (!raw.trim()) return [];
+  if (!raw.trim().startsWith('[')) return raw.split(/\r\n?|\n/).map(clean);
+  try {
+    const values = JSON.parse(raw);
+    if (Array.isArray(values)) return values;
+  } catch {
+    // Surface a row error instead of aborting the whole workbook.
+  }
+  return null;
+}
+
 export async function readHistoricalWorkbook(file) {
   const { archive, rows, header, cells, strings, fixed, nodeCols, mac, hasFinancials, hasSupplement } =
     await historicalSheet(file);
@@ -632,25 +650,32 @@ export async function readHistoricalWorkbook(file) {
       const cell = values['roster-' + key];
       return cell ? [[key, readRoster(cell)]] : [];
     });
+    const usdCell = entries.get(fixed['estimateAdjustment-usd']);
+    const amounts = estimateUsdLines(usdCell ? cellText(usdCell, strings) : '');
+    let adjustmentError = '';
     const adjustments = Object.fromEntries(
       ['estimate', 'budget'].flatMap((key) => {
         const record = Object.fromEntries(
-          ['month', 'amount', 'currency', 'profitRate', ...(key === 'estimate' ? ['usd'] : [])].map((field) => [
+          ['month', 'amount', 'currency', 'profitRate'].map((field) => [
             field,
             values[key + 'Adjustment-' + field] ?? ''
           ])
         );
-        const usd = record.usd;
-        delete record.usd;
-        if (!Object.values(record).some(Boolean)) return [];
         const columns = Object.entries(record).map(([name, cell]) => [name, cell.split(/\r?\n/).map(clean)]);
-        const count = Math.max(...columns.map(([, lines]) => lines.length));
+        const count = Object.values(record).some(Boolean) ? Math.max(...columns.map(([, lines]) => lines.length)) : 0;
+        if (key === 'estimate') {
+          if (!amounts || amounts.some(value => value != null &&
+            (typeof value === 'string' ? !/^(?:\d+(?:\.\d*)?|\.\d+)?$/.test(value.trim()) :
+              typeof value !== 'number' || !Number.isFinite(value) || value < 0))) {
+            adjustmentError = '概算调整折合美元金额无效。';
+          } else if (amounts.length && amounts.length !== count) {
+            adjustmentError = '概算调整折合美元金额行数与调整次数不一致，请逐行核对，缺值保留空行。';
+          }
+        }
+        if (!count) return [];
         const revisions = Array.from({length: count}, (_, i) => {
           const row = Object.fromEntries(columns.map(([name, lines]) => [name, lines[i] ?? '']));
-          if (usd) {
-            const amounts = usd.startsWith('[') ? JSON.parse(usd) : usd;
-            row.usd = Array.isArray(amounts) ? amounts[i] : amounts;
-          }
+          if (key === 'estimate' && !adjustmentError && amounts.length) row.usd = amounts[i] ?? '';
           row.month = excelDate(row.month, false, mac);
           row.profitRate = row.profitRate.replace(/[%％]$/, '');
           return row;
@@ -661,6 +686,7 @@ export async function readHistoricalWorkbook(file) {
     result.push({
       row: Number(attr(row, 'r')),
       formulas,
+      adjustmentError,
       draft: {
         ...values,
         adjustments,
@@ -746,13 +772,7 @@ function exportProjectCells(p, fixed, nodeCols) {
     ...Object.fromEntries(
       eligibleRosters.map((key) => [
         'roster-' + key,
-        writeRoster(
-          key === 'marketing'
-            ? p.reviews?.approved?.marketingMembers
-            : key === 'execution'
-              ? p.reviews?.transfer?.executionMembers
-              : p.teams?.[key]?.members
-        )
+        writeRoster(rosterMembers(p, key))
       ])
     ),
     approvalAmount: p.reviews?.approved?.expectedAmount,
@@ -926,6 +946,12 @@ export async function writeHistoricalWorkbook(template, projects) {
     fixed.closureNote = columnName(++rightmost);
     newHeaders.set(fixed.closureNote, fields.closureNote[0]);
   }
+  for (const [key, label] of Object.entries(historyRosterLabels)) {
+    const field = 'roster-' + key;
+    if (fixed[field] || !projects.some(p => rosterMembers(p, key)?.length)) continue;
+    fixed[field] = columnName(++rightmost);
+    newHeaders.set(fixed[field], label);
+  }
   const updated = projects.map((p, index) => {
     const row = first + index;
     const source =
@@ -967,7 +993,7 @@ export async function writeHistoricalWorkbook(template, projects) {
 
 export function preflightHistory(rows, projects) {
   const accepted = [];
-  const results = rows.map(({ row, draft, formulas }) => {
+  const results = rows.map(({ row, draft, formulas, adjustmentError }) => {
     if(draft.revisions){
       try{
         const rows=JSON.parse(draft.revisions);
@@ -978,6 +1004,7 @@ export function preflightHistory(rows, projects) {
       }
     }
     const { errors, warnings, project } = validateHistorical(draft, [...projects, ...accepted]);
+    if (adjustmentError) errors.push({ field: '概预算调整', message: adjustmentError });
     if (formulas.length)
       errors.push({ field: '业务数据', message: '请将公式粘贴为值后重导，涉及列 ' + formulas.join('、') + '。' });
     if (!errors.length) {
