@@ -1,7 +1,7 @@
 import { contractAt, priorEffectiveLimit } from './revisions.mjs';
 import { FIRST_TREND_YEAR, isActualPeriod } from './catalog.mjs';
 import { currencies, isBusinessDepartment, nowMonth, isMonth, isDate } from './catalog.mjs';
-import { nodeRecorded } from './project-state.mjs';
+import { nodeRecorded, precedesKnownDate } from './project-state.mjs';
 
 export const validSignedContract = (contract) =>
   Boolean(
@@ -29,7 +29,7 @@ export function signedTotals(projects) {
   let signedUSD = 0,
     pendingUSD = 0;
   for (const p of projects) {
-    if (!isBusinessDepartment(p.department) || !nodeRecorded(p, 'signed')) continue;
+    if (!isBusinessDepartment(p.department) || p.sample || !nodeRecorded(p, 'signed')) continue;
     const contract = p.contract;
     if (
       contract &&
@@ -97,9 +97,9 @@ export function validateEffectivenessEvents(project, source, today = nowMonth())
       const { effective, signed, terminate, close } = project.nodes;
       if (
         !effective ||
-        month < effective.slice(0, 7) ||
-        (signed && month < signed.slice(0, 7)) ||
-        ((terminate || close) && month > (terminate || close).slice(0, 7))
+        precedesKnownDate(month, effective) ||
+        (signed && precedesKnownDate(month, signed)) ||
+        ((terminate || close) && precedesKnownDate(terminate || close, month))
       ) {
         issues.push('生效明细第 ' + (index + 1) + ' 行须在首次生效至项目关闭期间。');
       }
@@ -114,7 +114,9 @@ export function validateEffectivenessEvents(project, source, today = nowMonth())
     project.effectiveActualMoney.currency !== project.contract?.currency
   )
     issues.push('原生效金额币种与签约币种不一致，请先核对。');
-  if (rows.length && rows.find((row) => row.amount > 0)?.month !== project.nodes.effective?.slice(0, 7))
+  const firstPositive = rows.find((row) => row.amount > 0);
+  const effectivePeriod = project.nodes.effective?.slice(0, 7);
+  if (rows.length && (!firstPositive || !effectivePeriod || firstPositive.month.slice(0, effectivePeriod.length) !== effectivePeriod))
     issues.push('首笔生效的年月须与上方登记的首次生效年月一致。');
   let balance = 0;
   for (const [index,{ amount, month }] of rows.entries()) {

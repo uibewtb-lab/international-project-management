@@ -5,7 +5,7 @@ import { precedesKnownDate } from './project-state.mjs';
 export function contractAt(p, month = '9999-12') {
   let cents = Math.round((p.contract?.amount ?? 0) * 100);
   for (const r of p.contractRevisions ?? []) {
-    if (r.month <= month) cents += Math.round(r.delta * 100);
+    if (!precedesKnownDate(month, r.month)) cents += Math.round(r.delta * 100);
   }
   return cents / 100;
 }

@@ -441,10 +441,15 @@ function syncFullEffective(form, project, currency, signedAmount) {
   const month = (form.elements['actual-effective'] || form.elements['completed-effective'])?.value || nowMonth();
   const contractRevisions = readRevisions(new FormData(form),project,form.id==='history-manual');
   const total = contractAt({contract:{amount:signedAmount},contractRevisions},month);
+  const previousAmount = amount.value;
   if (!currency || !(signedAmount>0) || !(total>0) || !Number.isFinite(total)) {
     check.setCustomValidity('请先核对签约金额、币种及生效当月的合同修订。');
     amount.value = '';
   } else amount.value = fixedMoney.format(total);
+  if (amount.value !== previousAmount) {
+    delete usd.dataset.manual;
+    usd.dataset.recalculate = 'yes';
+  }
   unit.value = currency || '';
 }
 

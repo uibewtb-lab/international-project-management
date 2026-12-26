@@ -499,3 +499,65 @@ test('签约核验锁定首次入口，涵盖三类项目、边界、跨币种�
   assert.equal(signingIssues(null,signed,[adjustment,{...adjustment,usd:100}]).length,1);
   assert.equal(signingIssues(signed,{...signed,reviews:{estimate:{contractAmount:90,contractCurrency:'美元'}}}).length,1);
 });
+
+import { validateEffectivenessEvents } from '../dist/operations.mjs';
+import { contractAt } from '../dist/revisions.mjs';
+import { formatMoneyControl } from '../dist/money-input.mjs';
+import { asDate, nowMonth } from '../dist/catalog.mjs';
+
+test('139.0.2 首页原币、折美元与待补数量均排除示例', () => {
+  const real = {department:'非洲一部', nodes:{signed:'2024'}, contract:{amount:100,currency:'欧元',usd:110}};
+  const sample = {...real,sample:true};
+  assert.deepEqual(signedTotals([real,sample,{...sample,contract:{currency:'欧元',amount:25}}]),
+    {totals:{美元:0,欧元:100,人民币:0},signedUSD:110,pendingUSD:0});
+});
+
+const yearly = {
+  nodes:{signed:'2024',effective:'2024',close:'2024'},
+  contract:{amount:100,currency:'美元'},
+  contractRevisions:[{month:'2024-06',delta:20}]
+};
+test('139.0.2 年份精度计入同年修订，已知月份不提前使用增额', () => {
+  for (const [period,total] of [['2023',100],['2024',120],['2024-05',100],['2024-06',120],['2025',120]])
+    assert.equal(contractAt(yearly,period),total);
+});
+test('139.0.2 年份精度生效、关闭、终止及首笔正向生效', () => {
+  const check = (source,nodes=yearly.nodes) => validateEffectivenessEvents({...yearly,nodes},source,'2025-12').issues;
+  for (const end of ['close','terminate']) {
+    const nodes = {signed:'2024',effective:'2024',[end]:'2024'};
+    assert.deepEqual(check('2024-01|生效|100\n2024-06|生效|20\n2024-12|撤销|10',nodes),[]);
+    assert.deepEqual(check('2024-06|生效|120',nodes),[]);
+    for (const source of ['2023-12|生效|100','2024-05|生效|101','2024-06|生效|120.01',
+      '2024-06|生效|100\n2025-01|撤销|1','2024-07|撤销|1'])
+      assert.ok(check(source,nodes).length,source);
+  }
+  assert.match(check('2024-06|生效|10',{...yearly.nodes,effective:'2024-05'}).join(),/首笔/);
+  assert.match(check('2024-06|生效|10',{...yearly.nodes,signed:'2024-07'}).join(),/期间/);
+  assert.match(check('2024-06|生效|10',{...yearly.nodes,close:'2024-05'}).join(),/期间/);
+  assert.match(check('2024-06|生效|10',{signed:'2024'}).join(),/首笔/);
+  assert.deepEqual(check('2024-06|生效|10',{signed:'2024-06',effective:'2024-06',close:'2024-06'}),[]);
+});
+
+test('139.0.2 非负金额拒绝负零，允许负数时负零规范化', () => {
+  for (const [raw,min,expected] of [['-0','0'],['-0.0','0'],['-0.00','0'],['0','0','0.00'],
+    ['-0','-1','0.00'],['-0.01','-1','-0.01']]) {
+    const control={value:raw,dataset:{minAmount:min},setCustomValidity(msg){this.error=msg}};
+    formatMoneyControl(control,true);
+    assert.equal(Boolean(control.error),expected===undefined,raw);
+    assert.equal(control.value,expected??raw);
+  }
+});
+
+test('139.0.2 上海日期不依赖 ICU 本地化的月日年顺序', t => {
+  assert.match(asDate(),/^\d{4}-\d{2}-\d{2}$/);
+  assert.match(nowMonth(),/^\d{4}-\d{2}$/);
+  const native=Intl.DateTimeFormat;
+  t.mock.method(Intl,'DateTimeFormat',function(_locale,opts) {
+    assert.equal(opts.timeZone,'Asia/Shanghai');
+    const us=new native('en-US',opts);
+    const rollover=new Date('2024-12-31T16:01:00Z');
+    return {format:()=>us.format(rollover),formatToParts:()=>us.formatToParts(rollover)};
+  });
+  assert.equal(asDate(),'2025-01-01');
+  assert.equal(nowMonth(),'2025-01');
+});

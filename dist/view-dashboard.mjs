@@ -183,7 +183,7 @@ export function renderOverview({
           <title>${escape(labels[index])}</title>
           <rect x="${entry.x - slot / 2}" y="${top - 12}" width="${slot}" height="${bottom - top + 49}" fill="transparent"/>
           <circle cx="${entry.x}" cy="${entry.y}" r="4.5"/>
-          <text class="signing-value" x="${entry.x}" y="${entry.y - 12}" text-anchor="middle">${chartNumber.format(entry.amount / divisor)} ${unit}</text>
+          <text class="signing-value" x="${entry.x}" y="${(entry.amount < 0 ? baseline : entry.y) - 12}" text-anchor="middle">${chartNumber.format(entry.amount / divisor)} ${unit}</text>
           <text class="signing-axis" x="${entry.x}" y="${bottom + 27}" text-anchor="middle">${entry.year}</text>
         </g>`
           )

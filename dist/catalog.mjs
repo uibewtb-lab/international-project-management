@@ -62,13 +62,16 @@ export const deliveryPlanKinds = {
 };
 export const trainingVenues = ['在华培训', '现场培训'];
 export const deliveryBatchLabel = (row) => [row.venue, row.name].filter(Boolean).join(' · ');
-export const asDate = () =>
-  new Intl.DateTimeFormat('en-CA', {
+export const asDate = () => {
+  const formatter = new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
     timeZone: 'Asia/Shanghai'
-  }).format(new Date());
+  });
+  const parts = Object.fromEntries(formatter.formatToParts(new Date()).map(({type, value}) => [type, value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+};
 export const nowMonth = () => asDate().slice(0, 7);
 export const isMonth = (value) => /^20\d\d-(0[1-9]|1[0-2])$/.test(value);
 export const isDate = (value) =>

@@ -16,8 +16,8 @@ export function formatMoneyControl(control, finish = false) {
       (plain.startsWith('-') ? '-' : '') + (plain.split('.')[0].replace(/^-/,'').replace(/^0+(?=\d)/,'') || '0') +
       '.' + (plain.split('.')[1] || '').padEnd(2,'0'))
       error = '金额超出可精确保存的范围。';
-    else if (value < min) error = '金额不得小于 ' + fixedMoney.format(min) + '。';
+    else if (value < min || (min >= 0 && raw.startsWith('-'))) error = '金额不得小于 ' + fixedMoney.format(min) + '。';
   }
   control.setCustomValidity(error);
-  if (finish && !error) control.value = plain ? fixedMoney.format(value) : '';
+  if (finish && !error) control.value = plain ? fixedMoney.format(Object.is(value, -0) ? 0 : value) : '';
 }
