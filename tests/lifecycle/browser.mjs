@@ -5,7 +5,11 @@ import {levels} from '../../dist/catalog.mjs';
 import {historyApplicableNodes,historyMarketingNodes} from '../../dist/history.mjs';
 const report=[];
 mkdirSync('build',{recursive:true});
-for(const [filter,route,count] of [['.', 'platform',48],['.', 'manual',51],['.', 'excel',51],['.', 'json',51],['^new$','legacy',3]]){
+const routes=[['.', 'platform',48],['.', 'manual',51],['.', 'excel',51],['.', 'json',51],['^new$','legacy',3]];
+const shard=process.argv[2];
+assert.ok(!shard || routes.some(([,name])=>name===shard),'unknown lifecycle route');
+for(const [filter,route,count] of routes){
+  if(shard && shard!==route) continue;
   const args=['tests/cross.cjs',filter];
   if(route!=='manual')args.push(route);
   const run=spawnSync(process.execPath,args,{env:{...process.env,REQUIRE_CASES:String(count)},encoding:'utf8',stdio:['ignore','pipe','inherit']});
@@ -30,6 +34,6 @@ for(const [filter,route,count] of [['.', 'platform',48],['.', 'manual',51],['.',
   }
   assert.equal(expected.size,0);
 }
-assert.equal(report.length,204);
+assert.equal(report.length,shard ? routes.find(([,name])=>name===shard)[2] : 204);
 writeFileSync('build/lifecycle-browser.json',JSON.stringify(report,null,2));
 console.log('Lifecycle browser PASS',report.length);
