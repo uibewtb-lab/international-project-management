@@ -72,10 +72,17 @@ def collect(groups, sha):
         require(marker in text, marker)
     if groups != GROUPS:
         return None, digests
+    def counters(name):
+        return {k:int(v) for k,v in re.findall(r'(\w+): (\d+)',logs['node tests/lifecycle/'+name+'.mjs'])}
+    dates, relations, graph = map(counters, ('dates','relations','orders'))
+    require(dates == dict(pair=25620,edit=2800,history=859,resave=1718,excel=859,multi=9), dates)
+    require(relations == dict(contracts=216,delivery=126,finance=36,order=1080), relations)
+    require(graph['states']>=9160 and graph['edges']>=33676, graph)
+    boundaries = re.findall(r'Signing boundaries PASS (\d+)',logs['node --test tests/rules.test.mjs'])
+    require(boundaries==['75'],boundaries)
+    metrics = dict(dates=dates,relations=relations,graph=graph,boundaries=int(boundaries[0]))
     for marker in ['Lifecycle cancel PASS 12','PASS Excel signing origin','PASS revision matrix 729',
-                   'PASS revision sequences x budget review 882','states: 9160','edges: 33676',
-                   'pair: 25620','edit: 2800','history: 859','resave: 1718','excel: 859','multi: 9',
-                   'Lifecycle relations { contracts: 216, delivery: 126, finance: 36, order: 1080 }',
+                   'PASS revision sequences x budget review 882',
                    '签约核验锁定首次入口','web provisional PASS','web finalAcceptance PASS',
                    'offline provisional PASS','offline finalAcceptance PASS','Cross-model PASS 72',
                    'Order permutations PASS 1440','PASS vendor dashboard','Patch16 PASS',
@@ -96,7 +103,7 @@ def collect(groups, sha):
     units = re.findall(r"^test\('(139\.0\.[23] [^']+)'",Path('tests/rules.test.mjs').read_text(),re.M)
     require(len(units)>=7 and all(u in rules for u in units), 'patch rules')
     return dict(paths=sorted(paths,key=key),platform=sorted(platform),visual=sorted(visual,key=lambda v:v['id']),
-                units=units, tests=int(totals['pass']), commands=list(logs)), digests
+                metrics=metrics, units=units, tests=int(totals['pass']), commands=list(logs)), digests
 
 
 def generate(data):
@@ -105,12 +112,15 @@ def generate(data):
     link = f"https://github.com/{data['repo']}/actions/runs/"
     tag = 'v'+VERSION
     path = f'{tag}-paths.json'
+    metrics = data['metrics']
+    days, relations = sum(metrics['dates'].values()), sum(metrics['relations'].values())
+    graph, boundaries = metrics['graph'], metrics['boundaries']
     counts = (len(data['paths'])+len(data['platform']), len(data['paths']),
-              31865+1458+75, len(data['paths'])+len(data['visual'])+3+2+len(data['units'])+12+11+9)
+              days+relations+boundaries, len(data['paths'])+len(data['visual'])+3+2+len(data['units'])+12+11+9)
     details = [
         '四个入口五类起点，三类项目及转平台未定级建档。完整路径按来源、级别、最远节点和终止前节点逐条核对。未定级仅适用建档。',
         f'编辑刷新 {edits} 次、退回重办 {undos} 对。核查恢复、终止和关闭。另测取消 12 项，网页及离线各 48 条。',
-        '逻辑测试覆盖日期 31865、关联 1458、签约金额 75。状态图 9160 状态、33676 转换另计，不折算为浏览器执行数。',
+        f"逻辑测试覆盖日期 {days}、关联 {relations}、签约金额 {boundaries}。状态图 {graph['states']} 状态、{graph['edges']} 转换另计，不折算为浏览器执行数。",
         f"全流程 204、界面 72、分包 3、验收 2、版本专项单元 {len(data['units'])}、上版界面 12、工作簿 11、编辑与推进 9。共通过 {data['tests']} 个单元用例。详见 commands、units 及各测试脚本。"
     ]
     heads = re.findall('^## .+$',Path('docs/acceptance/TEMPLATE.md').read_text(),re.M)

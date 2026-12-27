@@ -1,4 +1,6 @@
 """Plan, collect and verify regression runs. Invoke from the repository root."""
+import base64
+import gzip
 import hashlib
 import json
 import os
@@ -33,6 +35,9 @@ def ancestor(sha, ref='HEAD'):
 
 
 def is_record(path):
+    # This versioned fixture is a real input of the coverage gate.
+    if path == "docs/acceptance/v139.0.3-paths.json":
+        return False
     return path == 'docs/candidate.sha256' or bool(re.fullmatch(
         r'docs/acceptance/(?:trial-[0-9a-f]{40}|v\d+\.\d+\.\d+(?:-beta\.\d+)?)(?:\.md|-paths\.json)',path))
 
@@ -73,6 +78,24 @@ def fingerprint(ref, promote=False):
     return digest.hexdigest()
 
 
+def log_copy(data, md):
+    # Text-only fallback for clients without access to the Actions blob host.
+    raw = json.dumps([data, md],ensure_ascii=False).encode()
+    print('REPORT-SHA256',hashlib.sha256(raw).hexdigest())
+    encoded = base64.b64encode(gzip.compress(raw)).decode()
+    for start in range(0,len(encoded),1024):
+        print('REPORT-DATA',encoded[start:start+1024])
+
+
+def read_copy(log):
+    lines = [line for line in log.splitlines() if line.startswith('test\tRun python3 tools/release_flow.py summarize\t')]
+    checksum, = [line.split('REPORT-SHA256 ')[1] for line in lines if 'REPORT-SHA256 ' in line]
+    chunks = [line.split('REPORT-DATA ')[1] for line in lines if 'REPORT-DATA ' in line]
+    raw = gzip.decompress(base64.b64decode(''.join(chunks), validate=True))
+    require(hashlib.sha256(raw).hexdigest()==checksum, 'damaged evidence copy')
+    return json.loads(raw)
+
+
 def download(run):
     require(str(run).isdigit(),'invalid run')
     meta = api(f'actions/runs/{run}')
@@ -81,13 +104,20 @@ def download(run):
             meta['head_repository']['id']==meta['repository']['id'] and
             ancestor(meta['head_sha']), 'not a successful ancestor push')
     with tempfile.TemporaryDirectory() as tmp:
-        cmd('gh','run','download',str(run),'-n',f"acceptance-{meta['run_attempt']}",'-D',tmp)
-        path, = Path(tmp).glob('v*-paths.json')
-        data = json.loads(path.read_text())
+        name = f"acceptance-{meta['run_attempt']}"
+        result = sp.run(['gh','run','download',str(run),'-n',name,'-D',tmp],stderr=sp.PIPE)
+        if result.returncode:
+            artifacts = api(f'actions/runs/{run}/artifacts')['artifacts']
+            require(any(a['name']==name and not a['expired'] for a in artifacts),'missing artifact')
+            data,md = read_copy(cmd('gh','run','view',str(run),'--log'))
+        else:
+            path, = Path(tmp).glob('v*-paths.json')
+            data = json.loads(path.read_text())
+            md = path.with_name(path.name.replace('-paths.json','.md')).read_text()
         require(data['repo']==meta['repository']['full_name'] and data['run']==int(run)
                 and data['sha']==meta['head_sha'], 'wrong artifact')
         validate(data)
-        return data, path.with_name(path.name.replace('-paths.json','.md')).read_text()
+        return data,md
 
 
 def compatible(data):
@@ -138,7 +168,7 @@ def plan():
                 print(mode,run)
                 groups = ('smoke',)
                 break
-        except (ValueError,TypeError,KeyError,OSError,sp.CalledProcessError) as e:
+        except (ValueError,TypeError,KeyError,OSError,EOFError,sp.CalledProcessError) as e:
             print('Full regression required:',e)
     with open(os.environ['GITHUB_OUTPUT'],'a') as f:
         print('groups='+json.dumps(groups),file=f)
@@ -148,7 +178,10 @@ def summarize():
     sha = git('rev-parse','HEAD')
     run = int(os.environ['GITHUB_RUN_ID'])
     origin = OUT/'origin.json'
-    data, builds = collect(('smoke',) if origin.exists() else GROUPS,sha)
+    selected = tuple(json.loads(os.environ['PLANNED_GROUPS']))
+    require(selected in (('smoke',), GROUPS), 'incomplete plan')
+    require(origin.exists() == (selected==('smoke',)), 'unexpected reuse evidence')
+    data, builds = collect(selected,sha)
     if origin.exists():
         prior = json.loads(origin.read_text())
         data, mode = prior['data'], prior['mode']
@@ -160,6 +193,7 @@ def summarize():
     data.update(sha=sha,run=run,mode=mode,version=VERSION,packages=builds,
                 repo=os.environ['GITHUB_REPOSITORY'],fingerprint=fingerprint('HEAD'))
     generate(data)
+    log_copy(data,Path(f'build/report/{TAG}.md').read_text())
 
 
 def archive(run, trial=False):
@@ -185,7 +219,8 @@ def gate():
     require('候选提交：'+data['sha'] in md and all(h in md for h in data['packages'].values()),'wrong record')
     repo = os.environ['GITHUB_REPOSITORY']
     require(data['repo']==repo and f"完整回归：https://github.com/{repo}/actions/runs/{data['full']['run']}" in md,'wrong run')
-    original,_ = download(data['run'])
+    original,generated = download(data['run'])
+    require(md.startswith(generated.rstrip()+'\n'),'edited automated results')
     require(original==data,'archive and Actions evidence differ')
 
 

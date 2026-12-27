@@ -465,6 +465,7 @@ test('已关闭项目更正分包合同和新增结算均受关闭年月限制',
 test('签约核验锁定首次入口，涵盖三类项目、边界、跨币种与重办', async () => {
   const { signingIssues, signingOrigin } = await import('../dist/finance.mjs');
   const { rollbackProgress } = await import('../dist/corrections.mjs');
+  let signingBoundaries = 0;
   for (const level of ['一般项目','重点项目','小额纯贸易']) {
     for (const origin of ['filing','A','B','C','platform']) {
       const strict = ['filing','A'].includes(origin);
@@ -484,9 +485,12 @@ test('签约核验锁定首次入口，涵盖三类项目、边界、跨币种�
         assert.equal(signingOrigin(back),origin);
         assert.equal(signingIssues(back,signed).length,Number(reject));
         assert.equal(signingIssues(p,{...signed,contract:{amount:50,currency:'欧元',usd:amount}}).length,Number(reject));
+        signingBoundaries++;
       }
     }
   }
+  assert.equal(signingBoundaries,75);
+  console.log('Signing boundaries PASS',signingBoundaries);
   assert.equal(signingOrigin({intakeNode:'estimate',history:{furthest:'close'}}),'A');
   assert.equal(signingOrigin({intakeNode:'signed',history:{furthest:'filed'}}),'B');
   assert.equal(signingOrigin({history:{platformTransfer:true}}),'platform');

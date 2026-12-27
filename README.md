@@ -53,6 +53,8 @@ npm test
 
 ## 正式发布
 
+按[并行回归与发布操作](docs/RELEASE_FLOW.md)执行全量验证、证据复用、自动归档及人工核验。
+
 每次交付测试版（含本地试用包和预发布）及正式版均须满足[主版四级验收标准](docs/RELEASE_ACCEPTANCE.md)，覆盖全部入口、全部适用操作、业务规则有限穷举及新增功能与全部既有功能交叉回归。逐级提交证据，缺项或失败暂停交付。试用包交付前必须执行 npm run check:trial，禁止直接交付内部构建。
 
 [下载最新正式版](https://github.com/uibewtb-lab/international-project-management/releases/latest)。请在 Assets 中选择对应系统的 Offline.zip。完整解压后打开 Open-Offline.html。

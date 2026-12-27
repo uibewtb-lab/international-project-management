@@ -86,6 +86,8 @@ jobs:
           merge-multiple: true
           path: build/evidence
       - run: python3 tools/release_flow.py summarize
+        env:
+          PLANNED_GROUPS: ${{ needs.plan.outputs.groups }}
       - uses: actions/upload-artifact@v4
         with:
           name: acceptance-${{ github.run_attempt }}

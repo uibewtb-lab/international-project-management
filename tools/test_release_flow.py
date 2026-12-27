@@ -1,4 +1,8 @@
+import contextlib
+import io
 import json
+import shutil
+import subprocess
 import os
 from pathlib import Path
 import tempfile
@@ -26,6 +30,37 @@ class Gates(unittest.TestCase):
         self.assertEqual(sum(len(groups[g]) for g in ROUTES),5)
         self.assertIn('node tests/lifecycle/cancel.mjs',groups['core'])
         self.assertIn('node tests/visual-cross.cjs',groups['visual'])
+
+    def test_log_copy(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            flow.log_copy({'sha':'abc'},'验收记录')
+        log = '\n'.join('test\tRun python3 tools/release_flow.py summarize\tDATE '+line for line in out.getvalue().splitlines())
+        self.assertEqual(flow.read_copy(log),[{'sha':'abc'},'验收记录'])
+        with self.assertRaises(ValueError):
+            flow.read_copy(log.replace('REPORT-SHA256 ','REPORT-SHA256 0'))
+
+    def test_defect_detection(self):
+        # Mutate only a temporary copy. Require an actual failed assertion, not a loader error.
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            shutil.copytree('dist',root/'dist')
+            (root/'tests').mkdir()
+            shutil.copy('tests/rules.test.mjs',root/'tests')
+            src = root/'dist/operations.mjs'
+            original = src.read_text()
+            for old,new,label in [
+                (' || p.sample || ', ' || ', '139.0.2 首页原币'),
+                ('const amount = effectivenessAmount(value);',
+                 "const amount = Number(value?.replaceAll(',', ''));", '139.0.3 原币和折合美元')
+            ]:
+                self.assertIn(old,original)
+                src.write_text(original.replace(old,new,1))
+                run = subprocess.run(['node','--test','--test-reporter=tap','tests/rules.test.mjs'],
+                                     cwd=root,text=True,capture_output=True)
+                self.assertNotEqual(run.returncode,0)
+                self.assertRegex(run.stdout,r'not ok [0-9]+ - '+label)
+                print('Detected synthetic regression:',label)
 
     def test_reuse(self):
         cwd = os.getcwd()
